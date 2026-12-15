@@ -16,6 +16,17 @@ league and time of purchase. These examples use hypothetical amounts.
 
 ## Collect evidence
 
+Advice runs offline. For `discover_league`, call `economy_leagues()` and retry
+`build_advice` with the returned `current` ID. Preserve an explicit league.
+If discovery fails, ask for the ID and dated offers. Leave costs unknown
+until evidence arrives.
+
+Call `lookup_price(name="Runeseeker's Call", category="UniqueWeapons", league=...)`
+for a poe.ninja estimate. Check the variant, currency, observation time and
+listing count where available. Copy the matching `quotes[i].purchase` into
+the basket and set quantity. For rares, crafted items or missing quotes,
+open the returned `trade_url` and apply the filters manually.
+
 Use [PoE2 trade](https://www.pathofexile.com/trade2) manually. Match the
 league, base, required rolls and quantity. Compare several plausible offers.
 Save the URL, asking price, denomination, stock and UTC observation time.
@@ -44,3 +55,14 @@ is 11. Keep the old bow and look for one at 5 or less. If the second ring
 has no quote, the known subtotal is 8 and affordability remains unknown.
 If the player already spent 3, only 7 remains for this stage. Recheck the
 complete basket before buying the first piece.
+
+## Compare one slot
+
+Call `rank_upgrades(slot="Ring 1", candidates=[{"raw": item_text, "purchase": quote}],
+league=..., currency=..., cap=10, prior_purchases=spent, floors={"Life": life})`
+with copied PoB item text and the current Life value. Include required
+companion costs in the basket. Choose supported damage and defence stats
+for the build. Review exclusions and compare the surviving choices with
+the baseline. Recheck requirements and the complete budget. After approval,
+equip the choice in desktop PoB, reload and measure before ranking the next
+slot. Never sum independent deltas or claim a global optimum.

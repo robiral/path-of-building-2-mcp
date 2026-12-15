@@ -38,7 +38,22 @@ clarification questions before making changes. Advice leaves the build intact.
   Test proposed gear, passive and skill edits in a separate desktop PoB copy.
 - `check_budget` checks a complete basket in `league_start`, `capped` or
   `unlimited` mode. Supply same-league, same-currency quotes observed within
-  24 hours. The server cannot fetch live prices or guarantee availability.
+  24 hours. Advice works offline. For `discover_league`, call `economy_leagues()`
+  and retry with its `current` ID. Keep an explicit league. If offline, supply
+  the league and dated offers or leave affordability unknown.
+- `lookup_price(name="Runeseeker's Call", category="UniqueWeapons", league=...)`
+  returns poe.ninja estimates. Choose the matching variant's `purchase`.
+  Verify availability and rare rolls manually on PoE2 trade.
+- `rank_upgrades` compares one slot using raw PoB items paired with purchases,
+  prior purchases, a cap and absolute stat floors. Apply a choice in desktop
+  PoB and remeasure before ranking another slot. See the economy guide for arguments.
+
+For any create route, read `evidence.route` alongside `pob://guides/stages`.
+Check `list_loadouts()`. After approval, `create_loadout(name="Act 2", resistance_penalty=-10)`
+copies and activates the current tree, equipment selection, skills and config.
+`select_loadout(name="Act 2")` switches back to those sets. Level and item inventory
+are shared. Import `export_build` into a separate desktop PoB copy for edits.
+With approval, reload its code via `load_build(source=...)` and verify `get_stats`.
 
 Read the resource index at `pob://guides`. The bundled PoB2 v0.26.0 guides cover
 the Deadeye starter and endgame transitions (`pob://guides/progression`),

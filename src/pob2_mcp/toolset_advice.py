@@ -52,7 +52,79 @@ async def _skills(archetype):
         focus.insert(0, "Treat search results as candidates. Confirm the damage part and all requested tags before choosing.")
     if not focus:
         focus.append("Check the selected skill's timing, equipment and costs before adding supports.")
-    return matches, focus, starter_tag
+    return matches, focus, starter_tag, exact, set(tags)
+
+
+def _gear(weapon, tags):
+    if "minion" in tags:
+        return "Check sceptre Spirit and minion levels against reservation and command costs"
+    if weapon or "attack" in tags:
+        return f"Compare {weapon or 'compatible weapon'} bases for usable damage and speed, then check accuracy on rings"
+    if "spell" in tags:
+        return "Compare wand spell levels and cast speed against mana sustain on rings"
+    return "Check the skill source and required equipment before replacing the main hand"
+
+
+async def _starters(weapon, shared):
+    starters = (await run("catalog_skills", maxTier=1, limit=100))["skills"]
+    if weapon:
+        candidates = [s for s in starters if s["weaponRequirements"] == weapon]
+    else:
+        candidates = [s for s in starters if shared.intersection(s["tags"])]
+
+    def affinity(skill):
+        overlap = shared.intersection(skill["tags"])
+        return len(overlap & {"minion", "spell", "attack", "grenade", "slam"}), len(overlap)
+
+    return sorted(candidates, key=affinity, reverse=True)[:2]
+
+
+async def _trials(ascendancy, terms):
+    nodes = (await run("catalog_nodes", ascendancy=ascendancy))["nodes"]
+    notables = [n for n in nodes if n["type"] == "Notable" and n["stats"]]
+
+    def relevance(node):
+        text = " ".join(node["stats"]).lower()
+        return sum(term in text for term in terms)
+
+    return sorted(notables, key=relevance, reverse=True)[:2]
+
+
+async def _route(ascendancy, archetype, exact, tags, mode, focus):
+    weapon = exact["weaponRequirements"] if exact else ("Bow" if "bow" in tags else None)
+    shared = tags - {"grants_active_skill", "repeatable", "strength", "intelligence", "dexterity"}
+    options = await _starters(weapon, shared)
+    starter = " or ".join(s["name"] for s in options) or "an available basic skill"
+    fallback = next((s["name"] for s in options if s != exact), "your current working setup")
+    trials = await _trials(ascendancy, shared | {resource.lower() for resource in (exact and exact["costs"] or {})})
+    choices = " or ".join(n["name"] for n in trials) or "available nodes"
+    gate = f"Confirm the exact {archetype} variant and acquisition"
+    if exact:
+        gate = (f"{archetype} (tier {exact['tier'] or 'unknown'}, gem level {exact['gemLevel']}, "
+                f"required level {exact['levelRequirement'] or 'unknown'}). Verify access and attributes")
+        if exact["castTime"]:
+            gate += f" and a safe window for the base {exact['castTime']}s cast"
+        if exact["costs"]:
+            gate += ". Check base costs of " + ", ".join(f"{v} {k}" for k, v in exact["costs"].items())
+    budget = {
+        "league_start": "Use drops and vendors. Keep trade dependencies optional.",
+        "capped": "Require check_budget within_budget including prior purchases and all switch costs.",
+        "unlimited": "Verify supply and exact rolls before switching.",
+    }[mode]
+    actions = [
+        f"Try {starter} if obtainable. Check boots for movement speed and replace weak flasks.",
+        f"{_gear(weapon, tags)}. Repair the lowest elemental resistance on a ring.",
+        f"With earned {ascendancy} points, compare {choices}. Check paths and actual uptime before allocating.",
+        f"Rehearse {archetype} on a desktop copy. {focus[0]} Drop the last support if sustain fails.",
+        f"Time {archetype} against {fallback} on the same boss if available. Keep the safer setup if recovery stalls.",
+        "Check body armour and belt for Life or appropriate defences. Cover the next penalty before spending on damage.",
+        f"Reach displayed elemental caps and test large hits. Rank one slot at a time for {archetype} with defensive floors.",
+    ]
+    stages = [{"stage": f"Act {i + 1}" if i < 6 else "Endgame", "resistance_penalty": -10 * i, "action": action}
+              for i, action in enumerate(actions)]
+    backup = fallback if exact in options else starter
+    return dict(stages=stages, starters=options, trial_candidates=trials, budget_gate=budget,
+                switch=f"{gate}. Test equipment, costs and survival at every stage. Until ready keep {backup}.")
 
 
 def _steps(current, goal, scope, focus):
@@ -86,7 +158,7 @@ async def build_advice(
 ) -> str:
     """Plan without changing the build. Create needs ascendancy and damage archetype or skill.
     Improve reads the active build and needs a goal and allowed scope, including custom limits
-    such as 'quiver only'. Capped plans need a total cap, currency and league.
+    such as 'quiver only'. For discover_league retry with economy_leagues.current or a supplied ID.
     Ask only returned questions, wait for answers and call again before advising.
     """
     current = await run("build_info") if intent == "improve" else None
@@ -113,24 +185,30 @@ async def build_advice(
             questions.append("What is the total spending cap?")
         if not currency:
             questions.append("Which currency is the cap in?")
-        if not league:
-            questions.append("Which league should prices come from?")
+        if not league and questions:
+            questions.append("Which league should prices come from, or use the current challenge league?")
     elif cap is not None:
         questions.append("Use capped mode with this cap, or omit the cap?")
     if questions:
         return to_text({"status": "clarify", "questions": questions, "current": current})
 
-    skills, focus, starter_tag = await _skills(archetype or "")
+    if budget_mode == "capped" and not league:
+        return to_text({"status": "discover_league", "next_calls": [{"tool": "economy_leagues", "args": {}}],
+                        "retry": "Pass current as league to build_advice. If offline ask for league and dated quotes."})
+    skills, focus, starter_tag, exact, tags = await _skills(archetype or "")
     evidence = {"skills": skills}
     calls = []
     if current:
         evidence["loadout"] = await run("catalog_loadout")
         calls.append({"tool": "get_stats", "args": {"stats": ["Life", "FireResist", "ColdResist", "LightningResist", "TotalDPS"]}})
     else:
+        evidence["route"] = await _route(ascendancy, archetype, exact, tags, budget_mode, focus)
         calls.append({"tool": "search_skills", "args": {"max_tier": 1, "tag": starter_tag}})
     if ascendancy and ascendancy != "None":
         calls.append({"tool": "ascendancy_nodes", "args": {"ascendancy": ascendancy}})
     guides = {topic: knowledge.read(topic) for topic in ("combat", "economy")}
+    if not current:
+        guides["stages"] = knowledge.read("stages")
     if not current and ascendancy == "Deadeye" and archetype.casefold() == "lightning arrow":
         guides["progression"] = knowledge.read("progression")
         calls.append({"tool": "search_skills", "args": {"query": "Lightning Rod", "max_tier": 1}})
