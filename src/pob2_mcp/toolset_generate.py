@@ -13,6 +13,7 @@ from .engine import PobEngine, PobError
 from .toolset_budget import Amount, Label, Purchase, check_budget
 from .toolset_market import lookup_price
 
+_VALID_BUDGETS = {"league_start", "within_budget", "unlimited"}
 _LEVELS = (12, 25, 38, 50, 60, 65, 90)
 _TRIALS = (0, 0, 2, 4, 4, 6, 8)
 Floor = Literal["Life", "EnergyShield", "FireResist", "ColdResist", "LightningResist", "ChaosResist"]
@@ -109,6 +110,9 @@ async def _verify(engine, args, stage):
     if any(n["id"] not in nodes for n in stage["passives"]["nodes"]):
         stage["failures"].append("Passives changed on reload")
     group = stage["gems"]["groups"][0]
+    skill = args["skill"]
+    if args["stage"] == 7 and skill.casefold() != group["skill"].casefold() and skill != group.get("variantId"):
+        stage["failures"].append("Requested skill unavailable at Endgame")
     main = next((g for g in loadout["skills"] if g["main"]), None)
     if not main or [g["name"] for g in main["gems"] if g["enabled"]] != [group["skill"], *group["supports"]]:
         stage["failures"].append("Skill group changed on reload")
@@ -125,7 +129,9 @@ async def _verify(engine, args, stage):
     stage["failures"] = sorted(set(stage["failures"] + restored["failures"]))
     sustain = combat["states"][0]["sustain"]
     pace = "continuous" if sustain["sustainable"] else "paced" if sustain["fraction"] < 1 else "unverified"
-    stage.update(code=code, verified=not stage["failures"], combat=combat, pace=pace)
+    stage.update(verified=not stage["failures"], combat=combat, pace=pace)
+    if stage["verified"]:
+        stage["code"] = code
 
 
 def _compact(stage, allocated):
@@ -162,9 +168,6 @@ async def _construct(engine, ascendancy, skill, floors, basket, upgrades):
                 return stages, stage["failures"]
         except PobError as error:
             return stages, [f"{name}: {error}"]
-    group = stages[-1]["gems"]["groups"][0]
-    if skill.casefold() != group["skill"].casefold() and skill != group.get("variantId"):
-        return stages, ["Requested skill unavailable at Endgame"]
     return stages, []
 
 
@@ -188,16 +191,24 @@ async def generate_build(
     if budget_mode != "league_start" and (not league or not currency):
         raise ToolError("Supply league and currency for trade.")
     basket = Basket(budget_mode, league or "unspecified", currency or "unspecified", cap, prior_purchases)
-    await basket.check()
-    engine = PobEngine(engines.get().pob_root)
-    try:
-        stages, failures = await _construct(engine, ascendancy, skill, floors, basket, upgrades)
-    finally:
-        engine.shutdown()
-    status = "complete" if not failures else "partial" if any(s["verified"] for s in stages) else "blocked"
+    budget = await basket.check()
+    stages, failures = [], []
+    if budget["status"] in _VALID_BUDGETS:
+        engine = PobEngine(engines.get().pob_root)
+        try:
+            stages, failures = await _construct(engine, ascendancy, skill, floors, basket, upgrades)
+        finally:
+            engine.shutdown()
+        budget = await basket.check()
+    if budget["status"] not in _VALID_BUDGETS:
+        failures = [*failures, f"Purchase budget: {budget['status']}"]
+        for stage in stages:
+            stage.pop("code", None)
+        status = "blocked"
+    else:
+        status = "complete" if not failures else "partial" if any(s["verified"] for s in stages) else "blocked"
     return to_text(dict(status=status, ascendancy=ascendancy, skill=skill, stages=stages, failures=failures,
-                        budget=await basket.check(), upgrades=basket.decisions,
+                        budget=budget, upgrades=basket.decisions,
                         purchases=[p.model_dump(mode="json") for p in basket.purchases],
                         acquisition="unknown", fallback="Use vendor or dropped bases. Recheck floors and skill gates "
                         "after each substitution. Budget covers accepted and prior purchases only."))
-

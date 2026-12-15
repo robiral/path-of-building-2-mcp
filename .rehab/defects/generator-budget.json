@@ -1,0 +1,19 @@
+{
+  "root_cause": "The generator discarded the preliminary basket status and only displayed the delivery status. Neither check controlled completion.",
+  "prevention": "Allow only league_start, within_budget and unlimited before engine creation and at delivery. Block invalid baskets and remove all codes if a quote expires during construction.",
+  "scope": "Searched first-party source and tests for prior_purchases, check_budget, generate_build and verified. Upgrade ranking and individual optional purchases already check status. The two unchecked basket results were both in generate_build.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob2_mcp/toolset_generate.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_generate.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_generate.py",
+    "sha256": "245f1a337ee97c5bb88e4a47ae4d0ed4131e76b6cb03188f77f3eb0b7ef89f09",
+    "failure": "Unknown prior price and 10 against cap 9 each started the engine. A price aging to 25 hours returned complete with unknown status.",
+    "success": "Invalid priors never started the engine. A purchase at cap 9 completed. Expiry blocked delivery and withheld all seven codes.",
+    "mutation": "In isolated imports, replacing the initial guard with if True started the engine twice across invalid cases. Replacing the final guard with if False yielded complete on expiry. Replacing stage.pop with pass leaked codes. Restored each loader and checked unchanged source bytes."
+  }
+}

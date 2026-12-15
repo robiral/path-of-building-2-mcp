@@ -1,0 +1,19 @@
+{
+  "root_cause": "The generator checked the requested gem only after recording the fallback Endgame stage as verified.",
+  "prevention": "Check the final gem name or variant ID within verification before releasing the stage code. Allow earlier fallback stages.",
+  "scope": "Inspected first-party generator, Lua stage and gem selection, and tests for skill fallback, verified and generate_build. Only _construct deferred the final requested skill check until after verification.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/toolset_generate.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_generate.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_generate.py",
+    "sha256": "245f1a337ee97c5bb88e4a47ae4d0ed4131e76b6cb03188f77f3eb0b7ef89f09",
+    "failure": "With Arc requested and Spark selected, the route was partial but Endgame remained verified.",
+    "success": "Six earlier Spark stages retain codes. Endgame reports the missing requested skill, is unverified and has no code.",
+    "mutation": "Replacing the stage 7 condition with if False and the remaining expression in an isolated import returned complete instead of partial. Restored the loader and checked unchanged source bytes."
+  }
+}

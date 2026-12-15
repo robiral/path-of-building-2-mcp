@@ -1,0 +1,19 @@
+{
+  "root_cause": "Stage verification attached the exported code even when a survival floor or reload check failed.",
+  "prevention": "Only publish a code after the stage passes verification. The real-engine floor regression checks absence of the key.",
+  "scope": "Searched first-party Python source and tests for codes.encode, verified and generate_build. The separate explicit build export does not generate or verify stages. Only _verify published failed stage codes.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/toolset_generate.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_generate.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_generate.py",
+    "sha256": "245f1a337ee97c5bb88e4a47ae4d0ed4131e76b6cb03188f77f3eb0b7ef89f09",
+    "failure": "Deadeye Lightning Arrow with EnergyShield floor 9000 returned an Act 1 code while blocked and unverified.",
+    "success": "The blocked Act 1 result reports EnergyShield and has no code. Valid stages still have codes.",
+    "mutation": "Changing if stage[\"verified\"] to if True in an isolated import failed test_floor on code presence. Restored the loader and checked unchanged source bytes."
+  }
+}
