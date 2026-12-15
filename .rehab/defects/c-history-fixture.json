@@ -1,0 +1,17 @@
+{
+  "root_cause": "The character rollback test inherited the session engine's full history. Two successful edits evicted the two oldest entries, so undo restored the build with 38 entries while the test expected 40.",
+  "prevention": "Give both character rollback tests private history tables and restore the original table in teardown. Check exact info and export below capacity, then check the 40 entry cap, both evictions, remaining depth and exact loaded build at capacity.",
+  "scope": "Searched repository source and tests for build_undo, historyDepth, history tables and undo stacks. One shared engine test assumed unchanged depth after successful edits and undo. The stdio increment check uses its own process.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["tests/test_parity_c.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_c.py",
+    "command": "python -m pytest -q tests/test_parity_c.py",
+    "failure": "Prefilling the session with 40 checkpoints reproduced historyDepth 38 versus 40 in test_character_rollback. All 11 other fields matched.",
+    "success": "Nine tests passed with no skips. The prefilled session also passed separately with 40 entries and the first label restored. Two edits at capacity left entry 3 as the oldest checkpoint after undo.",
+    "mutation": "In a disposable source copy, changing util.lua HISTORY_LIMIT from 40 to 41 failed test_character_rollback_at_capacity with assert 41 == 40. Restoring the line gave one pass.",
+    "sha256": "c32032904a05810fc6746951f8348ddaf96945d466f58ac775c7c9889eaa8336"
+  }
+}

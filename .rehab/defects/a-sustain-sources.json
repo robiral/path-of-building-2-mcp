@@ -1,0 +1,21 @@
+{
+  "root_cause": "Combat inferred separate costs from the number of damage rows, generation special-cased an ignite label, and automatic weighting credited unknown windows. A triggered spell can be the only damage row while the main skill costs nothing.",
+  "prevention": "Inspect native active groups, trigger links and minion output. Propagate unknown sustain through automatic weighting and generation. Compare native skill rows, resource costs and reservations in real fixtures.",
+  "scope": "Searched src and tests for FullDPS, SkillDPS, combat_report, sustainedDPS, burstDPS, floors and cost consumers. Compared Calcs, Build, CalcOffence, CalcDefence, CalcPerform and ConfigOptions in pinned PoB2. Counts cover distinct affected decisions in owned runtime code.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob2_mcp/lua/api/combat.lua",
+    "src/pob2_mcp/lua/api/generate.lua",
+    "src/pob2_mcp/toolset_generate.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_a.py",
+    "command": "python -m pytest -q tests/test_parity_a.py",
+    "failure": "Cast on Critical with Spark reported sustainable=true at zero main mana cost. A minion and multiple Full DPS groups received unsupported automatic credit.",
+    "success": "Six tests passed on pinned PoB2 v0.26.0 with no skips. Each isolated one-line mutation failed its target test and passed after byte-for-byte restoration.",
+    "mutation": "combat.lua:207 replace the minion condition with false (unknown missing). At 211 omit skill.triggeredBy (trigger warning missing). At 212 replace the secondary condition with false (multiple groups marked known). Each mutation was isolated.",
+    "sha256": "b9bdeb7389cf4fb9cb93954018ef3cd7bda67b9407a8a80f484021eff2b7b4df"
+  }
+}

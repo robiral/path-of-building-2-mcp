@@ -1,7 +1,7 @@
 # pob2-mcp
 
 An MCP server that runs the real [Path of Building Community for Path of Exile 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)
-calculation engine headlessly, so an LLM can inspect and create PoE2 builds with exact numbers.
+calculation engine headlessly, so an LLM can inspect and create PoE2 builds.
 
 PoB2's Lua code runs in-process (LuaJIT via [lupa](https://github.com/scoder/lupa)); the server calls the same
 functions the desktop app uses. The engine host, sandbox and Lua dispatch layer come from
@@ -17,7 +17,7 @@ pob2-mcp selftest
 ```
 
 Source lookup order: `POB_PATH`, `vendor/PathOfBuilding-PoE2` in this repo, then `~/.pob2-mcp/PathOfBuilding`.
-`POB2_MCP_HOME` sets the data folder (the only folder the Lua engine may write to).
+`pob2_mcp_HOME` sets the data folder (the only folder the Lua engine may write to).
 
 ## Connect a client
 
@@ -25,8 +25,94 @@ Source lookup order: `POB_PATH`, `vendor/PathOfBuilding-PoE2` in this repo, then
 { "mcpServers": { "path-of-building-2": { "command": "pob2-mcp", "args": ["serve"] } } }
 ```
 
-## Tools (initial)
+## Generate a build
+
+Call `generate_build(ascendancy="Deadeye", skill="Lightning Arrow")` or
+`generate_build(ascendancy="Stormweaver", skill="Spark")`. Generation runs in a
+separate PoB instance. It leaves the active build and undo history intact.
+
+Check `status` and `failures`. For a complete route, import the last entry's
+`code` in `stages` for all seven linked sets. Import an earlier code to restore
+that stage's level. Compare `combat.sustainedDPS` with `combat.burstDPS` and
+check the resource limits before assuming continuous use. Equipment is modeled.
+See `pob://guides/construction` for survival floors, purchases and verification.
+
+Generation checks Life of at least ten times the stage level and nonnegative
+fire, cold and lightning resistances after penalties. Supply `floors` to
+override individual thresholds or add checks such as `PhysicalMaximumHitTaken`.
+A missing or low value fails the check. A failed stage has no share code.
+These minimums do not guarantee survival.
+
+## Build advice
+
+Start with `build_advice(intent="create", ascendancy="Deadeye", archetype="Lightning Arrow")`
+for a league starter. For a loaded build, use `intent="improve"` and specify a goal
+and scope, such as faster boss kills with quiver changes only. Answer any
+clarification questions before making changes. Advice leaves the build intact.
+
+- `search_skills` checks gem variants, tags, tiers and requirements.
+  `ascendancy_nodes` reads node text. Confirm actual gem access and trial rewards in game.
+- `inspect_loadout` reads equipped items, allocated passives and skill groups.
+  Discover options with `equipment_candidates`, `passives_search`, `gems_supports`
+  and `combat_options`. After approval, apply scoped edits with `assemble_build`
+  and compare `combat_report` before and after. One `undo` reverts the batch.
+- `check_budget` checks a complete basket in `league_start`, `capped` or
+  `unlimited` mode. Supply same-league, same-currency quotes observed within
+  24 hours. Advice works offline. For `discover_league`, call `economy_leagues()`
+  and retry with its `current` ID. Keep an explicit league. If offline, supply
+  the league and dated offers or leave affordability unknown.
+- `lookup_price(name="Runeseeker's Call", category="UniqueWeapons", league=...)`
+  returns poe.ninja estimates. Choose the matching variant's `purchase`.
+  Verify availability and rare rolls manually on PoE2 trade.
+- `rank_upgrades` compares one slot using raw PoB items paired with purchases,
+  prior purchases, a cap and absolute stat floors. Apply an approved choice and remeasure before ranking another slot. See the economy guide for arguments.
+
+For any create route, read `evidence.route` alongside `pob://guides/stages`.
+Check `list_loadouts()`. After approval, `create_loadout(name="Act 2", resistance_penalty=-10)`
+copies and activates the current tree, equipment selection, skills and config.
+`select_loadout(name="Act 2")` switches back to those sets. Level and item inventory
+are shared. Import `export_build` into a separate desktop PoB copy for edits.
+With approval, reload its code via `load_build(source=...)` and verify `get_stats`.
+
+Read the resource index at `pob://guides`. The bundled PoB2 v0.26.0 guides cover
+the Deadeye starter and endgame transitions (`pob://guides/progression`),
+damage and skill feel (`pob://guides/combat`) and pricing (`pob://guides/economy`).
+
+## Build and calculation tools
 
 `list_classes`, `new_build`, `load_build` (share code, XML, saved file), `export_build`, `build_info`,
-`set_character`, `undo`, `snapshot`, `compare_snapshot`. The porting roadmap for the remaining PoE1 toolsets
-(tree, items, skills, config, calcs, coverage) is in `plan.md`.
+`set_character`, `undo`, `snapshot`, `compare_snapshot`.
+
+Use `item_slots` to find empty slots and read equipped item text. Use
+`skill_stats(group=2, stats=["CombinedDPS", "ManaCost"])` to inspect an enabled
+group from `inspect_loadout`. Select it with `set_main_skill(group=2)`.
+An `assemble_build` gem edit replaces the main group. Supplying `groups`,
+even an empty list, replaces all ordinary groups. A failed batch preserves
+the current build and undo history.
+
+`get_config` lists supported inputs. `set_config` patches named values only.
+For example, use `changes={"conditionShockEffect": null}` to clear an override.
+Check the enemy and calculation mode in `context` when comparing `get_stats`
+(MAIN) with `calc_sections` (CALCS). Use `explain_stat` for breakdowns and
+read `check.by` to see whether PoB's displayed total was matched or the
+components were recomputed. Trace modifiers with `mod_sources` and `parse_mod`.
+`what_if` accepts `set_character` only and reverts by default.
+
+## Reading boss damage
+
+`combat_report` defaults to a standard boss. Each state's `native` values
+come from PoB. `FullDPS` includes groups marked for Full DPS. `CombinedDPS`
+can represent average damage for the main skill. An average hit alone gives
+no rate. Check `floorFailures` across all states before comparing damage.
+
+`burstDPS` is the highest modeled state rate. Automatic `sustainedDPS`
+accounts for passive recovery and the cost of one use. For Flame Wall,
+the wall can persist between casts. Spark overlap and boss movement require
+encounter evidence. Explicit state weights describe hypothetical fractions
+of the fight, with any unassigned time counted as downtime.
+
+On v0.26.0 a level 80 Witch with level 10 Cast on Critical and Spark in
+one Full DPS group produced positive Full DPS and zero main-skill mana cost.
+That fixture does not establish trigger frequency or the cost of triggered
+casts. Check `sustainKnown` and warnings for triggers, minion revival and
+secondary skills. Unknown windows contribute zero automatic sustained DPS.

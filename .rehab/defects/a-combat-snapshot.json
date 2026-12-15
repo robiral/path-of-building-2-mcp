@@ -1,0 +1,23 @@
+{
+  "root_cause": "Advice requested TotalDPS without a scenario, generation read floors after restoring the build, and combat lacked native state outputs for verifying rates and defences together.",
+  "prevention": "Use one boss state snapshot for damage and floors. Compare SkillDPS and raw totals, resource rates, defences and average-mode behavior with native Spark and Flameblast.",
+  "scope": "Searched src and tests for FullDPS, SkillDPS, combat_report, sustainedDPS, burstDPS, floors and cost consumers. Compared Calcs, Build, CalcOffence, CalcDefence, CalcPerform and ConfigOptions in pinned PoB2. Counts cover distinct affected decisions in owned runtime code.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob2_mcp/lua/api/combat.lua",
+    "src/pob2_mcp/lua/api/generate.lua",
+    "src/pob2_mcp/toolset_advice.py",
+    "src/pob2_mcp/toolset_assembly.py",
+    "src/pob2_mcp/toolset_generate.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_a.py",
+    "command": "python -m pytest -q tests/test_parity_a.py",
+    "failure": "The original Spark report had no floorFailures or native state, so a failing Armour floor was invisible. Average-only Flameblast had no explicit unknown sustain flag.",
+    "success": "Six tests passed on pinned PoB2 v0.26.0 with no skips. Each isolated one-line mutation failed its target test and passed after byte-for-byte restoration.",
+    "mutation": "combat.lua:230 set measured dps to 0 (Spark burst 0 instead of 34.88). Separately at 232 use only if not output.CombinedDPS then (Flameblast reported CombinedDPS instead of unavailable).",
+    "sha256": "b9bdeb7389cf4fb9cb93954018ef3cd7bda67b9407a8a80f484021eff2b7b4df"
+  }
+}

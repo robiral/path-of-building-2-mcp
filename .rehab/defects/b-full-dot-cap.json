@@ -1,0 +1,17 @@
+{
+  "root_cause": "The FullDPS explanation summed raw SkillDPS rows even though PoB caps their combined DoT subtotal before adding culling.",
+  "prevention": "Classify the eight native DoT rows and reuse the DoT cap before adding the native culling amount. Check totals and cap disclosure above and below the limit with counted hits, impale, ignite, decay and skill DoT.",
+  "scope": "Searched src and tests for SkillDPS, DotDpsCap and Full Culling DPS. Compared the single FullDPS row sum with Calcs.lua lines 429-473. Combat consumes native totals and the other DoT explanation already applied the cap.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/composite.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_b.py",
+    "command": "python -m pytest -q tests/test_parity_b.py",
+    "failure": "At cap plus 1000 the explanation calculated 39372413.4 instead of 39371413.4. The cap minus 1000 neighbor passed.",
+    "success": "Six tests passed including 39371413.4 above the cap and 39370313.4 below it. Only the capped explanation showed the cap.",
+    "mutation": "In disposable copies, composite.lua:75 using local total = hits + dot failed only the capped case by 1000. Independently line 79 using return total omitted culling and failed both cases at test_parity_b.py:97 with 35792194 and 35791194. Both passed after restoring the source.",
+    "sha256": "bb32c709136ed64727f9dac664c908b7b41ab7a5c9d10060a8a2b8eaf4c7b755"
+  }
+}
