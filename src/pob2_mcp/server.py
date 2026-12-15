@@ -7,6 +7,7 @@ from mcp.server.mcpserver.exceptions import ResourceError
 from . import (
     knowledge,
     toolset_advice,
+    toolset_assembly,
     toolset_budget,
     toolset_build,
     toolset_calc,
@@ -23,6 +24,7 @@ TOOLSETS = (
     toolset_catalog,
     toolset_budget,
     toolset_advice,
+    toolset_assembly,
     toolset_market,
     toolset_loadouts,
     toolset_upgrades,

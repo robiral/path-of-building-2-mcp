@@ -297,7 +297,8 @@ end
 function U.mainSkillProblem()
 	local player = U.env().player
 	local skill = player.mainSkill
-	if not (skill and skill.skillFlags and skill.skillFlags.disable) then
+	local statSet = skill and skill.activeEffect and skill.activeEffect.statSet
+	if not (statSet and statSet.skillFlags and statSet.skillFlags.disable) then
 		return nil
 	end
 	local weapon = player.weaponData1 and player.weaponData1.type or "None"

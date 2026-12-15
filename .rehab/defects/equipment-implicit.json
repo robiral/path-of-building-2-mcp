@@ -1,0 +1,19 @@
+{
+  "root_cause": "Choosing the first ranked crafted base without testing its parsed lines could select a Serrated Quiver whose Maim implicit PoB could not fully parse.",
+  "prevention": "Apply the shared eligibility check while iterating ranked candidates and fall back until a legal base is found. Test complete gear and reloads at all seven stages.",
+  "scope": "Searched application and tests for implicit lines, item eligibility, base construction and slot validation. One automatic selection loop returned a candidate before validation. Explicit items and candidate discovery already check eligibility.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/equipment.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_equipment.py",
+    "command": "python -m pytest -q tests/test_equipment.py::test_automatic_gear",
+    "failure": "Automatic Ranger gear failed on Weapon 2 with an unsupported modifier. A diagnostic identified Serrated Quiver and its chance to Maim on Hit implicit.",
+    "success": "Both automatic gear cases passed with ten equipped slots at each stage and matching stats after reload.",
+    "mutation": "Changed if eligible(ctx, item) then to if true then in choose in a temporary copy. test_automatic_gear failed for Ranger on Weapon 2. Restored the eligibility check.",
+    "sha256": "9555f9be7ff0c5f42f8ee0a1336a81d6b38a3cdeac775e2834b9a796dd6dec75"
+  }
+}

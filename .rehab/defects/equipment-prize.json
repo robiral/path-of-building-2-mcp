@@ -1,0 +1,19 @@
+{
+  "root_cause": "The general equipment base filter admitted Demigod prizes such as Golden Plate as ordinary obtainable bases.",
+  "prevention": "Exclude Demigod IDs at the shared availability filter. Test Golden Plate discovery directly alongside a usable Crude Bow and exercise automatic armour selection.",
+  "scope": "Searched application and tests for Demigod, Golden Plate, base availability and itemBases. One predicate governs both automatic selection and base discovery.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/equipment.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_assembly.py",
+    "command": "python -m pytest -q tests/test_assembly.py",
+    "failure": "Removing the filter exposed Golden Plate as a base through equipment_candidates. Unmodified ranking hid the issue from automatic gear tests.",
+    "success": "All three assembly tests passed. Golden Plate was absent as a base and Crude Bow was available. Both automatic gear cases passed.",
+    "mutation": "Removed not base.id:find(\"Demigod\") and in a temporary copy. test_assembly failed the base exclusion assertion. With Golden Plate ranked first in a separate temporary experiment, test_automatic_gear also failed its armour check. Restored the filter and original ranking.",
+    "sha256": "a3436271ad838bcf9318cf7ac23a20c74eafa1c1ce1cbb62d9e5a308648341a7"
+  }
+}
