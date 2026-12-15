@@ -1,0 +1,17 @@
+{
+  "root_cause": "The enrichment key translated ring groups only. Seventeen native bow groups use different PoE2DB family names, preventing 93 matching rows from reaching weight validation.",
+  "prevention": "Restrict bow aliases to observed group, affix kind and full native ID patterns. Offline fixtures cover each family, cross-class isolation, unrelated IDs, changed ranges, duplicates and numeric DropChance rejection.",
+  "scope": "Searched first-party code and tests for ModFamilyList, _RING_FAMILIES and DropChance. The single enrichment key serves both duplicate detection and lookup. Compared all 144 cached Crude Bow modifiers with the Bows normal table by kind, level, name and normalized text. Counted distinct mismatched group pairs.",
+  "found": 17,
+  "fixed": 17,
+  "paths": ["src/pob2_mcp/poe2db.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_bow_weights.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_bow_weights.py tests/test_poe2db.py",
+    "failure": "All 17 offline examples failed family lookup before repair. Cached coverage was 51 of 144.",
+    "success": "Eight tests passed. Cached coverage reached 134 of 144 with zero conflicts and ten unverified numeric encodings.",
+    "mutation": "Removed the LocalColdDamage alias line. The offline test failed with one extra missing family for LocalAddedColdDamage10__. Restoring the line returned all eight tests to green.",
+    "sha256": "30624908ae3b2b4b2ed6cc29613fa50a788bc29691f5a9a182a7a7837196ceaf"
+  }
+}

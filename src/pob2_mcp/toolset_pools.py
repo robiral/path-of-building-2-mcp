@@ -9,7 +9,7 @@ from .app import run, run_text, server, to_text
 from .toolset_assembly import Edit, Limit
 from .toolset_budget import Label
 
-Source = Literal["normal", "corruption", "desecration", "essence", "rune"]
+Source = Literal["normal", "breach", "corruption", "desecration", "essence", "rune"]
 Rarity = Literal["magic", "rare"]
 ItemLevel = Annotated[int, Field(strict=True, ge=1, le=100)]
 
@@ -50,7 +50,8 @@ async def get_mod_pool(
     """Omit base to browse PoB bases by name, class or ID. Supply exact name or metadata ID for mods.
     Normal pools exclude existing affix groups and full sides. Tier 1 has the highest native level in
     its base group. Binary weights only indicate eligibility. Opt into PoE2DB for separate estimates.
-    Special sources list alternatives independently. Filter by exact kind, group, tag or text substring.
+    Use breach for mods requiring a Genesis Tree tag on this base. Special sources are research only.
+    Filter by exact kind, group, tag or text substring.
     Offset is zero-based. Total counts filtered rows before paging.
     """
     if (affixes or poe2db) and (not base or source != "normal"):

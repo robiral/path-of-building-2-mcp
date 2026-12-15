@@ -1,0 +1,17 @@
+{
+  "root_cause": "Normal eligibility passed native bases carrying genesis_tree_* tags to PoB. Its first matching base key can grant a Breach-only modifier even when the caller excludes that tag.",
+  "prevention": "Use a separate ordinary base tag view for all normal weights, including reverse compatibility and mandatory choices. Compare every visible tagged base against native weights with and without Genesis Tree tags and verify explicit item and optimizer rejection.",
+  "scope": "Searched MCP sources and tests for weight resolution, pool consumers, crafting, validation and optimizer paths. Inspected pinned PoB item weight precedence, modifier keys and base tags. One shared pool entry point affected rings, belts and body armour, including 79 extra Iron Ring rows at level 90.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/pools.lua", "src/pob2_mcp/toolset_pools.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_breach_pool.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_breach_pool.py tests/test_pools.py tests/test_crafting.py tests/test_optimize.py",
+    "failure": "Level 90 Iron Ring returned 282 normal rows instead of 203 and validated SpellDamageRing8 as a normal prefix.",
+    "success": "9 passed with no skips. Iron Ring had 203 normal rows and 43 caster plus 36 minion Breach rows. IncreasedEnergyShield1 remained valid on Gold Amulet and invalid on Heavy Belt.",
+    "mutation": "Replaced normal(ordinary(item), args, pool) with normal(item, args, pool). All three regression tests failed with exit 1, including SpellDamageRing8 on FourBodyStrDexInt3, the 282 count and valid Iron Ring specification. Restored the original bytes before the passing suite.",
+    "sha256": "c165dacf72e933ef56e18120478e1b05df9c3165aeedf24d02ab990bf3508373"
+  }
+}

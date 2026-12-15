@@ -76,6 +76,14 @@ local function before(a, b)
 	return (a.essenceId or "") < (b.essenceId or "")
 end
 
+local function ordinary(item)
+	local tags = {}
+	for key, value in pairs(item.base.tags) do
+		if not key:find("^genesis_tree_") then tags[key] = value end
+	end
+	return setmetatable({ base = { tags = tags } }, { __index = item })
+end
+
 local function compatible(item, mod, tags, existing)
 	local weight = item:GetModSpawnWeight(mod, tags)
 	if weight > 0 and mod.tags and #existing > 0 then
@@ -143,9 +151,31 @@ local function normal(item, args, pool)
 	pool.weightBasis = pool.nativeWeightUsable and "native spawn weights" or "binary eligibility only"
 end
 
+local function breach(item, pool)
+	local normalItem = ordinary(item)
+	for id, mod in pairs(item.affixes) do
+		if (mod.type == "Prefix" or mod.type == "Suffix") and mod.level <= pool.itemLevel
+			and normalItem:GetModSpawnWeight(mod) <= 0 then
+			for _, tag in ipairs(mod.weightKey) do
+				if item.base.tags[tag] and tag:find("^genesis_tree_") then
+					local weight = normalItem:GetModSpawnWeight(mod, { [tag] = true })
+					if weight > 0 then
+						local row = describe(id, mod, weight)
+						row.spawnTag = tag
+						table.insert(pool.mods, row)
+						break
+					end
+				end
+			end
+		end
+	end
+end
+
 local function special(item, source, pool)
 	local data = U.build().data
-	if source == "rune" then
+	if source == "breach" then
+		breach(item, pool)
+	elseif source == "rune" then
 		for _, rune in ipairs(U.build().itemsTab:GetValidRunesForItem(item)) do
 			if rune.slot ~= "None" then
 				table.insert(pool.mods, { id = rune.name, kind = "rune", group = rune.type, affix = rune.name,
@@ -202,14 +232,15 @@ end
 function P.list(args)
 	local pool, item = context(args)
 	pool.source = "normal"
-	normal(item, args, pool)
+	normal(ordinary(item), args, pool)
 	pool.total = #pool.mods
 	return pool
 end
 
-local alternatives = { "corruption", "desecration", "essence", "rune" }
+local alternatives = { "breach", "corruption", "desecration", "essence", "rune" }
 local limitations = {
 	"Special sources are separate catalogues. Existing affixes, application rules and odds are not simulated.",
+	"Breach lists only modifiers requiring a genesis_tree_* spawn tag on this base.",
 	"Desecration lists special rows only. Ordinary affixes are in the normal pool.",
 	"Rune level is a character requirement. Slot compatibility does not guarantee an available socket.",
 	"Essences show native class mappings, including display placeholders, independent of item level.",

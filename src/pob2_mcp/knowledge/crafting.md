@@ -12,8 +12,12 @@ or confirm market availability.
    skill, sustained DPS, burst, resource limits and minimum survival stats.
 2. Browse `get_mod_pool(query="Ring")` without a base. Pass an exact name or
    metadata ID to `get_implicits`. Use the ID for ambiguous names and select a
-   1-based `variant` when required. Corruption, desecration, essence and rune
-   sources are separate research lists. Read their limitations before use.
+   1-based `variant` when required. Breach, corruption, desecration, essence and
+   rune sources are separate research lists. For example, call
+   `get_mod_pool(base="Iron Ring", item_level=90, source="breach")` to see
+   modifiers that require the listed `spawnTag` on this base. Normal crafting,
+   cost estimates and optimization exclude them. The same modifier can roll
+   normally on another base.
 3. Call `get_mod_pool(base="Iron Ring", item_level=65, group="IncreasedLife")`.
    Defaults are rare, item level 100, normal source, offset 0 and limit 20.
    Item level ranges from 1 to 100 independently of character level. Pass

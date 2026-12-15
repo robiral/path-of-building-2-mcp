@@ -31,6 +31,31 @@ _RING_FAMILIES = {
     "LifeLeechPermyriad": "LifeLeech",
     "ManaLeechPermyriad": "ManaLeech",
 }
+_BOW_FAMILIES = {
+    ("prefix", "LocalColdDamage"): ("LocalAddedColdDamage([1-9]|10__)", "ColdDamage"),
+    ("prefix", "LocalFireDamage"): ("LocalAddedFireDamage([1-9]|10_)", "FireDamage"),
+    ("prefix", "LocalLightningDamage"): ("LocalAddedLightningDamage([1-9]|10)", "LightningDamage"),
+    ("prefix", "LocalPhysicalDamage"): ("LocalAddedPhysicalDamage[1-9]", "PhysicalDamage"),
+    ("prefix", "LocalAccuracyRating"): ("LocalIncreasedAccuracy([1-8]|9_|10)", "IncreasedAccuracy"),
+    ("suffix", "AdditionalArrowChanceCanExceed100%"): ("AdditionalArrowChance[1-4]", "AdditionalArrows"),
+    ("suffix", "AdditionalFrenzyChargeChance"): ("ChanceForAdditionalFrenzy1", "AdditionalChargeChance"),
+    ("suffix", "DamagingAilmentEffect"): ("DamagingAilmentMagnitude[12]", "AilmentEffect"),
+    ("suffix", "GlobalIncreaseProjectileSkillGemLevelWeapon"): (
+        "GlobalProjectileSkillGemLevelWeapon[2-5]", "IncreaseSocketedGemLevel",
+    ),
+    ("suffix", "LifeGainPerTargetLocal"): ("LifeGainPerTargetLocal[1-4]", "LifeGainPerTarget"),
+    ("suffix", "LifeLeechLocalPermyriad"): ("LifeLeechLocal[2-5]", "LifeLeech"),
+    ("suffix", "ManaLeechLocalPermyriad"): ("ManaLeechLocal[2-5]", "ManaLeech"),
+    ("suffix", "LocalCriticalStrikeMultiplier"): ("LocalCriticalMultiplier[1-6]", "CriticalStrikeMultiplier"),
+    ("suffix", "LocalIncreasedAttackSpeed"): ("LocalIncreasedAttackSpeed[1-5]", "IncreasedAttackSpeed"),
+    ("suffix", "LocalCriticalStrikeChance"): (
+        "LocalIncreasedCriticalStrikeChance[1-6]", "CriticalStrikeChanceIncrease",
+    ),
+    ("suffix", "LocalLightRadiusAndAccuracy"): ("LocalLightRadiusAndAccuracy[1-3]", "LightRadiusAndAccuracy"),
+    ("suffix", "MovementVelocityPenaltyWhilePerformingAction"): (
+        "ReducedMovementSpeedPenalty1", "MovementVelocityPenalty",
+    ),
+}
 _SHIELDS = {
     "str_shield": "Tower_Shields", "dex_shield": "Bucklers",
     "str_dex_shield": "Targes", "str_int_shield": "Crest_Shields",
@@ -133,6 +158,10 @@ def _snapshot(slug):
 
 def _key(mod, slug):
     group = mod["group"]
+    if slug == "Bows":
+        alias = _BOW_FAMILIES.get((mod["kind"], group))
+        if alias and re.fullmatch(alias[0], mod["id"]):
+            group = alias[1]
     family = _RING_FAMILIES.get(group) if slug == "Rings" else None
     if family and re.fullmatch(family + "[0-9]+", mod["id"]):
         group = family
