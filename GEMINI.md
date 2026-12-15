@@ -24,3 +24,5 @@ On any defect, follow `tools/rehab/DEFECTS.md` immediately and run `python -IB t
 |---|---|---|
 | Multi-file feature or milestone (`>=3` files) | `.agents/skills/planner/SKILL.md` | Align + 7-part `plan.md` + cold audit |
 | Post-milestone cleanup / lint / doc drift | `.agents/skills/gc-sweeper/SKILL.md` | Dedup, slop purge, quarantine & doc sync |
+
+Use pstack for nontrivial tasks. Load the relevant guide via `tools/rehab/pstack/SKILL.md` if unavailable globally. Define the outcome, test assumptions, take reversible steps and verify the result. Full Poteto mode is opt-in. Run `python -IB tools/rehab/check_continuity.py` before handoff. Use `--trials FILE` for matched agent comparisons.

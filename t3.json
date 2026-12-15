@@ -2,8 +2,8 @@
   "scripts": [
     {
       "id": "worktree-setup",
-      "name": "Setup worktree env",
-      "command": "python -c \"import os,pathlib,shutil;r=pathlib.Path(os.environ['T3CODE_PROJECT_ROOT']);[shutil.copy2(f,f.name) for f in r.glob('.env*') if f.is_file() and f.name!='.env.example' and not pathlib.Path(f.name).exists()]\"",
+      "name": "Check project readiness",
+      "command": "python -IB -c \"import os,pathlib,subprocess,sys;kit=pathlib.Path(os.getenv('REHAB_KIT_DIR'));subprocess.run([sys.executable,'-IB',str(kit/'scripts/project_start.py'),'.','--activate'],check=True)\"",
       "icon": "configure",
       "runOnWorktreeCreate": true
     }

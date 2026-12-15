@@ -1,0 +1,40 @@
+name: Project continuity
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main", "staging"]
+  merge_group:
+    types: [checks_requested]
+concurrency:
+  group: project-continuity-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  project-continuity:
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-slim"') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Verify portable skills and protected controls
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          APPROVED: ${{ vars.REHAB_APPROVED_CONTROLS }}
+        run: |
+          set -eu
+          checker=tools/rehab/check_continuity.py
+          if [ "$BASE" != "0000000000000000000000000000000000000000" ]; then
+            git cat-file -e "$BASE^{commit}"
+            if git cat-file -e "$BASE:.rehab/continuity.json" 2>/dev/null; then
+              git show "$BASE:$checker" > "$RUNNER_TEMP/rehab-base.py"
+              checker="$RUNNER_TEMP/rehab-base.py"
+            fi
+          fi
+          python -IB "$checker" --base "$BASE" --approved "$APPROVED"
