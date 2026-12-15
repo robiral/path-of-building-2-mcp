@@ -1,3 +1,45 @@
+# PoB2 parity increment
+## 1 Goal
+As a build author I need native PoB2 numbers and honest sustained boss estimates, separate burst and defensive constraints. Base b174118, 75 reported passes, zero baseline fingerprints. AC A native damage, resource and scenario parity for supported cases. B native stat explanations, defence and verification. C native build edits, skills and queries with rollback. D real packaged tools and generation preserve scope. Report exclusions explicitly.
+## 2 Read first
+GEMINI.md:1, tools/rehab/DEFECTS.md:1, planner and pstack verify. Read src/pob2_mcp/lua/api/init.lua:1 dispatch, util.lua:186 outputs, tests/conftest.py:35 raw engine, pyproject.toml:1 wheel, src/pob2_mcp/server.py:1 registration. Compare vendor src/Modules/Calcs.lua and CalcOffence, CalcDefence, CalcPerform, ConfigOptions directly. No changes to vendor, original checkout, existing tests or protected paths. No pushes.
+## 3 Parallel ownership
+Paths relative to src/pob2_mcp unless rooted with tests or .rehab. Audit equivalent paths, repair measured differences, extend native capabilities and add tests. Each owns .rehab/defects/<letter>-*.json for own causes (lowercase). Use tests/test_combat.py:13 XML fixture idiom and conftest.py:35 raw Lua. Run python -m pytest -q tests/test_parity_<letter>.py per group.
+A lua/api/combat.lua, toolset_advice.py, knowledge/combat.md, tests/test_parity_a.py. Follow combat.lua:175. Check boss, uptime, costs, overlap, buffs, triggers, minions, DoTs, average vs Full DPS groups. Keep generation contract.
+B lua/api/{calc,composite,verify,sections}.lua, toolset_calc.py, tests/test_parity_b.py. Follow calc.lua:35. Check native damage, defence, recovery, config context, explanations, what-if isolation.
+C lua/api/{init,util,build,gems,equipment,passives}.lua, toolset_build.py, tests/test_parity_c.py. Follow build.lua:139. Check dispatch/config, skill stats, character, item slots, passive and scoped edits.
+D after integration, README.md and tests/test_parity_d.py. Follow tests/test_generate.py:1. Document measured limitations and verify real MCP stdio, rollback, package and generation. Amend scope before dispatch if needed.
+## 4 One checkpoint
+PowerShell from checkout, set $env:POB_PATH='<primary>/vendor/PathOfBuilding-PoE2', $env:PYTHONPATH="$PWD/src", prepend <primary>/.venv/Scripts to PATH. Run separately
+    python -m compileall -q src
+    python -m pytest -q -rs
+    python -m pip wheel . --no-deps -w $env:TEMP
+    python -IB tools/rehab/test_verify_changes.py
+    python -IB tools/rehab/test_defects.py
+    python -IB tools/rehab/verify_changes.py --fix
+    python -IB tools/rehab/verify_changes.py --audit-defects
+    python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json
+    python tools/rehab/anti_slop_lint.py --repo . --changed-only --baseline .rehab-baseline.json
+No separate type checker configured. Inspect wheel and run stdio outside source. Record SHA after named commit.
+## Part 5 — How It Runs (Fresh Lead Orchestration Contract)
+Copy these exact rules into `plan.md` for the fresh Lead session:
+- Read `plan.md` in full before acting; confirm dedicated working branch (never `main`/`master`/`develop`/`release/*`) and clean tree.
+- **Zero Product Edits by Lead & Protected-Path Unlock Rule:** Lead writes **NO** product, test, linter, or skill code. Lead ONLY updates `plan.md`, runs verification/git inspection commands, and creates commits. Because `.rehab-lint.json`, `.rehab-baseline.json`, `.claude/settings.json`, `.pre-commit-config.yaml`, `tools/rehab`, locked tests/specs, and canonical `AGENTS.md`/`GEMINI.md` are locked in `protected_paths` against workers — and Claude Code `PreToolUse` hooks inherit session startup env rather than in-session `export` — perform Lead-only protected-path actions (`AGENTS.md`/`GEMINI.md` exemplar updates, commit-time `--ratchet-baseline`, or reverting rogue protected-file diffs) in a **separate Lead/human terminal outside Claude Code's worker hook** (never launch a worker-spawning session with `REHAB_ROLE=lead`). Workers MUST NEVER set `REHAB_ROLE=lead`.
+- At each checkpoint, dispatch parallel tasks simultaneously with strict briefs naming: scope, **owned files and ONLY those**, exemplar `file:line`, zero-slop comment rule, active Engine Non-Destruction rules, proof command, report format, and **explicit ban on setting `REHAB_ROLE=lead`, writing to Git (read-only inspection is allowed), editing `plan.md`, touching `protected_paths`, or weakening existing tests**.
+- **Primary Cross-Harness Read-Write Guard:** After EVERY worker returns, Lead runs `git status --porcelain` and `git diff --name-only`. Immediately reject/revert (with `REHAB_ROLE=lead` when reverting a protected path) any edit outside the worker's owned files or inside protected paths (`.rehab-lint.json`, `.rehab-baseline.json`, `.claude/settings.json`, `.pre-commit-config.yaml`, `tools/rehab`, locked tests, specs, canonical `AGENTS.md`/`GEMINI.md`).
+- **Sole Committer (Path-Scoped Only) & Explicit Baseline Ratchet:** After all checkpoint tests and read-only full-repo lint checks pass, run `python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json --ratchet-baseline` (`python3` on macOS/Linux; in a separate Lead/human terminal when Claude Code `PreToolUse` locks `.rehab-baseline.json`) **ONLY at checkpoint commit time** (NEVER inside worker hooks!) to shrink `.rehab-baseline.json` strictly downward, then commit ONLY via `git add -- <explicit-owned-files>` — NEVER `git add -A` or `git add .`.
+- **Dynamic Amendment:** If anything unplanned surfaces, record it in `plan.md` BEFORE dispatching a worker.
+- **Concrete Handoff Cap:** Stop and hand off to a fresh Lead session when harness context reaches **~50% OR after at most 2 checkpoints / 8 worker dispatches (whichever comes first)**. Write exact next checkpoint and state into `plan.md` before stopping.
+
+## 6 Proof
+Use independent native references, actual fixture builds, named pytest above. Workers individually mutate each new test's production dependency one line, verify intended red, reverse exactly, verify green and return logs. A replace measured dps with 0, B return zero for requested stat, C drop requested edit, D omit combat_report registration. Adapt to actual regression and document. Blind evaluator independently run wheel stdio and tests. Never overwrite user builds.
+## 7 Cold review and handoff
+Cold review corrections
+1 Goal partial. Use Spark, Flame Wall, native minion and trigger fixtures. Compare FullDPS, SkillDPS, CombinedDPS, AverageDamage, DoT, costs, recovery, life and mitigations where present against native outputs at rel/abs 1e-6. Distinguish modeled resource-limited uptime from native rates, flag unknown costs or overlap, never invent live uptime.
+2 Completeness failed. A also owns toolset_assembly.py:101, lua/api/generate.lua and toolset_generate.py for downstream integration. Trace all consumers. Tests test_parity_a through test_parity_d in corresponding modules, log exact applied fault lines per test.
+3 Isolation partial. Freeze dispatch and utility contract until C complete, then integrate A/B. D alone may temporarily disable combat_report registration after A completes.
+4 Safety partial. Verify git describe --exact-match --tags against v0.26.0, set pob2_mcp_HOME and POB_BUILDS_DIR under disposable temp directories.
+5 Buildability failed. Discover primary checkout via git worktree list, use its venv and vendor or environment overrides. Install wheel into fresh temp venv with pip install, remove PYTHONPATH, change to temp, assert import path inside venv, run stdio there. Engine acceptance skips fail. Fresh worktree lead may delegate A-D and blind evaluation. Return commit for integration on feat/poe2-mcp-parity.
 # Plan: port the PoE1 toolsets to PoB-PoE2
 
 ## Goal
