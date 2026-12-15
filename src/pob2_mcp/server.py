@@ -12,6 +12,7 @@ from . import (
     toolset_build,
     toolset_calc,
     toolset_catalog,
+    toolset_generate,
     toolset_loadouts,
     toolset_market,
     toolset_upgrades,
@@ -26,6 +27,7 @@ TOOLSETS = (
     toolset_advice,
     toolset_assembly,
     toolset_market,
+    toolset_generate,
     toolset_loadouts,
     toolset_upgrades,
 )

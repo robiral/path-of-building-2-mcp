@@ -25,6 +25,18 @@ Source lookup order: `POB_PATH`, `vendor/PathOfBuilding-PoE2` in this repo, then
 { "mcpServers": { "path-of-building-2": { "command": "pob2-mcp", "args": ["serve"] } } }
 ```
 
+## Generate a build
+
+Call `generate_build(ascendancy="Deadeye", skill="Lightning Arrow")` or
+`generate_build(ascendancy="Stormweaver", skill="Spark")`. Generation runs in a
+separate PoB instance. It leaves the active build and undo history intact.
+
+Check `status` and `failures`. For a complete route, import the last entry's
+`code` in `stages` for all seven linked sets. Import an earlier code to restore
+that stage's level. Compare `combat.sustainedDPS` with `combat.burstDPS` and
+check the resource limits before assuming continuous use. Equipment is modeled.
+See `pob://guides/construction` for survival floors, purchases and verification.
+
 ## Build advice
 
 Start with `build_advice(intent="create", ascendancy="Deadeye", archetype="Lightning Arrow")`
@@ -35,7 +47,9 @@ clarification questions before making changes. Advice leaves the build intact.
 - `search_skills` checks gem variants, tags, tiers and requirements.
   `ascendancy_nodes` reads node text. Confirm actual gem access and trial rewards in game.
 - `inspect_loadout` reads equipped items, allocated passives and skill groups.
-  Test proposed gear, passive and skill edits in a separate desktop PoB copy.
+  Discover options with `equipment_candidates`, `passives_search`, `gems_supports`
+  and `combat_options`. After approval, apply scoped edits with `assemble_build`
+  and compare `combat_report` before and after. One `undo` reverts the batch.
 - `check_budget` checks a complete basket in `league_start`, `capped` or
   `unlimited` mode. Supply same-league, same-currency quotes observed within
   24 hours. Advice works offline. For `discover_league`, call `economy_leagues()`
@@ -45,8 +59,7 @@ clarification questions before making changes. Advice leaves the build intact.
   returns poe.ninja estimates. Choose the matching variant's `purchase`.
   Verify availability and rare rolls manually on PoE2 trade.
 - `rank_upgrades` compares one slot using raw PoB items paired with purchases,
-  prior purchases, a cap and absolute stat floors. Apply a choice in desktop
-  PoB and remeasure before ranking another slot. See the economy guide for arguments.
+  prior purchases, a cap and absolute stat floors. Apply an approved choice and remeasure before ranking another slot. See the economy guide for arguments.
 
 For any create route, read `evidence.route` alongside `pob://guides/stages`.
 Check `list_loadouts()`. After approval, `create_loadout(name="Act 2", resistance_penalty=-10)`
