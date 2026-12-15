@@ -114,3 +114,6 @@ Execution. Baseline f0db033, 48 passed on v0.26.0. A/B/C use the signatures in s
 Lead smoke on 2026-12-15. Live first league, Runeseeker's Call and Divine Orb quotes passed exact-cap check_budget. In isolated copies, last league returned Standard, zero primaryValue returned manual, wrong trade URL failed equality, reversed floor chose Frail, omitted prior spend chose Expensive, omitted selection kept Act 2 and reused itemSetId lost active. All seven failed individually, then three original tests passed.
 Inverting the budget gate admitted Unknown. Omitting Act 6 failed the sequence check and invoking build_new failed export equality. Restored suite passed 52/52, both lint modes and verifier passed on 18 paths. All 27 ascendancies produced seven stages with unchanged export across seven rotating skill or archetype inputs. Wheel SHA256 f9b1cf9d705d10cbcfaa18555230e3612f58f8149c8353f629e26ab7cee007d6.
 Blind wheel evaluation passed via MCP stdio with 26 tools and four guides. Infernalist Firestorm, offline backoff, manual trade, Act 1 and 2 XML and share-code round trips, undo and exact-cap ranking with unchanged export passed. Desktop GUI was outside scope. Identify this checkpoint with git log -1 --format=%H -- tests/test_stages.py.
+
+## Autonomous construction (active)
+Use [the construction plan](docs/autonomous/plan.md) for the next two checkpoints.
