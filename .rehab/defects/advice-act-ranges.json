@@ -1,0 +1,17 @@
+{
+  "root_cause": "Two starter step literals used question marks as range separators. The journey test checked guide headings but never checked the separate generated step labels.",
+  "prevention": "test_journey calls build_advice for a Deadeye Lightning Arrow starter and requires the ordered step prefixes Acts 2-3: and Acts 4-6: including ASCII hyphens.",
+  "scope": "Searched nonignored repository files including hidden paths outside Git metadata and vendor for digit-question-mark-digit and act ranges with punctuation. Only the two starter steps were malformed in product code. The progression guide and its test use valid en dashes. The plan quotes the defect.",
+  "found": 2,
+  "fixed": 2,
+  "paths": ["src/pob2_mcp/toolset_advice.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_advice.py",
+    "command": "python -m pytest -q tests/test_advice.py",
+    "failure": "Before repair test_journey failed at line 56 because steps[1] started with Acts 2?3: instead of Acts 2-3:. One failed and one passed.",
+    "success": "Both tests passed after replacing both separators and again after restoring the mutation. No skips.",
+    "mutation": "Changed only Acts 4-6: to Acts 4?6: on line 69. The first range passed and test_journey failed at line 57 on steps[2]. One failed and one passed. Reversed only that edit and both passed.",
+    "sha256": "5c2eb311465812a1675ab877b73d413980b641ef5865c35c26e9760c16fb1969"
+  }
+}

@@ -8,7 +8,7 @@ POBMCP.util = dofile(dir .. "/util.lua")
 local U = POBMCP.util
 U.null = json.null
 
-local MODULES = { "build", "calc", "sections", "verify" }
+local MODULES = { "build", "calc", "sections", "verify", "catalog" }
 
 for _, name in ipairs(MODULES) do
 	local module = dofile(dir .. "/" .. name .. ".lua")
