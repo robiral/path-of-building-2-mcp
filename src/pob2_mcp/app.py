@@ -35,7 +35,11 @@ Check the complete basket with check_budget before claiming affordability. Never
 Advice is read-only. Ask before applying changes or replacing a build with new_build or load_build.
 Check list_loadouts before create_loadout or select_loadout. Both change the active sets. Level is shared.
 For improve use inspect_loadout and combat_report, then equipment_candidates, passives_search,
-gems_supports or combat_options within scope. With approval apply only the agreed changes in assemble_build.
+gems_supports or combat_options within scope. For crafted gear read pob://guides/crafting.
+Use get_implicits and get_mod_pool, validate_item then craft_item. Use optimize_item for a measured
+single-slot search. Check floors and tradeoffs. Use estimate_crafting_cost for conditional costs.
+PoE2DB weights require opt-in. Never infer odds from binary eligibility or treat modeled gear as free.
+With approval apply only the agreed changes in assemble_build.
 Recheck combat_report, requirements and survival. Distinguish sustained Boss DPS from hypothetical burst.
 export_build returns the share code; undo reverts mutations; snapshot/compare_snapshot measure changes.
 """

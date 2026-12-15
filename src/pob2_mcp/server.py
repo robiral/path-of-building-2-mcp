@@ -12,9 +12,13 @@ from . import (
     toolset_build,
     toolset_calc,
     toolset_catalog,
+    toolset_cost,
+    toolset_crafting,
     toolset_generate,
     toolset_loadouts,
     toolset_market,
+    toolset_optimize,
+    toolset_pools,
     toolset_upgrades,
 )
 from .app import engines, run_text, server
@@ -30,6 +34,10 @@ TOOLSETS = (
     toolset_generate,
     toolset_loadouts,
     toolset_upgrades,
+    toolset_pools,
+    toolset_crafting,
+    toolset_cost,
+    toolset_optimize,
 )
 
 

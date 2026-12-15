@@ -61,6 +61,9 @@ async def _try_item(engine, args, stage, offer, purchase):
             reason = "no_sustained_gain"
         else:
             items = stage["equipment"]["items"]
+            optimization = stage.get("optimization")
+            if optimization and optimization["slot"] == item["slot"]:
+                optimization["replacedByOffer"] = True
             items[:] = [row for row in items if row["slot"] != item["slot"]] + [item]
             stage.update(change)
             return "accepted"
@@ -185,7 +188,8 @@ async def generate_build(
 ) -> str:
     """Generate Acts 1-6 and Endgame in isolation. Use an exact active gem name and ascendancy.
     Each code restores that stage's level. Endgame contains all linked sets. Check status and failures.
-    Rank sustained boss DPS after defence floors. Burst is separate. Trade needs league and currency. Optional upgrades use raw
+    Endgame searches Ring 2 normal affixes before trade and rechecks supports and sustained boss DPS
+    against defence floors. Burst is separate. Trade needs league and currency. Optional upgrades use raw
     items with purchases from lookup_price or manual offers. Acquisition of modeled gear stays unknown.
     """
     if budget_mode != "league_start" and (not league or not currency):

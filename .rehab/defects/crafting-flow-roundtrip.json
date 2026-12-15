@@ -1,0 +1,19 @@
+{
+  "root_cause": "The fixture compared a newly created bow loadout with a reloaded one. PoB normalizes Default Attack includeInFullDPS and gem stat set indices on the first XML import.",
+  "prevention": "Round-trip the current loadout before measuring. Compare full XML, loadouts and isolated history before assembly and after undo, including a read-only checkpoint.",
+  "scope": "Checked test fixtures for build_undo and build_load_xml with exact XML comparisons, including earlier rollback tests. One new crafting flow fixture lacked this round trip.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_crafting_flow.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_crafting_flow.py",
+    "command": "python -m pytest -q tests/test_crafting_flow.py",
+    "failure": "test_flow failed its post-undo XML comparison. Repeating the same equip and undo after one reload produced identical XML.",
+    "success": "Both registered flow and generation tests passed with byte-identical current build exports and unchanged history and loadouts.",
+    "mutation": "Without the fixture build_load_xml line, the post-undo XML had includeInFullDPS false instead of nil. Omitting optimize from the Lua loader separately failed test_flow with Unknown method optimize_item.",
+    "sha256": "3f21bb9a2f8f8f5d4215df9050ded13b8a0e81983bd38699c2b5bc93d0152c5d"
+  }
+}

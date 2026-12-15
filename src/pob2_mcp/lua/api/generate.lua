@@ -64,6 +64,35 @@ local function selectSupports(args)
 	return best
 end
 
+local function optimizeRing(args, gear, best)
+	local slot = "Ring 2"
+	local tab = U.build().itemsTab
+	local base = tab.items[tab.slots[slot].selItemId].base
+	local search = POBMCP.optimize({ slot = slot, base = base.id, item_level = args.level,
+		floors = args.floors, max_affixes = 4, max_trials = 60, finalists = 3 })
+	local summary = { slot = slot, base = base.name, itemLevel = args.level, coverage = search.coverage,
+		trials = search.trials, baselineDPS = best.combat.sustainedDPS, accepted = false, reason = search.reason }
+	best.optimization = summary
+	if not search.improved then return best end
+	local build, history = U.build(), U.history
+	local change = H.assembly_apply({ equipment = { items = { { slot = slot, raw = search.raw } } } })
+	local candidate = selectSupports(args)
+	summary.recheckedDPS = candidate.combat.sustainedDPS
+	if #candidate.failures > 0 or candidate.skill ~= best.skill or summary.recheckedDPS <= summary.baselineDPS then
+		U.main().modes.BUILD, U.history = build, history
+		summary.reason = "Failed support or sustained gain recheck"
+		return best
+	end
+	local item = change.equipment.items[1]
+	item.source = "hypothetical"
+	for i, current in ipairs(gear.items) do
+		if current.slot == slot then gear.items[i] = item end
+	end
+	summary.accepted, summary.affixes = true, search.affixes
+	candidate.optimization = summary
+	return candidate
+end
+
 function M.generate_stage(args)
 	if args.stage == 1 then
 		local class = H.catalog_nodes(args)
@@ -86,6 +115,7 @@ function M.generate_stage(args)
 	H.gems_apply(args)
 	local passives = H.passives_apply(args)
 	local result = selectSupports(args)
+	if args.stage == 7 then result = optimizeRing(args, gear, result) end
 	result.equipment = gear
 	result.passives = passives
 	return result

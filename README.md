@@ -43,6 +43,23 @@ override individual thresholds or add checks such as `PhysicalMaximumHitTaken`.
 A missing or low value fails the check. A failed stage has no share code.
 These minimums do not guarantee survival.
 
+Before priced offers, Endgame searches the normal modifier pool for Ring 2.
+Inspect `stages[-1].optimization` for coverage, measured trials and the result
+after retesting supports. Acquisition and crafting costs remain unknown.
+
+## Plan a crafted upgrade
+
+For an existing build, inspect the active loadout and run `combat_report`.
+Use `get_mod_pool` and `get_implicits` to choose a base and legal affixes.
+Check the specification with `validate_item`, then use `craft_item` for PoB text.
+Use `optimize_item` to search a slot for sustained Boss DPS within survival floors.
+These tools leave the build unchanged. Apply approved raw text with `assemble_build`,
+remeasure, and use `undo` to revert.
+
+`estimate_crafting_cost` models ordered draws and resets. Binary PoB weights
+only show eligibility. See [the crafting guide](src/pob2_mcp/knowledge/crafting.md)
+or `pob://guides/crafting` for an opt-in PoE2DB example and price requirements.
+
 ## Build advice
 
 Start with `build_advice(intent="create", ascendancy="Deadeye", archetype="Lightning Arrow")`
