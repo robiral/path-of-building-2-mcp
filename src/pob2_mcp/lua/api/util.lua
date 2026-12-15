@@ -177,7 +177,7 @@ function U.saveXML()
 end
 
 function U.checkpoint(label)
-	table.insert(U.history, { label = label, xml = U.saveXML() })
+	table.insert(U.history, { label = label, xml = U.saveXML(), name = U.build().buildName })
 	if #U.history > HISTORY_LIMIT then
 		table.remove(U.history, 1)
 	end
@@ -282,15 +282,18 @@ function U.statDiff(before, after, limit)
 	return changes
 end
 
--- Runs a mutation, recalculates, and returns the stat changes it caused.
-function U.mutate(label, fn)
+function U.mutate(label, fn, staged)
+	local function apply()
+		local before = U.statSnapshot()
+		local result = fn() or {}
+		U.recalc()
+		result.statChanges = U.statDiff(before, U.statSnapshot(), 40)
+		result.mainSkillProblem = U.mainSkillProblem()
+		return result
+	end
+	if staged then return U.transaction(label, apply, true) end
 	U.checkpoint(label)
-	local before = U.statSnapshot()
-	local result = fn() or {}
-	U.recalc()
-	result.statChanges = U.statDiff(before, U.statSnapshot(), 40)
-	result.mainSkillProblem = U.mainSkillProblem()
-	return result
+	return apply()
 end
 
 -- WHY: PoB only says "No usable weapon equipped"; name the gems whose weapon restriction excludes the weapon.

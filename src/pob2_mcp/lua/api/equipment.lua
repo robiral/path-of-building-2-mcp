@@ -16,9 +16,13 @@ local function context(args)
 	return { tab = build.itemsTab, level = level, stage = stage, data = build.data }
 end
 
+local function usable(slot)
+	return slot and not slot.nodeId and not slot.inactive and slot.shown()
+end
+
 local function active(ctx, name)
 	local slot = ctx.tab.slots[name]
-	if not slot or slot.nodeId or slot.inactive or not slot.shown() then
+	if not usable(slot) then
 		U.fail("Unknown or inactive equipment slot '%s'", tostring(name))
 	end
 	return slot
@@ -58,6 +62,19 @@ local function describe(name, item, source)
 		slot = name, base = item.baseName, type = item.type, name = item.name, rarity = item.rarity,
 		raw = item.raw, source = source, affixes = mods, requirements = item.requirements,
 	}
+end
+
+function M.equipment_slots()
+	local tab = U.build().itemsTab
+	local rows = {}
+	for _, slot in ipairs(tab.orderedSlots) do
+		if usable(slot) then
+			local item = tab.items[slot.selItemId]
+			table.insert(rows, { slot = slot.slotName, itemId = slot.selItemId,
+				item = item and describe(slot.slotName, item, "equipped") or U.null })
+		end
+	end
+	return { weaponSet = tab.activeItemSet.weaponSet, slots = rows }
 end
 
 local function baseItem(base, level, rare)

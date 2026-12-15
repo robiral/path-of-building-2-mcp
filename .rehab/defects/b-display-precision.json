@@ -1,0 +1,19 @@
+{
+  "root_cause": "A value-relative allowance in the shared display comparator accepted differences larger than the precision printed by PoB.",
+  "prevention": "Allow displayed rounding, native integer truncation and numerical noise. Exercise a wrong displayed decimal and real Life and TotalEHP totals.",
+  "scope": "Searched src and tests for display tolerances, sameNumber and verifyBreakdown. One common comparator controls the stat and cell verification paths.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/verify.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_b.py",
+    "command": "python -m pytest -q tests/test_parity_b.py",
+    "failure": "A displayed 9999.0 matched the value 10000.",
+    "success": "Four parity tests pass including rejection of 9999.0 and acceptance of native displayed totals.",
+    "mutation": "verify.lua:12 restoring local slack = 0.005 * math.abs(value) + 1e-9 failed test_verification with True instead of False. Restoring 1e-9 passed.",
+    "sha256": "bb32c709136ed64727f9dac664c908b7b41ab7a5c9d10060a8a2b8eaf4c7b755"
+  }
+}

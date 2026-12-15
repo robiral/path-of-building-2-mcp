@@ -10,13 +10,13 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 from . import codes
 from .app import engines, server, to_text
 from .engine import PobEngine, PobError
+from .toolset_assembly import Floor
 from .toolset_budget import Amount, Label, Purchase, check_budget
 from .toolset_market import lookup_price
 
 _VALID_BUDGETS = {"league_start", "within_budget", "unlimited"}
 _LEVELS = (12, 25, 38, 50, 60, 65, 90)
 _TRIALS = (0, 0, 2, 4, 4, 6, 8)
-Floor = Literal["Life", "EnergyShield", "FireResist", "ColdResist", "LightningResist", "ChaosResist"]
 
 
 class Upgrade(BaseModel):
@@ -128,7 +128,7 @@ async def _verify(engine, args, stage):
         stage["failures"].append("Wrong loadout or level")
     stage["failures"] = sorted(set(stage["failures"] + restored["failures"]))
     sustain = combat["states"][0]["sustain"]
-    pace = "continuous" if sustain["sustainable"] else "paced" if sustain["fraction"] < 1 else "unverified"
+    pace = "unverified" if sustain.get("unknown") else "continuous" if sustain["sustainable"] else "paced"
     stage.update(verified=not stage["failures"], combat=combat, pace=pace)
     if stage["verified"]:
         stage["code"] = code
@@ -185,7 +185,7 @@ async def generate_build(
 ) -> str:
     """Generate Acts 1-6 and Endgame in isolation. Use an exact active gem name and ascendancy.
     Each code restores that stage's level. Endgame contains all linked sets. Check status and failures.
-    Floors override absolute PoB minimums. Trade needs league and currency. Optional upgrades use raw
+    Rank sustained boss DPS after defence floors. Burst is separate. Trade needs league and currency. Optional upgrades use raw
     items with purchases from lookup_price or manual offers. Acquisition of modeled gear stays unknown.
     """
     if budget_mode != "league_start" and (not league or not currency):

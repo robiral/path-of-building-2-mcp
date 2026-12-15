@@ -17,11 +17,12 @@ local function budget(args, build)
 	for index, threshold in ipairs({ 12, 25, 38, 50, 60, 65, 90 }) do
 		if level >= threshold then earned = trials[index] end
 	end
+	local _, asc, secondary = build.spec:CountAllocNodes()
 	local cap = math.min(earned, stage and trials[stage] or 8)
 	if build.spec.curAscendClassId == 0 then cap = 0 end
 	return {
 		points = integer(args.points or level - 1, 0, level - 1, "points"),
-		ascendancyPoints = integer(args.ascendancyPoints or (stage and cap or 0), 0, cap, "ascendancyPoints"),
+		ascendancyPoints = integer(args.ascendancyPoints or (stage and cap or asc + secondary), 0, cap, "ascendancyPoints"),
 	}
 end
 

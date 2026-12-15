@@ -1,0 +1,20 @@
+{
+  "root_cause": "New build, XML import, character edits and undo wrote to the active build or consumed history before PoB finished validation.",
+  "prevention": "Stage lifecycle operations in a fresh native build with a copied undo stack. Restore both original references when an operation fails.",
+  "scope": "Reviewed checkpoint, mutation, history and XML restoration sites across src and tests. Four lifecycle handlers in build.lua lacked isolation. Assembly and what-if have separate rollback logic.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "src/pob2_mcp/lua/api/build.lua",
+    "src/pob2_mcp/lua/api/util.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_c.py",
+    "command": "python -m pytest -q tests/test_parity_c.py",
+    "failure": "Changing Deadeye to Witch with an invalid ascendancy raised an error but left Witch selected. An invalid new class also replaced the original build.",
+    "success": "Six tests passed. Invalid class, ascendancy and malformed XML preserve the original XML and build info. A valid level and ascendancy change matches native state.",
+    "mutation": "build.lua:129 replacing U.main().modes.BUILD = build with U.main().modes.BUILD = U.build() left different exported XML after the rejected edit. Reversing passed.",
+    "sha256": "c32032904a05810fc6746951f8348ddaf96945d466f58ac775c7c9889eaa8336"
+  }
+}

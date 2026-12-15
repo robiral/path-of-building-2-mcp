@@ -1,6 +1,7 @@
 -- The Calcs tab: every section, row and cell PoB displays, with each cell's own breakdown popup.
 local U = POBMCP.util
 local M = {}
+local composite = dofile(POBMCP_API_DIR .. "/composite.lua")
 
 local function calcsTab()
 	return U.build().calcsTab
@@ -279,19 +280,11 @@ end
 
 local DAMAGE_TYPES = { "Physical", "Lightning", "Cold", "Fire", "Chaos" }
 
-local function outputValue(actor, path)
-	local value = actor.output
-	for part in path:gmatch("[^%.]+") do
-		value = type(value) == "table" and value[part] or nil
-	end
-	return value
-end
-
 -- WHY: PoB records nothing for cells that are plain base values or direct formulas; show their inputs instead.
 local function formulaLines(colData, actor, mods)
 	local lines, seen = {}, {}
 	for path in colData.format:gmatch("{%d*:?output:([%w_%.]+)}") do
-		local value = outputValue(actor, path)
+		local value = composite.outputAt(actor.output, path)
 		if not seen[path] and type(value) ~= "table" then
 			seen[path] = true
 			table.insert(lines, string.format("%s = %s", path, U.fmt(value or 0)))
@@ -329,7 +322,7 @@ local function cellBreakdown(args, actor, actorName)
 		local hand = colData.format:match("output:(%a+Hand)%.TotalMin")
 		local prefix = hand and (hand .. ".") or ""
 		for _, damageType in ipairs(colData.format:find("TotalMin", 1, true) and DAMAGE_TYPES or {}) do
-			if (tonumber(outputValue(actor, prefix .. damageType .. "Max")) or 0) > 0 then
+			if (tonumber(composite.outputAt(actor.output, prefix .. damageType .. "Max")) or 0) > 0 then
 				for _, part in ipairs(U.renderDisplayData({ { breakdown = prefix .. damageType } }, actorName, args.maxRows)) do
 					part.label = part.label or (damageType .. " damage")
 					table.insert(sections, part)
@@ -337,7 +330,8 @@ local function cellBreakdown(args, actor, actorName)
 			end
 		end
 	end
-	local result = { source = source, section = section.id, subsection = U.clean(subSec.label), row = U.clean(rowData.label), column = index,
+	local result = { actor = actorName, context = composite.context("CALCS"), source = source,
+		section = section.id, subsection = U.clean(subSec.label), row = U.clean(rowData.label), column = index,
 		value = U.clean(formatCalcStr(colData.format, actor, colData)), breakdownKeys = breakdowns, modNames = mods, sections = sections }
 	U.verifyCell(result, colData, actor)
 	return result
@@ -383,6 +377,7 @@ function M.calc_sections(args)
 	end
 	return {
 		actor = actorName,
+		context = composite.context("CALCS"),
 		sections = out,
 		note = (args.section or args.row) and "Get any cell's full breakdown with row (and column) set; explain.modNames work with mod_sources."
 			or "Pass section (id or subsection label) to see its rows and values, or row to search all sections.",

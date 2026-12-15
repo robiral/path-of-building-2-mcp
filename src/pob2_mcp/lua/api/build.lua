@@ -36,7 +36,7 @@ end
 function M.build_info()
 	local build = U.build()
 	local spec = build.spec
-	local used, ascUsed = spec:CountAllocNodes()
+	local used, ascUsed, secondary = spec:CountAllocNodes()
 	local mainGroup = build.skillsTab.socketGroupList[build.mainSocketGroup]
 	local mainSkill = U.env().player.mainSkill
 	return {
@@ -46,7 +46,7 @@ function M.build_info()
 		level = build.characterLevel,
 		levelAutoMode = build.characterLevelAutoMode,
 		treeVersion = spec.treeVersion,
-		passivePoints = { used = used, ascendancyUsed = ascUsed },
+		passivePoints = { used = used, ascendancyUsed = ascUsed + secondary },
 		mainSocketGroup = build.mainSocketGroup,
 		mainSkillGroupLabel = mainGroup and (mainGroup.displayLabel or mainGroup.label) or nil,
 		mainSkill = mainSkill and mainSkill.activeEffect and mainSkill.activeEffect.grantedEffect.name or nil,
@@ -112,24 +112,46 @@ local function applyCharacter(args)
 	return changed
 end
 
+function U.transaction(label, fn, copy)
+	local history, build = U.history, U.build()
+	U.history = { unpack(history) }
+	local ok, result = pcall(function()
+		if label then U.checkpoint(label) end
+		U.main().modes.BUILD = LoadModule("Modules/Build")
+		if copy then
+			U.loadXML(U.history[#U.history].xml, build.buildName)
+			U.recalc()
+		end
+		return fn()
+	end)
+	if not ok then
+		U.history = history
+		U.main().modes.BUILD = build
+		error(result, 0)
+	end
+	return result
+end
+
 function M.build_new(args)
-	U.checkpoint("new build")
-	U.main():SetMode("BUILD", false, args.name or "New build")
-	U.frame()
-	U.frame()
-	applyCharacter({ className = args.className, ascendancy = args.ascendancy, level = args.level or 1, resetTree = true })
-	U.recalc()
-	return M.build_info()
+	return U.transaction("new build", function()
+		U.main():SetMode("BUILD", false, args.name or "New build")
+		U.frame()
+		U.frame()
+		applyCharacter({ className = args.className, ascendancy = args.ascendancy, level = args.level or 1, resetTree = true })
+		U.recalc()
+		return M.build_info()
+	end)
 end
 
 function M.build_load_xml(args)
 	if not args.xml or not args.xml:find("<PathOfBuilding", 1, true) then
 		U.fail("Expected Path of Building XML (root element <PathOfBuilding2> or <PathOfBuilding>)")
 	end
-	U.checkpoint("load build")
-	U.loadXML(args.xml, args.name)
-	U.recalc()
-	return M.build_info()
+	return U.transaction("load build", function()
+		U.loadXML(args.xml, args.name)
+		U.recalc()
+		return M.build_info()
+	end)
 end
 
 function M.build_export()
@@ -139,7 +161,66 @@ end
 function M.build_set_character(args)
 	return U.mutate("set character", function()
 		return { changed = applyCharacter(args) }
-	end)
+	end, true)
+end
+
+local lists = {}
+for _, option in ipairs(require("Modules.ConfigOptions")) do
+	if option.var == "enemyIsBoss" or option.var == "resistancePenalty" then
+		lists[option.var] = option
+	end
+end
+
+function M.config_get()
+	local tab = U.build().configTab
+	local result = POBMCP.handlers.combat_options({})
+	for _, key in ipairs(U.sortedKeys(lists)) do
+		local spec, choices = lists[key], {}
+		for _, choice in ipairs(spec.list) do table.insert(choices, choice.val) end
+		table.insert(result.options, { var = key, type = spec.type, label = U.clean(spec.label),
+			current = tab.input[key], choices = choices, default = choices[spec.defaultIndex] })
+	end
+	result.configSetId = tab.activeConfigSetId
+	return result
+end
+
+local function listValue(spec, value)
+	if value == U.null then return spec.list[spec.defaultIndex].val end
+	for _, choice in ipairs(spec.list) do
+		if choice.val == value then return value end
+	end
+	U.fail("Invalid value for %s", spec.var)
+end
+
+function M.config_set(args)
+	local changes = args.changes
+	if type(changes) ~= "table" or not next(changes) then U.fail("Supply config changes") end
+	local config, known, combat = {}, {}, false
+	for _, option in ipairs(POBMCP.handlers.combat_options({}).options) do
+		config[option.var], known[option.var] = option.current, true
+	end
+	return U.mutate("set config", function()
+		local tab = U.build().configTab
+		for key, value in pairs(changes) do
+			if lists[key] then
+				tab.input[key] = listValue(lists[key], value)
+			elseif known[key] then
+				combat = true
+				if value == U.null then config[key] = nil else config[key] = value end
+			else
+				U.fail("Unsupported config option '%s'", tostring(key))
+			end
+		end
+		if combat then
+			local enemies = { None = "mapping", Boss = "boss", Pinnacle = "pinnacle" }
+			local enemy = enemies[tab.input.enemyIsBoss]
+			if not enemy then U.fail("Combat edits require mapping, boss or pinnacle") end
+			POBMCP.handlers.combat_apply({ enemy = enemy, config = config })
+		end
+		tab:UpdateControls()
+		tab:BuildModList()
+		return M.config_get()
+	end, true)
 end
 
 function M.build_undo(args)
@@ -147,13 +228,15 @@ function M.build_undo(args)
 	if #U.history == 0 then
 		U.fail("Nothing to undo")
 	end
-	local entry
-	for _ = 1, math.min(steps, #U.history) do
-		entry = table.remove(U.history)
-	end
-	U.loadXML(entry.xml, U.build().buildName)
-	U.recalc()
-	return { undone = entry.label, remaining = #U.history, info = M.build_info() }
+	return U.transaction(nil, function()
+		local entry
+		for _ = 1, math.min(steps, #U.history) do
+			entry = table.remove(U.history)
+		end
+		U.loadXML(entry.xml, entry.name)
+		U.recalc()
+		return { undone = entry.label, remaining = #U.history, info = M.build_info() }
+	end)
 end
 
 function M.build_snapshot(args)

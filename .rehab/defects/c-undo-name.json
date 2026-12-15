@@ -1,0 +1,20 @@
+{
+  "root_cause": "The undo checkpoint only retained XML and label. PoB stores the display name outside that XML, so undo used the replacement build's name.",
+  "prevention": "Capture the build name with its XML at the shared checkpoint and use it when loading the undo entry.",
+  "scope": "Searched src and tests for all history entry constructors and undo consumers. One shared constructor omitted the build name.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/util.lua",
+    "src/pob2_mcp/lua/api/build.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_c.py",
+    "command": "python -m pytest -q tests/test_parity_c.py",
+    "failure": "After creating another build, undo retained the new name instead of restoring Original.",
+    "success": "Six tests passed, including exact original build info, name and XML after two-step undo of a loaded build.",
+    "mutation": "util.lua:180 substituting name = nil for name = U.build().buildName made the two-step undo return pob2-mcp build instead of Original. Reversing passed.",
+    "sha256": "c32032904a05810fc6746951f8348ddaf96945d466f58ac775c7c9889eaa8336"
+  }
+}

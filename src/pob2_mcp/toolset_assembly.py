@@ -11,6 +11,11 @@ Stage = Annotated[int, Field(ge=1, le=7)]
 Level = Annotated[int, Field(ge=1, le=100)]
 Limit = Annotated[int, Field(ge=1, le=100)]
 Enemy = Literal["mapping", "boss", "pinnacle"]
+Floor = Literal[
+    "Life", "EnergyShield", "FireResist", "ColdResist", "LightningResist", "ChaosResist",
+    "Armour", "Evasion", "PhysicalDamageReduction", "BlockChance", "PhysicalMaximumHitTaken",
+    "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken",
+]
 Config = dict[str, StrictBool | FiniteFloat]
 
 
@@ -98,12 +103,15 @@ async def combat_options(query: str = "") -> str:
 
 
 @server.tool()
-async def combat_report(enemy: Enemy = "boss", states: list[State] | None = None) -> str:
-    """Measure sustained and burst damage without edits. Omit states for automatic sustain.
+async def combat_report(
+    enemy: Enemy = "boss", states: list[State] | None = None, floors: dict[Floor, FiniteFloat] | None = None
+) -> str:
+    """Estimate boss DPS from passive recovery by default. Check absolute defence floors in each state.
+    Native burst is separate. Unknown sustain gets zero automatic credit. Check sustainKnown and warnings.
     Hypothetical states are complete, non-overlapping windows. Remaining weight is downtime.
     """
     rows = [state.model_dump() for state in states] if states is not None else None
-    return await run_text("combat_report", enemy=enemy, states=rows)
+    return await run_text("combat_report", enemy=enemy, states=rows, floors=floors)
 
 
 @server.tool()

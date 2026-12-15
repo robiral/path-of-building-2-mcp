@@ -1,0 +1,17 @@
+{
+  "root_cause": "Assembly omitted both corruption fields. PoB saved nil strings and restored them as zero and false when undo reloaded the build.",
+  "prevention": "Initialize both fields in the shared gem constructor. Compare exact XML across two configuration undos with and without a support.",
+  "scope": "Searched project sources and tests for gemList, gemId and corruption fields and compared native SkillsTab load and save behavior. Active gems, explicit supports, trial supports and selected automatic supports share one constructor.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/gems.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_c.py",
+    "command": "python -m pytest -q tests/test_parity_c.py",
+    "failure": "Spark and Flame Wall exports changed from nil corruption fields to 0 and false after setting boss and shock options, clearing shock and undoing twice. Both support cases failed.",
+    "success": "All eight tests passed, including exact XML restoration with and without Rapid Casting I.",
+    "mutation": "Removed gems.lua line 109 (corruptLevel = 0, corrupted = false,) in a disposable copy with pytest pythonpath set to that copy. Both cases failed at test_parity_c.py line 135. Restoring the line passed both.",
+    "sha256": "c32032904a05810fc6746951f8348ddaf96945d466f58ac775c7c9889eaa8336"
+  }
+}

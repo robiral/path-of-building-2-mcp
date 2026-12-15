@@ -106,6 +106,7 @@ end
 local function instance(gem, level)
 	return {
 		gemId = gem.id, level = level, quality = 0, enabled = true, enableGlobal1 = true,
+		corruptLevel = 0, corrupted = false,
 		enableGlobal2 = false, count = 1, statSet = { index = 1 }, statSetCalcs = { index = 1 },
 	}
 end
@@ -244,6 +245,39 @@ local function describe(group)
 	U.fail("PoB did not enable %s. Check weapon and spirit requirements", result.skill)
 end
 
+local function socketGroup(build, index)
+	local group = build.skillsTab.socketGroupList[index]
+	if not group or not group.enabled then U.fail("Unknown or disabled socket group %s", tostring(index)) end
+	return group
+end
+
+function M.skill_stats(args)
+	local build = U.build()
+	local index = args.group or build.mainSocketGroup
+	local group = socketGroup(build, index)
+	local calcs = build.calcsTab.calcs
+	local env = calcs.initEnv(build, "CALCULATOR", { mainSocketGroup = index, weaponSet = group.usingSkillSet })
+	calcs.perform(env)
+	local skill = env.player.mainSkill
+	if skill.socketGroup ~= group then U.fail("No active skill for group %d", index) end
+	local output = env.player.output
+	local values, missing = {}, {}
+	for _, key in ipairs(args.stats or { "CombinedDPS", "AverageDamage", "TotalDotDPS", "ManaCost", "Speed" }) do
+		if type(output[key]) == "number" then values[key] = output[key] else table.insert(missing, key) end
+	end
+	return { group = index, skill = skill.activeEffect.grantedEffect.name, values = values, missing = missing,
+		disabled = skill.activeEffect.statSet.skillFlags.disable or false, reason = skill.disableReason }
+end
+
+function M.skill_select(args)
+	local build = U.build()
+	local group = socketGroup(build, args.group)
+	return U.mutate("select main skill", function()
+		U.build().mainSocketGroup = args.group
+		return { group = args.group, label = group.displayLabel or group.label }
+	end, true)
+end
+
 function M.gems_apply(args)
 	local build, limit, warnings = U.build(), bounds(args), {}
 	local groups = { prepare(args, limit, warnings) }
@@ -251,16 +285,18 @@ function M.gems_apply(args)
 		table.insert(groups, prepare(spec, limit, warnings, true))
 	end
 	local list = build.skillsTab.socketGroupList
+	local index = not args.groups and list[build.mainSocketGroup] and not list[build.mainSocketGroup].source
+		and build.mainSocketGroup or 1
 	for i = #list, 1, -1 do
 		if not list[i].source and (args.groups or i == build.mainSocketGroup) then
 			table.remove(list, i)
 		end
 	end
 	for i, group in ipairs(groups) do
-		table.insert(list, i, group)
+		table.insert(list, index + i - 1, group)
 	end
-	build.mainSocketGroup = 1
-	build.calcsTab.input.skill_number = 1
+	build.mainSocketGroup = index
+	build.calcsTab.input.skill_number = index
 	U.recalc()
 	if U.env().player.mainSkill.socketGroup ~= groups[1] then
 		U.fail("PoB did not select the requested main skill. Check weapon requirements")

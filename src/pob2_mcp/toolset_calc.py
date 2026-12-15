@@ -28,7 +28,8 @@ async def get_stats(
     actor: Actor = "player",
     limit: Annotated[int, Field(ge=1, le=1000)] = 150,
 ) -> str:
-    """Raw calculated values. With no arguments returns PoB's formatted sidebar plus warnings."""
+    """Native MAIN values with enemy and condition inputs. SkillDPS lists per-skill DPS and counts.
+    With no arguments returns PoB's formatted sidebar plus warnings."""
     return await run_text("calc_stats", stats=stats, query=query, actor=actor, limit=limit)
 
 
@@ -40,7 +41,7 @@ async def explain_stat(
     max_rows: Annotated[int, Field(ge=1, le=500)] = 80,
 ) -> str:
     """PoB's own step-by-step calculation for a stat (the hover breakdown): formula lines plus tables of every contributing modifier and its source.
-    'check' says whether the shown math reproduces the value (and how: shown total, table total, modifier totals, PoB formula)."""
+    'check.by' distinguishes matching displayed totals from recomputed components and modifier formulas."""
     return await run_text("calc_breakdown", stat=stat, actor=actor, modNames=mod_names, maxRows=max_rows)
 
 
@@ -56,7 +57,7 @@ async def calc_sections(
     max_rows: Annotated[int, Field(ge=1, le=500)] = 80,
 ) -> str:
     """PoB's complete Calcs tab: every section/row/value it shows and the hover breakdown of any cell.
-    A cell breakdown carries 'check': whether its math reproduces the cell's number."""
+    Uses the CALCS environment, which can differ from MAIN. A cell check covers the first numeric output."""
     return await run_text(
         "calc_sections", section=section, row=row, column=column, breakdown=breakdown or None, actor=actor,
         detail=detail or None, includeHidden=include_hidden or None, maxRows=max_rows,

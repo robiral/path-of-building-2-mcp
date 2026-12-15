@@ -123,7 +123,8 @@ local function sources(player, excluded)
 		end
 		local flat = data.spiritReservationFlat or level.spiritReservationFlat
 		local percent = data.spiritReservationPercent or level.spiritReservationPercent
-		if flat or percent or #buffs > 0 or skill == player.mainSkill then
+		local triggered = skill.triggeredBy or data.triggered
+		if flat or percent or triggered or #buffs > 0 or skill == player.mainSkill then
 			local group = skill.socketGroup
 			local unproven = group and group ~= player.mainSkill.socketGroup and #buffs > 0
 				and not group.includeInFullDPS and (flat or 0) == 0 and (percent or 0) == 0
@@ -133,25 +134,32 @@ local function sources(player, excluded)
 			table.insert(rows, { name = effect.grantedEffect.name, buffs = buffs, spiritFlat = flat,
 				excluded = excluded and unproven or false,
 				spiritPercent = percent, main = skill == player.mainSkill, duration = data.duration,
-				cooldown = data.cooldown or level.cooldown, triggered = not not data.triggered })
+				cooldown = data.cooldown or level.cooldown, triggered = not not triggered })
 		end
 	end
 	return rows
 end
 
+local pools = {"Mana", "Life", "EnergyShield", "Rage", "Ward"}
+
 local function sustain(output, warnings)
 	local result = { fraction = 1, resources = {}, spiritReserved = output.SpiritReserved,
 		spiritUnreserved = output.SpiritUnreserved }
-	for _, pool in ipairs({"Mana", "Life", "EnergyShield", "Rage", "Ward"}) do
+	for _, pool in ipairs(pools) do
 		local key = pool == "EnergyShield" and "ES" or pool
 		local cost = output[key .. "Cost"] or 0
 		local rate = output[key .. "PerSecondCost"] or 0
 		local available = output[key .. "CostPayablePool"] or output[pool .. "Unreserved"] or output[pool]
 		local regen = output[pool .. "RegenRecovery"] or output[pool .. "Regen"]
-		local net = regen and math.max(0, regen - (output[pool .. "Degen"] or 0))
-		if rate > 0 or cost > 0 or pool == "Mana" then
+		local recovery = output["Net" .. pool .. "Regen"] or regen
+		local net = recovery and math.max(0, recovery)
+		if rate > 0 or cost > 0 or pool == "Mana" or output[key .. "HasCost"] or output[key .. "PerSecondHasCost"] then
 			local fraction = 1
-			if cost > 0 and (not available or cost > available) then
+			if (cost > 0 and not available) or output[key .. "HasCost"] and not output[key .. "Cost"]
+				or output[key .. "PerSecondHasCost"] and not output[key .. "PerSecondCost"] then
+				result.unknown = true
+				table.insert(warnings, pool .. " cost or payable pool unknown.")
+			elseif cost > 0 and cost > available then
 				fraction = 0
 			elseif rate > 0 and net then
 				fraction = math.min(1, net / rate)
@@ -164,10 +172,46 @@ local function sustain(output, warnings)
 			result.fraction = math.min(result.fraction, fraction)
 		end
 	end
+	if (output.SoulCost or 0) > 0 then
+		result.unknown = true
+		table.insert(warnings, "Soul recovery unknown.")
+	end
 	if (output.SpiritUnreserved or 0) < 0 then result.fraction = 0 end
 	result.sustainable = result.fraction == 1 and not result.unknown
 	if result.fraction < 1 then table.insert(warnings, "Full rate exceeds available resources or regeneration.") end
 	return result
+end
+
+local function native(output)
+	local values = {}
+	for key in ([[
+FullDPS SkillDPS FullDotDPS CombinedDPS AverageDamage TotalDPS TotalDotDPS TotalDot TotalDotInstance IgniteDPS
+Life EnergyShield FireResist ColdResist LightningResist ChaosResist Armour Evasion PhysicalDamageReduction
+BlockChance SpellBlockChance PhysicalMaximumHitTaken FireMaximumHitTaken ColdMaximumHitTaken
+LightningMaximumHitTaken ChaosMaximumHitTaken SpiritReserved SpiritUnreserved ManaUnreserved ManaCostPayablePool SoulCost
+Str Dex Int ReqStr ReqDex ReqInt Speed Cooldown Duration
+]]):gmatch("%S+") do
+		values[key] = output[key]
+	end
+	for _, pool in ipairs(pools) do
+		local key = pool == "EnergyShield" and "ES" or pool
+		for _, stat in ipairs({ key .. "Cost", key .. "PerSecondCost", pool .. "RegenRecovery", "Net" .. pool .. "Regen" }) do
+			values[stat] = output[stat]
+		end
+	end
+	if output.Minion then values.Minion = native(output.Minion) end
+	return values
+end
+
+local function uncertain(player, output)
+	if output.Minion then return "Minion survival and revival uptime unknown." end
+	for _, skill in ipairs(player.activeSkillList) do
+		local included = skill.socketGroup and skill.socketGroup.includeInFullDPS
+		if skill == player.mainSkill or included then
+			if skill.triggeredBy or skill.skillData.triggered then return "Trigger rate and costs unknown." end
+			if skill ~= player.mainSkill then return "Secondary Full DPS costs and uptime unknown." end
+		end
+	end
 end
 
 local function measure(state, inspected)
@@ -175,10 +219,18 @@ local function measure(state, inspected)
 	local skill = player.mainSkill
 	local warnings = U.warnings()
 	local resource = sustain(output, warnings)
+	local flags = skill.activeEffect.statSet.skillFlags
+	local reason = uncertain(player, output)
+	if reason then
+		resource.unknown = true
+		resource.sustainable = false
+		table.insert(warnings, reason)
+	end
 	local full = output.FullDPS or 0
 	local dps, metric = full, "FullDPS"
 	if full <= 0 then
-		if skill.skillData.showAverage or not output.CombinedDPS then
+		if flags.showAverage or skill.skillData.showAverage or not output.CombinedDPS then
+			resource.unknown, resource.sustainable = true, false
 			dps, metric = 0, "unavailable"
 			table.insert(warnings, "No DPS rate available. Average hit excluded.")
 		else
@@ -194,29 +246,26 @@ local function measure(state, inspected)
 	local dot = output.FullDotDPS or 0
 	if metric == "CombinedDPS" then dot = output.TotalDotDPS or 0 end
 	local coverage = cycle and duration and math.min(1, duration / cycle) or nil
-	local singleDot = dot > 0 and duration and duration > 0 and cycle and dot == output.TotalDotInstance
-		and dot == output.TotalDot and not (skill.skillFlags and skill.skillFlags.DotCanStack) and not output.Minion
-	if singleDot and not state.weight then
-		table.insert(warnings, "Single non-stacking DoT refreshed each cycle. Coverage capped at one.")
-	elseif dot > 0 then
-		table.insert(warnings, "PoB DoT overlap retained. No residual damage credited in idle windows.")
+	local baseDot = output.TotalDot or 0
+	local singleDot = baseDot > 0 and baseDot <= dot and coverage and duration > 0 and not resource.unknown
+		and baseDot == output.TotalDotInstance and not flags.DotCanStack and not state.weight
+	if singleDot then
+		table.insert(warnings, "Single non-stacking base DoT refreshed each cycle. Coverage capped at one.")
 	end
-	if skill.skillData.triggered or output.Minion or #(output.SkillDPS or {}) > 1 and not singleDot then
-		resource.unknown = true
-		resource.sustainable = false
-		table.insert(warnings, "Only main skill costs checked. Trigger, minion and secondary uptime unverified.")
-	end
+	local overlap = flags.projectile or output.ProjectileSpeedMod ~= nil or dot > (singleDot and baseDot or 0)
+	if overlap then table.insert(warnings, "Actual overlap unknown. No extra hits or lingering ailments assumed.") end
 	return { name = state.name, reason = state.reason, config = state.config, warnings = warnings,
 		skill = skill.activeEffect.grantedEffect.name, sources = inspected, sustain = resource,
-		fullDPS = full, components = output.SkillDPS or {}, metric = metric, dps = dps, dotDPS = dot,
+		native = native(output), averageMode = not not (flags.showAverage or skill.skillData.showAverage),
+		overlapUnknown = not not overlap, fullDPS = full, components = output.SkillDPS or {}, metric = metric, dps = dps, dotDPS = dot,
 		duration = duration, cooldown = output.Cooldown, useInterval = interval, cycle = cycle,
 		durationCoverage = coverage, activeSeconds = cycle and interval, idleSeconds = cycle and cycle - interval,
-		dotWeight = singleDot and not state.weight and coverage or nil }
+		dotWeight = singleDot and coverage or nil }
 end
 
 local function evaluate(tab, base, enemy, states, hypothetical, excluded)
 	local result = { enemy = enemy, states = {}, burstDPS = 0, sustainedDPS = 0, downtime = 1,
-		hypothetical = hypothetical, warnings = {}, assumptions = {
+		sustainKnown = true, hypothetical = hypothetical, warnings = {}, assumptions = {
 			"Whole states are disjoint. Downtime stops new uses. Only measured single-instance DoT can persist.",
 			"PoB reservations retained. Unproved charges, ailments, exposure, movement and buff toggles excluded.",
 			"Passive recovery only. No flasks, leech, kills or assumed movement schedule.",
@@ -242,18 +291,33 @@ local function evaluate(tab, base, enemy, states, hypothetical, excluded)
 		if next(excluded) then
 			table.insert(row.warnings, "Secondary buffs without verified uptime excluded from automatic damage.")
 		end
-		row.weight = state.weight or row.sustain.fraction
+		if row.sustain.unknown then result.sustainKnown = false end
+		row.weight = state.weight or (row.sustain.unknown and 0 or row.sustain.fraction)
 		if hypothetical and row.weight > row.sustain.fraction then
 			table.insert(row.warnings, "Hypothetical window exceeds regeneration-only uptime.")
 		end
 		table.insert(result.states, row)
 		for _, warning in ipairs(row.warnings) do table.insert(result.warnings, row.name .. ": " .. warning) end
 		result.burstDPS = math.max(result.burstDPS, row.dps)
-		row.contribution = row.weight * row.dps + ((row.dotWeight or row.weight) - row.weight) * row.dotDPS
+		row.contribution = row.weight * row.dps + ((row.dotWeight or row.weight) - row.weight) * (row.native.TotalDot or 0)
 		result.sustainedDPS = result.sustainedDPS + row.contribution
 		result.downtime = math.max(0, result.downtime - row.weight)
 	end
 	return result
+end
+
+local function floorFailures(states, floors)
+	local failures = {}
+	for _, key in ipairs(U.sortedKeys(floors)) do
+		for _, row in ipairs(states) do
+			local value = row.native[key]
+			if type(value) ~= "number" or value < floors[key] then
+				table.insert(failures, key .. " below floor " .. floors[key] .. " or unknown")
+				break
+			end
+		end
+	end
+	return failures
 end
 
 function M.combat_report(args)
@@ -264,10 +328,11 @@ function M.combat_report(args)
 	local excluded = {}
 	local ok, report = pcall(function()
 		local result = evaluate(tab, input, enemy, states, args.states ~= nil, excluded)
+		result.floorFailures = floorFailures(result.states, args.floors or {})
 		result.comparison = {}
 		for _, name in ipairs(U.sortedKeys(enemies)) do
 			local other = name == enemy and result or evaluate(tab, input, name, states, args.states ~= nil, excluded)
-			result.comparison[name] = { sustainedDPS = other.sustainedDPS, burstDPS = other.burstDPS }
+			result.comparison[name] = { sustainedDPS = other.sustainedDPS, burstDPS = other.burstDPS, sustainKnown = other.sustainKnown }
 		end
 		return result
 	end)

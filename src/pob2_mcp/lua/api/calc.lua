@@ -2,6 +2,7 @@
 local U = POBMCP.util
 local M = {}
 local band = bit.band
+local composite = dofile(POBMCP_API_DIR .. "/composite.lua")
 
 local function actorName(args)
 	local actor = args.actor or "player"
@@ -24,9 +25,7 @@ end
 
 local function plainValue(value)
 	local kind = type(value)
-	if kind == "number" then
-		return U.round(value, 4)
-	elseif kind == "string" or kind == "boolean" then
+	if kind == "number" or kind == "string" or kind == "boolean" then
 		return value
 	end
 	return nil
@@ -38,17 +37,16 @@ function M.calc_stats(args)
 	if args.stats then
 		local values, missing = {}, {}
 		for _, name in ipairs(args.stats) do
-			local value = output
-			for part in tostring(name):gmatch("[^%.]+") do
-				value = type(value) == "table" and value[part] or nil
-			end
-			if value == nil then
+			local value = composite.outputAt(output, name)
+			if name == "SkillDPS" and type(value) == "table" then
+				values[name] = value
+			elseif value == nil then
 				table.insert(missing, name)
 			else
 				values[name] = type(value) == "table" and "<table: use query to list fields>" or plainValue(value)
 			end
 		end
-		return { actor = actor, values = values, missing = missing }
+		return { actor = actor, context = composite.context("MAIN"), values = values, missing = missing }
 	end
 	if args.query then
 		local found = {}
@@ -59,9 +57,9 @@ function M.calc_stats(args)
 			end
 		end
 		local limited, truncated = U.limit(found, args.limit or 150)
-		return { actor = actor, count = #found, truncated = truncated, stats = limited }
+		return { actor = actor, context = composite.context("MAIN"), count = #found, truncated = truncated, stats = limited }
 	end
-	return { actor = actor, sidebar = U.sidebar(), warnings = U.warnings() }
+	return { actor = actor, context = composite.context("MAIN"), sidebar = U.sidebar(), warnings = U.warnings() }
 end
 
 local function cellText(value)
@@ -137,9 +135,6 @@ local function breakdownKeys(actor, query)
 	return (U.limit(keys, 40))
 end
 
--- Renders the same calculation breakdown PoB shows when hovering a sidebar stat or a Calcs tab cell.
-local composite = dofile(POBMCP_API_DIR .. "/composite.lua")
-
 function M.calc_breakdown(args)
 	local actor = actorName(args)
 	local ref = tostring(args.stat or "")
@@ -179,21 +174,12 @@ function M.calc_breakdown(args)
 	end
 	modNames = args.modNames or modNames
 	local statKey = statData and statData.stat or ref
-	local mainSkill = env.mainSkill
-	local showAverage = mainSkill and mainSkill.skillData and mainSkill.skillData.showAverage
-	local combinedLines = not args.modNames and composite.combined(actorOutput(actor), statKey, showAverage)
-	if combinedLines then
-		local combined = {
-			stat = ref,
-			label = statData and statData.label or nil,
-			value = plainValue(actorOutput(actor)[statKey]),
-			sections = { { type = "text", lines = combinedLines } },
-		}
-		U.verifyBreakdown(combined)
-		return combined
-	end
 	local output = actorOutput(actor)
-	local value = output[statKey] == nil and type(output.MainHand) == "table" and output.MainHand[statKey] or output[statKey]
+	local combinedLines, calculated = composite.combined(output, statKey, env.mainSkill)
+	local value = composite.outputAt(output, statKey)
+	if value == nil and type(output.MainHand) == "table" then
+		value = output.MainHand[statKey]
+	end
 	if statData and statData.childStat and type(value) == "table" then
 		value = value[statData.childStat]
 	end
@@ -201,8 +187,18 @@ function M.calc_breakdown(args)
 	if key or modNames then
 		sections = renderDisplayData(build:GetSidebarBreakdown(key or ref, modNames, ignored, actor), actor, args.maxRows)
 	end
-	local result = { stat = ref, actor = actor ~= "player" and actor or nil, label = statData and statData.label or nil, breakdownKey = key, value = plainValue(value) }
-	local derivedLines, parts = composite.derived(actorOutput(actor), statKey, U.env()[actor])
+	local result = { stat = ref, actor = actor, context = composite.context("MAIN"),
+		label = statData and statData.label or nil, breakdownKey = key, value = plainValue(value) }
+	if combinedLines then
+		table.insert(sections, 1, { type = "text", lines = combinedLines })
+		result.sections = sections
+		result.check = {
+			by = "component sum", calculated = calculated, line = combinedLines[#combinedLines],
+			matches = math.abs(calculated - value) <= 1e-6 * math.max(1, math.abs(value)),
+		}
+		return result
+	end
+	local derivedLines, parts = composite.derived(output, statKey, env)
 	if #sections == 0 and derivedLines then
 		sections = { { type = "text", lines = derivedLines } }
 		for _, part in ipairs(parts) do
@@ -343,7 +339,7 @@ function M.calc_what_if(args)
 	local xml = U.saveXML()
 	local savedHistory = { unpack(U.history) }
 	local before = U.statSnapshot()
-	local results = {}
+	local results, changes, sidebar = {}
 	local ok, err = pcall(function()
 		for i, op in ipairs(ops) do
 			local method = op.method
@@ -358,10 +354,10 @@ function M.calc_what_if(args)
 			result.statChanges = nil
 			table.insert(results, { method = method, result = result })
 		end
+		changes = U.statDiff(before, U.statSnapshot(), args.limit or 60)
+		sidebar = U.sidebar()
 	end)
-	local changes = ok and U.statDiff(before, U.statSnapshot(), args.limit or 60) or nil
-	local sidebar = ok and U.sidebar() or nil
-	if not ok or not args.keep then
+	if not ok or args.keep ~= true then
 		U.loadXML(xml, U.build().buildName)
 		U.recalc()
 		U.history = savedHistory

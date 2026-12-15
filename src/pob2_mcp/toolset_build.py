@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from pydantic import FiniteFloat, StrictBool, StrictStr
+
 from . import codes
 from .app import engines, run, run_text, server, to_text, user_error
 
@@ -57,6 +59,36 @@ async def set_character(
 ) -> str:
     """Change class, ascendancy or level."""
     return await run_text("build_set_character", className=class_name, ascendancy=ascendancy, level=level, resetTree=reset_tree)
+
+
+@server.tool()
+async def get_config() -> str:
+    """Inspect the active config set, supported combat options, enemy and resistance penalty choices."""
+    return await run_text("config_get")
+
+
+@server.tool()
+async def set_config(changes: dict[str, StrictBool | FiniteFloat | StrictStr | None]) -> str:
+    """Patch only named get_config options. Null clears a combat input or restores a list default."""
+    return await run_text("config_set", changes=changes)
+
+
+@server.tool()
+async def item_slots() -> str:
+    """List active equipment slots with selected item IDs and raw item text, including empty slots."""
+    return await run_text("equipment_slots")
+
+
+@server.tool()
+async def skill_stats(group: int | None = None, stats: list[str] | None = None) -> str:
+    """Read native player stats for an enabled inspect_loadout group index without changing selection."""
+    return await run_text("skill_stats", group=group, stats=stats)
+
+
+@server.tool()
+async def set_main_skill(group: int) -> str:
+    """Select an enabled socket group by inspect_loadout index without replacing its gems."""
+    return await run_text("skill_select", group=group)
 
 
 @server.tool()

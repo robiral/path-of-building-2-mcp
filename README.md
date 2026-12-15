@@ -1,7 +1,7 @@
 # pob2-mcp
 
 An MCP server that runs the real [Path of Building Community for Path of Exile 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)
-calculation engine headlessly, so an LLM can inspect and create PoE2 builds with exact numbers.
+calculation engine headlessly, so an LLM can inspect and create PoE2 builds.
 
 PoB2's Lua code runs in-process (LuaJIT via [lupa](https://github.com/scoder/lupa)); the server calls the same
 functions the desktop app uses. The engine host, sandbox and Lua dispatch layer come from
@@ -17,7 +17,7 @@ pob2-mcp selftest
 ```
 
 Source lookup order: `POB_PATH`, `vendor/PathOfBuilding-PoE2` in this repo, then `~/.pob2-mcp/PathOfBuilding`.
-`POB2_MCP_HOME` sets the data folder (the only folder the Lua engine may write to).
+`pob2_mcp_HOME` sets the data folder (the only folder the Lua engine may write to).
 
 ## Connect a client
 
@@ -36,6 +36,12 @@ Check `status` and `failures`. For a complete route, import the last entry's
 that stage's level. Compare `combat.sustainedDPS` with `combat.burstDPS` and
 check the resource limits before assuming continuous use. Equipment is modeled.
 See `pob://guides/construction` for survival floors, purchases and verification.
+
+Generation checks Life of at least ten times the stage level and nonnegative
+fire, cold and lightning resistances after penalties. Supply `floors` to
+override individual thresholds or add checks such as `PhysicalMaximumHitTaken`.
+A missing or low value fails the check. A failed stage has no share code.
+These minimums do not guarantee survival.
 
 ## Build advice
 
@@ -77,6 +83,36 @@ damage and skill feel (`pob://guides/combat`) and pricing (`pob://guides/economy
 `list_classes`, `new_build`, `load_build` (share code, XML, saved file), `export_build`, `build_info`,
 `set_character`, `undo`, `snapshot`, `compare_snapshot`.
 
-Use `get_stats`, `explain_stat`, `calc_sections`, `mod_sources` and `parse_mod`
-to investigate calculations. `what_if` currently accepts `set_character` only
-and reverts by default. See `plan.md` for the porting roadmap.
+Use `item_slots` to find empty slots and read equipped item text. Use
+`skill_stats(group=2, stats=["CombinedDPS", "ManaCost"])` to inspect an enabled
+group from `inspect_loadout`. Select it with `set_main_skill(group=2)`.
+An `assemble_build` gem edit replaces the main group. Supplying `groups`,
+even an empty list, replaces all ordinary groups. A failed batch preserves
+the current build and undo history.
+
+`get_config` lists supported inputs. `set_config` patches named values only.
+For example, use `changes={"conditionShockEffect": null}` to clear an override.
+Check the enemy and calculation mode in `context` when comparing `get_stats`
+(MAIN) with `calc_sections` (CALCS). Use `explain_stat` for breakdowns and
+read `check.by` to see whether PoB's displayed total was matched or the
+components were recomputed. Trace modifiers with `mod_sources` and `parse_mod`.
+`what_if` accepts `set_character` only and reverts by default.
+
+## Reading boss damage
+
+`combat_report` defaults to a standard boss. Each state's `native` values
+come from PoB. `FullDPS` includes groups marked for Full DPS. `CombinedDPS`
+can represent average damage for the main skill. An average hit alone gives
+no rate. Check `floorFailures` across all states before comparing damage.
+
+`burstDPS` is the highest modeled state rate. Automatic `sustainedDPS`
+accounts for passive recovery and the cost of one use. For Flame Wall,
+the wall can persist between casts. Spark overlap and boss movement require
+encounter evidence. Explicit state weights describe hypothetical fractions
+of the fight, with any unassigned time counted as downtime.
+
+On v0.26.0 a level 80 Witch with level 10 Cast on Critical and Spark in
+one Full DPS group produced positive Full DPS and zero main-skill mana cost.
+That fixture does not establish trigger frequency or the cost of triggered
+casts. Check `sustainKnown` and warnings for triggers, minion revival and
+secondary skills. Unknown windows contribute zero automatic sustained DPS.

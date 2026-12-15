@@ -1,0 +1,20 @@
+{
+  "root_cause": "An omitted stage and ascendancy budget defaulted to zero even when the tree already spent ascendancy points.",
+  "prevention": "Use native existing primary and secondary spending for an unstaged edit without an explicit allowance. Keep explicit caps and stage checks.",
+  "scope": "Searched src and tests for CountAllocNodes, ascendancyPoints defaults and spending checks. One budget default dropped existing spending.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/passives.lua",
+    "src/pob2_mcp/lua/api/build.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_c.py",
+    "command": "python -m pytest -q tests/test_parity_c.py",
+    "failure": "Deadeye with node 30 allocated rejected an ordinary node 56651 edit with Allocated passives exceed point budget.",
+    "success": "Six tests passed. Native counts stayed at one ordinary and two ascendancy points, an explicit zero cap failed atomically, and undo restored the saved tree.",
+    "mutation": "passives.lua:25 replacing stage and cap or asc + secondary with stage and cap or 0 reproduced the budget error. Reversing passed.",
+    "sha256": "c32032904a05810fc6746951f8348ddaf96945d466f58ac775c7c9889eaa8336"
+  }
+}

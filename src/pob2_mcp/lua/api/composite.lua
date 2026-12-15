@@ -1,75 +1,150 @@
 -- Explains PoB's summed DPS stats (CombinedDPS, TotalDotDPS, FullDPS), which have no recorded breakdown.
 local U = POBMCP.util
-local DOT_PARTS = {
-	{ "TotalDot", "skill damage over time" }, { "TotalPoisonDPS", "poison" }, { "CausticGroundDPS", "caustic ground" },
-	{ "TotalIgniteDPS", "ignite" }, { "IgniteDPS", "ignite" }, { "BurningGroundDPS", "burning ground" },
-	{ "BleedDPS", "bleed" }, { "CorruptingBloodDPS", "corrupting blood" }, { "DecayDPS", "decay" },
+local function context(mode)
+	local input = U.build().configTab.input
+	local values = { mode = mode }
+	for key, value in pairs(input) do
+		if key:match("^enemy") or key:match("^condition") or key == "resistancePenalty" then
+			values[key] = value
+		end
+	end
+	return values
+end
+
+local function outputAt(output, path)
+	for part in path:gmatch("[^%.]+") do
+		if type(output) ~= "table" then
+			return nil
+		end
+		output = output[part]
+	end
+	return output
+end
+
+local AILMENTS = { "Bleed", "Poison", "Ignite" }
+local DOT_PARTS = { "TotalDot", "CausticGroundDPS", "BurningGroundDPS", "CorruptingBloodDPS", "DecayDPS" }
+
+local function cappedDot(total, lines)
+	if total > data.misc.DotDpsCap then
+		table.insert(lines, string.format("DoT capped at %d", data.misc.DotDpsCap))
+	end
+	return math.min(total, data.misc.DotDpsCap)
+end
+
+local function dotTotal(output, lines)
+	local total = 0
+	local function add(key)
+		local value = output[key] or 0
+		if value ~= 0 then
+			table.insert(lines, string.format("+ %.12g (%s)", value, key))
+			total = total + value
+		end
+	end
+	for _, key in ipairs(DOT_PARTS) do
+		add(key)
+	end
+	for _, ailment in ipairs(AILMENTS) do
+		local key = ailment .. "DPS"
+		add(output["Total" .. key] and "Total" .. key or key)
+	end
+	return cappedDot(total, lines)
+end
+
+local FULL_DOT = {
+	["Best Bleed DPS"] = true, ["Best Corr. Blood DPS"] = true, ["Best Ignite DPS"] = true,
+	["Best Burning Ground DPS"] = true, ["Best Poison DPS"] = true, ["Best Caustic Ground DPS"] = true,
+	["Full Decay DPS"] = true, ["Full DoT DPS"] = true,
 }
 
-local WITH_PARTS = {
-	WithIgniteDPS = { "TotalIgniteDPS", "IgniteDPS" }, WithBleedDPS = { "BleedDPS" }, WithPoisonDPS = { "TotalPoisonDPS" },
-	WithImpaleDPS = { "ImpaleDPS" }, WithDotDPS = { "TotalDot" },
-}
+local function fullTotal(rows, lines)
+	local hits, dot, cull = 0, 0, 0
+	local cullLine
+	for _, row in ipairs(rows) do
+		local value = row.dps * row.count
+		local line = string.format("+ %.12g x %g (%s)", row.dps, row.count, U.clean(row.name))
+		if row.name == "Full Culling DPS" then
+			cull, cullLine = value, line
+		elseif FULL_DOT[row.name] then
+			dot = dot + value
+			table.insert(lines, line)
+		else
+			hits = hits + value
+			table.insert(lines, line)
+		end
+	end
+	local total = hits + cappedDot(dot, lines)
+	if cullLine then
+		table.insert(lines, cullLine)
+	end
+	return total + cull
+end
 
--- WHY: PoB records no breakdown for the summed DPS stats; mirror CalcOffence's combination so the math is visible.
-local function combined(output, ref, showAverage)
-	local function num(key)
-		return tonumber(output[key]) or 0
+local GAIN = { ManaLeechGainRate = "Mana", LifeLeechGainRate = "Life", EnergyShieldLeechGainRate = "EnergyShield" }
+
+local function combined(output, ref, skill)
+	if type(output[ref]) ~= "number" then
+		return nil
 	end
-	local lines = {}
-	local function add(label, key, prefix)
-		if num(key) ~= 0 and not (prefix and num(key) == 1) then
-			table.insert(lines, string.format("%s%s (%s) %.1f", prefix or "+ ", label, key, num(key)))
+	local lines, total = {}, 0
+	local function add(key)
+		local value = output[key] or 0
+		table.insert(lines, string.format("+ %.12g (%s)", value, key))
+		total = total + value
+	end
+	local function multiply(key, factor)
+		if factor ~= 1 then
+			table.insert(lines, string.format("x %.12g (%s)", factor, key))
+			total = total * factor
 		end
 	end
-	if ref == "TotalDotDPS" or ref == "CombinedDPS" then
-		for _, part in ipairs(DOT_PARTS) do
-			if not (part[1] == "IgniteDPS" and output.TotalIgniteDPS) then
-				add(part[2], part[1])
+	local average = skill and skill.skillData.showAverage
+	local base = average and "AverageDamage" or "TotalDPS"
+	local partial = ref:match("^With(%a+)DPS$")
+	if GAIN[ref] then
+		add(GAIN[ref] .. "LeechRateTotal")
+		add(GAIN[ref] .. "OnHitRate")
+	elseif ref == "FullDPS" then
+		total = fullTotal(output.SkillDPS or {}, lines)
+	elseif ref == "TotalDotDPS" then
+		total = dotTotal(output, lines)
+	elseif ref == "CombinedDPS" then
+		add(base)
+		if output.ImpaleDPS then add("ImpaleDPS") end
+		if not average then
+			total = total + dotTotal(output, lines)
+		end
+		multiply("CullMultiplier", math.max(1, output.CullMultiplier or 1))
+		multiply("ReservationDpsMultiplier", output.ReservationDpsMultiplier or 1)
+	elseif ref == "CombinedAvg" then
+		add(base)
+		if average then
+			local flags = skill.activeEffect.statSet.skillFlags
+			for _, ailment in ipairs(AILMENTS) do
+				if flags[ailment:lower()] then
+					if flags[ailment:lower() .. "CanStack"] then
+						lines, total = {}, 0
+						add(base)
+					end
+					add(ailment .. "Damage")
+				end
 			end
+			if output.ImpaleDPS then add("ImpaleDPS") end
 		end
-		if ref == "TotalDotDPS" then
-			table.insert(lines, string.format("= %.1f (capped at %d)", num("TotalDotDPS"), data.misc.DotDpsCap))
-			return lines
+	elseif partial == "Dot" or partial == "Impale" then
+		add(base)
+		add(partial == "Dot" and "TotalDot" or "ImpaleDPS")
+	elseif partial == "Bleed" or partial == "Poison" or partial == "Ignite" then
+		add(base)
+		local flags = skill.activeEffect.statSet.skillFlags
+		if flags[partial:lower()] then
+			local prefix = flags[partial:lower() .. "CanStack"] and "Total" or ""
+			add(average and partial .. "Damage" or prefix .. partial .. "DPS")
 		end
-		local base = showAverage and "AverageDamage" or "TotalDPS"
-		table.insert(lines, 1, string.format("%.1f %s (%s)", num(base), showAverage and "average damage" or "hit DPS", base))
-		add("impale", "ImpaleDPS")
-		add("mirage", "MirageDPS")
-		add("culling strike multiplier", "CullMultiplier", "x ")
-		add("reservation DPS multiplier", "ReservationDpsMultiplier", "x ")
-		table.insert(lines, string.format("= %.1f", num("CombinedDPS")))
-		return lines
+	else
+		return nil
 	end
-	local partial = WITH_PARTS[ref]
-	if partial then
-		local base = showAverage and "AverageDamage" or "TotalDPS"
-		table.insert(lines, string.format("%.1f %s (%s)", num(base), showAverage and "average damage" or "hit DPS", base))
-		for _, key in ipairs(partial) do
-			if num(key) ~= 0 then
-				table.insert(lines, string.format("+ %.1f (%s)", num(key), key))
-				break
-			end
-		end
-		table.insert(lines, string.format("= %.1f", num(ref)))
-		return lines
-	end
-	if ref == "CombinedAvg" then
-		table.insert(lines, string.format("%.1f average damage (AverageDamage)", num("AverageDamage")))
-		add("poison damage", "TotalPoisonAverageDamage")
-		add("damage per ignite", "IgniteDamage")
-		add("bleed damage", "BleedDamage")
-		add("impale", "ImpaleDPS")
-		table.insert(lines, string.format("= %.1f", num("CombinedAvg")))
-		return lines
-	end
-	if ref == "FullDPS" then
-		for _, skill in ipairs(output.SkillDPS or {}) do
-			table.insert(lines, string.format("+ %s x%d: %.1f", U.clean(skill.name), skill.count or 1, skill.dps or 0))
-		end
-		table.insert(lines, string.format("= %.1f (skills with 'include in full DPS'; see full_dps)", num("FullDPS")))
-		return lines
-	end
+	table.insert(lines, string.format("= %.12g", total))
+	return lines, total
 end
 
 local DOT_TYPES = { "Physical", "Lightning", "Cold", "Fire", "Chaos" }
@@ -97,8 +172,6 @@ local function totalDot(output)
 end
 
 local GROUND = { BurningGroundDPS = "burning ground", CausticGroundDPS = "caustic ground", CorruptingBloodDPS = "corrupting blood" }
-local GAIN = { ManaLeechGainRate = "Mana", LifeLeechGainRate = "Life", EnergyShieldLeechGainRate = "EnergyShield" }
-
 local function hitAverage(output, key)
 	local src, prefix = output, ""
 	if output.PhysicalHitAverage == nil and type(output.MainHand) == "table" then
@@ -138,12 +211,6 @@ local function derived(output, key, actor)
 		end
 		return { string.format("The skill's own damage over time is dealt as %s:", GROUND[key]),
 			string.format("= %.1f per second (TotalDotInstance)", num(key)) }, parts
-	end
-	local pool = GAIN[key]
-	if pool then
-		return { string.format("%.1f leech per second (%sLeechRate)", num(pool .. "LeechRate"), pool),
-			string.format("+ %.1f gained on hit per second (%sOnHitRate)", num(pool .. "OnHitRate"), pool),
-			string.format("= %.1f", num(key)) }, { { breakdown = pool .. "Leech" } }
 	end
 	local minion = actor and actor.mainSkill and actor.mainSkill.minion
 	if key == "ActiveMinionLimit" and minion and minion.minionData and minion.minionData.limit then
@@ -185,4 +252,4 @@ local function derived(output, key, actor)
 	end
 end
 
-return { combined = combined, derived = derived }
+return { combined = combined, derived = derived, context = context, outputAt = outputAt }

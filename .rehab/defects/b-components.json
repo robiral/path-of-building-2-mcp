@@ -1,0 +1,20 @@
+{
+  "root_cause": "The damage and leech explanation builders copied their target into the final line, hiding incorrect component selection. CombinedAvg always started from AverageDamage and leech used LeechRate instead of LeechRateTotal.",
+  "prevention": "Derive totals from native components and compare independently at relative or absolute tolerance 1e-6. Verify real skill rows, leech keys and a corrupted target.",
+  "scope": "Searched src and tests for CombinedAvg, CombinedDPS, LeechGainRate, SkillDPS and verification calls. Compared the two explanation builders with CalcOffence and Calcs.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob2_mcp/lua/api/calc.lua",
+    "src/pob2_mcp/lua/api/composite.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_b.py",
+    "command": "python -m pytest -q tests/test_parity_b.py",
+    "failure": "Flame Wall rounded a positive ignite component to 0.0 and verified its echoed total. Spark CombinedAvg used AverageDamage despite native TotalDPS mode.",
+    "success": "Four parity tests pass for Spark, Flame Wall, Skeletal Arsonist and Cast on Critical. Corrupting CombinedDPS to 12345 now yields matches false.",
+    "mutation": "composite.lua:76 replacing total = total + row.dps * row.count with total = 0 failed test_damage on the FullDPS check. Restoring the line passed.",
+    "sha256": "bb32c709136ed64727f9dac664c908b7b41ab7a5c9d10060a8a2b8eaf4c7b755"
+  }
+}

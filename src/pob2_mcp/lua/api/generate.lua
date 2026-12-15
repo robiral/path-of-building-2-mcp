@@ -1,20 +1,10 @@
 local U, H = POBMCP.util, POBMCP.handlers
 local M = {}
 
-local function knownCosts(state)
-	if not state.sustain.unknown then return true end
-	if #state.components ~= 2 or U.output().Minion or U.env().player.mainSkill.skillData.triggered then return false end
-	local extra = state.components[2]
-	if extra.name ~= "Best Ignite DPS" or extra.source ~= state.skill then return false end
-	for _, pool in pairs(state.sustain.resources) do
-		if pool.cost > 0 and pool.perSecond <= 0 or pool.perSecond > 0 and not pool.netRegen then return false end
-	end
-	return true
-end
-
-local function check(floors, combat)
+local function check(combat)
 	local failures, stats = {}, {}
-	local build, output = U.build(), U.output()
+	local build, output = U.build(), combat.states[1].native
+	for _, failure in ipairs(combat.floorFailures) do table.insert(failures, failure) end
 	local group = build.skillsTab.socketGroupList[build.mainSocketGroup]
 	if not group or not group.enabled or not group.includeInFullDPS then
 		table.insert(failures, "Missing enabled Full DPS group")
@@ -22,26 +12,23 @@ local function check(floors, combat)
 	local problem = U.mainSkillProblem()
 	if problem then table.insert(failures, problem) end
 	for _, key in ipairs({ "Life", "EnergyShield", "FireResist", "ColdResist", "LightningResist",
-		"ChaosResist", "SpiritUnreserved", "ManaUnreserved", "Str", "Dex", "Int", "ReqStr", "ReqDex", "ReqInt" }) do
+		"ChaosResist", "SpiritUnreserved", "ManaUnreserved", "Str", "Dex", "Int", "ReqStr", "ReqDex", "ReqInt",
+		"Armour", "Evasion", "PhysicalDamageReduction", "BlockChance", "PhysicalMaximumHitTaken",
+		"FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken" }) do
 		stats[key] = output[key]
-	end
-	for key, minimum in pairs(floors) do
-		if not stats[key] or stats[key] < minimum then
-			table.insert(failures, key .. " below floor " .. minimum .. " or unknown")
-		end
 	end
 	for _, key in ipairs({ "Str", "Dex", "Int" }) do
 		if output[key] < (output["Req" .. key] or 0) then table.insert(failures, key .. " requirement unmet") end
 	end
 	if output.SpiritUnreserved < 0 then table.insert(failures, "Insufficient spirit") end
-	if not knownCosts(combat.states[1]) then table.insert(failures, "Resource sustain unknown") end
+	if not combat.sustainKnown then table.insert(failures, "Resource sustain unknown") end
 	if combat.sustainedDPS <= 0 then table.insert(failures, "No sustained DPS") end
 	return failures, stats
 end
 
 function M.generate_measure(args)
-	local combat = H.combat_report({ enemy = "boss" })
-	local failures, stats = check(args.floors, combat)
+	local combat = H.combat_report({ enemy = "boss", floors = args.floors })
+	local failures, stats = check(combat)
 	local info = H.build_info()
 	local points = info.passivePoints
 	if points.used > args.points or points.ascendancyUsed > args.ascendancyPoints then

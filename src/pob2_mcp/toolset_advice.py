@@ -131,7 +131,7 @@ def _steps(current, goal, scope, focus):
     if current:
         start = [
             f"Target {goal}. Stay within the agreed scope ({scope}). Keep all other choices fixed and ask before expanding scope.",
-            "Record current warnings, resistances and main skill. Compare one candidate in a desktop PoB copy.",
+            "Record defence floors and main skill. Compare sustained boss DPS after floors pass. Report burst separately.",
             "Reject a swap that breaks requirements, defences or the budget. Keep the original setup as fallback.",
         ]
     else:
@@ -200,7 +200,7 @@ async def build_advice(
     calls = []
     if current:
         evidence["loadout"] = await run("catalog_loadout")
-        calls.append({"tool": "get_stats", "args": {"stats": ["Life", "FireResist", "ColdResist", "LightningResist", "TotalDPS"]}})
+        calls.append({"tool": "combat_report", "args": {"enemy": "boss"}})
     else:
         evidence["route"] = await _route(ascendancy, archetype, exact, tags, budget_mode, focus)
         calls.append({"tool": "search_skills", "args": {"max_tier": 1, "tag": starter_tag}})

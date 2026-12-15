@@ -1,0 +1,22 @@
+{
+  "root_cause": "One scalar formatter rounded native values, and three path walkers converted boolean false to missing. The requested-stat handler also hid SkillDPS behind a table placeholder.",
+  "prevention": "Preserve scalar precision and SkillDPS rows and use one nil-aware path resolver for stats, section formulas and cell verification. Compare against fresh MAIN outputs including false flags.",
+  "scope": "Searched src and tests for calc_stats, plainValue, output traversal, SkillDPS and callers. Counted one formatter, one table placeholder and three path walkers in the calculation API.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/lua/api/calc.lua",
+    "src/pob2_mcp/lua/api/sections.lua",
+    "src/pob2_mcp/lua/api/verify.lua",
+    "src/pob2_mcp/lua/api/composite.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_parity_b.py",
+    "command": "python -m pytest -q tests/test_parity_b.py",
+    "failure": "Spark ManaPerSecondCost returned 27.1429 instead of 27.142857142857 and SkillDPS returned a placeholder.",
+    "success": "Four parity tests pass, including native LifeHasCost false, cost rates, defences and every fixture SkillDPS row.",
+    "mutation": "calc.lua:46 replacing plainValue(value) with 0 failed test_defence_recovery at the native values comparison. Restoring the line passed.",
+    "sha256": "bb32c709136ed64727f9dac664c908b7b41ab7a5c9d10060a8a2b8eaf4c7b755"
+  }
+}

@@ -41,25 +41,9 @@ local function apply(args)
 	return result
 end
 
-local function stage(args, build)
-	U.checkpoint("assemble build")
-	U.main().modes.BUILD = LoadModule("Modules/Build")
-	U.loadXML(U.history[#U.history].xml, build.buildName)
-	U.recalc()
-	return apply(args)
-end
-
 function M.assembly_apply(args)
 	if not next(args) then U.fail("Specify at least one build edit") end
-	local history, build = U.history, U.build()
-	U.history = { unpack(history) }
-	local ok, result = pcall(stage, args, build)
-	if not ok then
-		U.history = history
-		U.main().modes.BUILD = build
-		error(result, 0)
-	end
-	return result
+	return U.transaction("assemble build", function() return apply(args) end, true)
 end
 
 return M
