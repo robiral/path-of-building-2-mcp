@@ -9,6 +9,10 @@ Reach parity with `robiral/path-of-building-mcp` for Path of Exile 2, driving Po
 - Build lifecycle (`build.lua`, `toolset_build.py`): classes, new/load/export, character, undo, snapshots.
 - Tests: syntax down-levelling, sandbox, build round trip and undo against the real engine.
 
+## Done (milestone 1: stats and math)
+- `calc`, `sections`, `verify`, `composite` Lua modules; `toolset_calc.py`: get_stats, explain_stat, calc_sections, mod_sources, parse_mod, what_if (allow-list: set_character until later milestones add mutators).
+- Deferred: `rank_passives` (milestone 2), `compare_items` (milestone 4), `reflect` (milestone 6, plugs into estimates).
+
 ## Porting order (one milestone each; source = PoE1 `src/pob_mcp/lua/api/*.lua` + `toolset_*.py`)
 | # | Area | PoE1 modules | PoE2 differences to handle |
 |---|---|---|---|

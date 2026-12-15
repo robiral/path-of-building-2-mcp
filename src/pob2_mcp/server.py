@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from mcp.server.mcpserver.exceptions import ResourceError
 
-from . import knowledge, toolset_build
+from . import knowledge, toolset_build, toolset_calc
 from .app import engines, run_text, server
 
-TOOLSETS = (toolset_build,)
+TOOLSETS = (toolset_build, toolset_calc)
 
 
 @server.resource("pob://guides", name="guide-index", mime_type="application/json")
