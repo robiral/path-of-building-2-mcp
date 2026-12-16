@@ -31,7 +31,7 @@ local function available(gem, support)
 		and (gem.grantedEffect.support or false) == support
 end
 
-local function resolve(name, support)
+local function resolve(name, support, optional)
 	if type(name) ~= "string" or name == "" then
 		U.fail("Expected a nonempty gem name or variant ID")
 	end
@@ -43,13 +43,14 @@ local function resolve(name, support)
 			end
 			if U.lower(gem.name) == U.lower(name) then
 				if match then
+					if optional then return nil end
 					U.fail("Ambiguous gem %s, specify a variant ID", name)
 				end
 				match = gem
 			end
 		end
 	end
-	if not match then
+	if not match and not optional then
 		U.fail("Unknown or untiered gem %s", tostring(name))
 	end
 	return match
@@ -188,8 +189,8 @@ local function optimise(group, limit)
 	local active = group.gemList[1].gemData
 	local choices, used = {}, {}
 	for _, name in ipairs(pool) do
-		local gem = resolve(name, true)
-		if compatible(active, gem, limit) then
+		local gem = resolve(name, true, true)
+		if gem and compatible(active, gem, limit) then
 			table.insert(choices, gem)
 		end
 	end

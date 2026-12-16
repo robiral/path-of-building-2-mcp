@@ -80,7 +80,13 @@ attempt plus resets and prior spending. The model cannot guarantee a hit.
 ## New build
 
 `generate_build` searches normal modifiers on each equipped core base at
-every stage. It uses the stage level as the item level. Per slot,
+every stage. It uses the stage level as the item level. The search allows
+up to three explicit affixes in Acts 1–3 and four in Acts 4–6. Endgame
+keeps the four-affix limit for `league_start` and allows up to six for
+`capped` or `unlimited`. Native item limits still apply. Accepted trade
+items keep their supplied modifiers.
+
+Per slot,
 `trial_limit` defaults to 24 screens (1–100) and `finalist_limit` to one
 measurement (1–5). Each accepted change becomes the next slot's baseline.
 Equal sustained Boss DPS can qualify with a defensive gain. The search can

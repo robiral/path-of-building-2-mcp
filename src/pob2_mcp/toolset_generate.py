@@ -276,7 +276,7 @@ async def generate_build(
         raise ToolError("Supply league and currency for trade.")
     route = _schedule(target_level, progression, floors)
     options = dict(ascendancy=ascendancy, skill=skill, includeUtilities=include_utilities,
-                   trialLimit=trial_limit, finalistLimit=finalist_limit)
+                   trialLimit=trial_limit, finalistLimit=finalist_limit, budgetMode=budget_mode)
     basket = Basket(budget_mode, league or "unspecified", currency or "unspecified", cap, prior_purchases)
     budget = await basket.check()
     stages, failures = [], []
