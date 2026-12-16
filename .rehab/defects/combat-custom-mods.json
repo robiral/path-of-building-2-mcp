@@ -1,0 +1,17 @@
+{
+  "root_cause": "combat_report replaced scenario inputs but PoB also reads enabled CustomModifierBlock entries from the active config set's customModsList during BuildModList.",
+  "prevention": "Isolate the modifier list for all scenario and enemy evaluations and restore the original before recalculation on both exits. The native test imports enabled and disabled blocks and checks clean DPS, comparisons, XML, config and configured damage after success and forced failure.",
+  "scope": "Searched first-party source and tests for customMods, config input swaps and BuildModList calls. Checked pinned ConfigTab loading and calculation. Only combat_report leaked groups. damage_audit already clears them on its isolated build. Config edits intentionally preserve them.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/combat.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_damage_audit.py",
+    "command": "python -m pytest -q tests/test_damage_audit.py tests/test_combat.py",
+    "failure": "Imported 100% increased Damage produced 69.76 Boss DPS instead of the native clean Spark result of 34.88.",
+    "success": "Six pinned tests passed. Desktop 0.25.0 direct combat and audit both reported 298371.2660853 active Boss DPS and direct combat preserved export and config.",
+    "mutation": "Removing set.customModsList = {} in a disposable copy reproduced 69.76 vs 34.88. Separately removing set.customModsList = customModsList changed exported XML. Restoring both lines passed test_combat_report_isolates_modifier_blocks.",
+    "sha256": "f648bb666641a02105770c17496381e4bbdc87689283d29ab95d5551e9e9f054"
+  }
+}

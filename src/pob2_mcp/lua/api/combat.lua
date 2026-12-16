@@ -325,8 +325,10 @@ function M.combat_report(args)
 	local tab = U.build().configTab
 	local set = tab.configSets[tab.activeConfigSetId]
 	local input, placeholder = set.input, set.placeholder
+	local customModsList = set.customModsList
 	local excluded = {}
 	local ok, report = pcall(function()
+		set.customModsList = {}
 		local result = evaluate(tab, input, enemy, states, args.states ~= nil, excluded)
 		result.floorFailures = floorFailures(result.states, args.floors or {})
 		result.comparison = {}
@@ -339,6 +341,7 @@ function M.combat_report(args)
 	for group, enabled in pairs(excluded) do group.enabled = enabled end
 	tab.input, set.input = input, input
 	tab.placeholder, set.placeholder = placeholder, placeholder
+	set.customModsList = customModsList
 	calculate(tab)
 	if not ok then error(report, 0) end
 	return report

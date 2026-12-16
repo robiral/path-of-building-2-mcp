@@ -1,0 +1,21 @@
+{
+  "root_cause": "The version tool looked up the checkout again on each call, so a changed manifest could be reported as the version of the already running Lua engine.",
+  "prevention": "Freeze the selected source and version on PobEngine at startup. Compare the live desktop manifest against that identity and require restart after an update.",
+  "scope": "Searched src and tests for find_pob_root, manifest.xml, pob_versions and PobEngine constructors. The MCP version tool was the sole live version reporter. Doctor selects a new engine and progression uses the active root.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/engine.py",
+    "src/pob2_mcp/desktop.py",
+    "src/pob2_mcp/toolset_build.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_desktop_engine.py",
+    "command": "python -m pytest -q tests/test_desktop_engine.py tests/test_pob_versions.py tests/test_sandbox.py",
+    "failure": "test_running_version_survives_update reported 0.26.0 instead of the running 0.25.0 after a client manifest change.",
+    "success": "Restored the original bytes in a disposable source copy. The isolated test passed and all 16 focused tests passed.",
+    "mutation": "In Selection.report substitute client for self.version as engineVersion. The running version assertion must fail on a 0.25.0 to 0.26.0 update.",
+    "sha256": "077fa5d6c698c96cc905e63aad1ad344000eeaa1e9ac6108973601f62d115b7c"
+  }
+}

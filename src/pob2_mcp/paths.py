@@ -15,7 +15,7 @@ KNOWLEDGE_DIR = PACKAGE_DIR / "knowledge"
 
 def home_dir() -> Path:
     """Per-user data directory (``pob2_mcp_HOME`` or ``~/.pob2-mcp``)."""
-    return Path(os.environ.get("pob2_mcp_HOME") or Path.home() / ".pob2-mcp")
+    return Path(os.environ.get("POB2_MCP_HOME") or os.environ.get("pob2_mcp_HOME") or Path.home() / ".pob2-mcp").resolve()
 
 
 def _is_pob_root(path: Path) -> bool:
@@ -26,7 +26,7 @@ def candidate_roots() -> list[Path]:
     """Places searched for a PoB checkout, most specific first."""
     roots = []
     if os.environ.get("POB_PATH"):
-        roots.append(Path(os.environ["POB_PATH"]))
+        return [Path(os.environ["POB_PATH"]).expanduser()]
     roots.append(PACKAGE_DIR.parents[1] / "vendor" / "PathOfBuilding-PoE2")
     roots.append(home_dir() / "PathOfBuilding")
     return roots

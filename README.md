@@ -11,13 +11,22 @@ functions the desktop app uses. The engine host, sandbox and Lua dispatch layer 
 
 ```sh
 pip install -e ".[dev]"
-pob2-mcp setup      # shallow-clones PoB-PoE2 v0.26.0 into ~/.pob2-mcp/PathOfBuilding
 pob2-mcp doctor
 pob2-mcp selftest
 ```
 
-Source lookup order: `POB_PATH`, `vendor/PathOfBuilding-PoE2` in this repo, then `~/.pob2-mcp/PathOfBuilding`.
-`pob2_mcp_HOME` sets the data folder (the only folder the Lua engine may write to).
+On startup the server looks for `%APPDATA%\Path of Building Community (PoE2)`.
+Set `POB2_DESKTOP_PATH` to an absolute local installation directory for another location.
+The server verifies the manifest and runs an isolated snapshot of the Lua files.
+It leaves the desktop app, settings and saved builds alone. Keep the data directory
+(`POB2_MCP_HOME`, default `~/.pob2-mcp`) separate from the installation.
+
+Without a desktop install, the server tries `vendor/PathOfBuilding-PoE2` in this
+repo, then `PathOfBuilding` under the data directory. If both are absent, run
+`pob2-mcp setup` to clone v0.26.0 there, then rerun doctor and selftest.
+If verification fails, repair the installation or set `POB_PATH` to a trusted
+source checkout. This override takes priority over desktop discovery.
+Unset it and restart the server to resume automatic selection.
 
 ## Connect a client
 
@@ -98,7 +107,7 @@ copies and activates the current tree, equipment selection, skills and config.
 are shared. Import `export_build` into a separate desktop PoB copy for edits.
 With approval, reload its code via `load_build(source=...)` and verify `get_stats`.
 
-Read the resource index at `pob://guides`. The bundled PoB2 v0.26.0 guides cover
+Read the resource index at `pob://guides`. The bundled guides cover
 the Deadeye starter and endgame transitions (`pob://guides/progression`),
 damage and skill feel (`pob://guides/combat`) and pricing (`pob://guides/economy`).
 
@@ -123,6 +132,18 @@ components were recomputed. Trace modifiers with `mod_sources` and `parse_mod`.
 `what_if` accepts `set_character` only and reverts by default.
 
 ## Reading boss damage
+
+Before importing or comparing damage, call `pob_versions()`. Check `engineVersion`
+against `clientVersion` and read `engineSource` and `guidance`. After a desktop
+update, restart the MCP server and reimport the same code. An open build
+keeps its original engine.
+
+Call `damage_audit()` on the loaded build to compare the configured result,
+the effects of removing custom modifiers and selected conditions, and a clean
+Boss scenario. The audit preserves the build and undo history. Check
+`boss.unverified`, `boss.reasons` and `boss.sustainKnown` before quoting sustained DPS.
+See [the historical Lightning Arrow comparison](src/pob2_mcp/knowledge/damage-comparison.md)
+or read `pob://guides/damage-comparison`.
 
 `combat_report` defaults to a standard boss. Each state's `native` values
 come from PoB. `FullDPS` includes groups marked for Full DPS. `CombinedDPS`

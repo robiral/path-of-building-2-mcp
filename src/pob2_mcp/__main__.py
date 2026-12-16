@@ -8,7 +8,7 @@ import logging
 import sys
 from pathlib import Path
 
-from . import __version__, paths
+from . import __version__, desktop, paths
 
 
 def _setup(args: argparse.Namespace) -> int:
@@ -21,12 +21,17 @@ def _setup(args: argparse.Namespace) -> int:
 
 
 def _doctor(_args: argparse.Namespace) -> int:
-    root = paths.find_pob_root()
+    try:
+        selection = desktop.select()
+    except desktop.DesktopError as exc:
+        print(json.dumps({"version": __version__, "error": str(exc)}, indent=2))
+        return 1
+    root = selection.root
     info = {
         "version": __version__,
         "pobRoot": str(root) if root else None,
         "searched": [str(p) for p in paths.candidate_roots()],
-        "testedPobRef": paths.POB_TESTED_REF,
+        **selection.report(),
         "home": str(paths.home_dir()),
         "buildsDir": str(paths.builds_dir()),
     }

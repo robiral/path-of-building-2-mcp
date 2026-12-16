@@ -2,56 +2,25 @@
 
 from __future__ import annotations
 
-import os
-import re
+import asyncio
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
 from pydantic import FiniteFloat, StrictBool, StrictStr
 
-from . import codes, paths
+from . import codes, desktop
 from .app import engines, run, run_text, server, to_text, user_error
-
-
-def _manifest_version(directory: Path) -> str | None:
-    try:
-        root = ET.parse(directory / "manifest.xml").getroot()
-    except (OSError, ET.ParseError, LookupError, ValueError):
-        return None
-    version = root.find("Version")
-    if root.tag != "PoBVersion" or version is None:
-        return None
-    number = version.get("number", "")
-    return number if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", number) else None
 
 
 @server.tool()
 async def pob_versions() -> str:
     """Compare PoB2 engine and desktop client versions before comparing damage. These are not game versions."""
-    source = paths.find_pob_root()
-    engine = None
-    if source:
-        engine = _manifest_version(source) or _manifest_version(source / "src")
-    appdata = Path(os.environ.get("APPDATA", ""))
-    client = None
-    if appdata.is_absolute() and not appdata.drive.startswith("\\\\"):
-        client = _manifest_version(appdata / "Path of Building Community (PoE2)")
-    if not engine or not client:
-        status = "unknown"
-        guidance = "Verify the engine manifest and desktop PoB2 version manually before comparing damage."
-    elif engine != client:
-        status = "mismatch"
-        guidance = "Identical codes can show different damage. Use the same PoB2 version on both sides and reimport the code."
+    if engines._engine or engines._error:
+        engine = engines.get()
+        await asyncio.to_thread(engine.wait_ready)
+        selection = engine.selection
     else:
-        status = "match"
-        guidance = "Compare the same build code, selected skill and combat configuration."
-    return to_text({
-        "engineVersion": engine,
-        "clientVersion": client,
-        "testedPobRef": paths.POB_TESTED_REF,
-        "status": status,
-        "guidance": guidance,
-    })
+        selection = desktop.select(inspect_only=True)
+    return to_text(selection.report())
 
 
 @server.tool()
