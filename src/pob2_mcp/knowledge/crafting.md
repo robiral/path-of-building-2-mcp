@@ -79,10 +79,19 @@ attempt plus resets and prior spending. The model cannot guarantee a hit.
 
 ## New build
 
-`generate_build` tries a hypothetical Endgame Ring 2 on its selected base
-before priced offers. It screens up to 60 choices with at most four affixes
-and measures up to three finalists. Inspect `optimization.baselineDPS`,
-`trials`, `accepted` and, when available, `recheckedDPS` after support selection.
-A later accepted offer for that slot sets `replacedByOffer`. Use the final
-verified stage combat report for the delivered code. The budget covers prior
-and accepted purchases only. Price the hypothetical craft separately.
+`generate_build` searches normal modifiers on each equipped core base at
+every stage. It uses the stage level as the item level. Per slot,
+`trial_limit` defaults to 24 screens (1–100) and `finalist_limit` to one
+measurement (1–5). Each accepted change becomes the next slot's baseline.
+Equal sustained Boss DPS can qualify with a defensive gain. The search can
+miss improvements that require changing multiple items together.
+
+Inspect each row in `optimizations` for `coverage`, `baselineDPS`,
+`recheckedDPS`, accepted affixes or a rejection reason. Accepted offers run
+first and lock their slots for the stage (`replacedByOffer`). The singular
+`optimization` summarizes one search and reports the final stage DPS after
+support checks. Use the verified `combat` report for the delivered code.
+Set `include_utilities=true` to equip recommended extras. Their selection
+uses separate priorities such as flask recovery and charm protection.
+Price hypothetical crafts separately. The budget covers prior and accepted
+purchases only.

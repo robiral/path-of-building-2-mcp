@@ -26,8 +26,11 @@ improve for the active build. Ask only the missing questions returned on clarify
 For vague improvements never assume a goal or scope. Keep everything outside the agreed scope fixed.
 On discover_league call economy_leagues and retry build_advice with current unless the player supplied
 a league. If offline ask for the league and dated quotes. Keep unverified prices unknown.
-For create with a specific skill and ascendancy, call generate_build. Read pob://guides/construction.
-Return the Endgame code plus stage codes, switch conditions, trial checks and failures. Never claim acquisition
+For create with a specific skill and ascendancy, read pob://guides/construction and call generate_build
+with include_utilities=true and the requested target_level. Check optimizations and utility skips at each stage.
+Set incursion_limbs=true in progression only for stages where the player confirms limb availability.
+Return the verified full equipment code at the target plus earlier stage codes. Report failures, trial checks
+and switch conditions. Identify gated starters and distinguish them from the requested skill. Never claim acquisition
 or full-rate uptime from a verified paced result. Keep the active build unless explicitly asked to load a code.
 Use lookup_price for estimates and manual trade for exact rares. Use rank_upgrades for one slot with
 raw items, purchases, prior spending and floors. Recheck the changed build before ranking another slot.

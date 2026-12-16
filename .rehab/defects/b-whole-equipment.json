@@ -1,0 +1,19 @@
+{
+  "root_cause": "Automatic gear changes validated a new two-handed weapon against the previous profile's offhand even when the new profile had no offhand, blocking a bow to quarterstaff transition.",
+  "prevention": "Validate the combined selection using the native slot predicate. Clear only an incompatible inherited offhand on automatic changes. The regression exercises a swap set, explicit rejection, and persistence of the other set.",
+  "scope": "Searched Lua equipment, upgrades and optimization for IsItemValidForSlot, validatePair and incompatible offhand checks. Only equipment_apply combines automatic profile changes with existing weapon selections.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/equipment.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_slot_coverage.py",
+    "command": "python -m pytest -q tests/test_slot_coverage.py",
+    "failure": "Lightning Arrow followed by Ice Strike on the same level 1 build failed with Incompatible offhand for Weapon 1.",
+    "success": "All five cases passed including the active swap transition, rejection of a supplied quiver and reload of the original weapon pair.",
+    "mutation": "Changing the auto and not pending[off] branch to if false in an isolated copy failed test_active_pair with Incompatible offhand for Weapon 1 Swap. Restoring that branch allowed the transition.",
+    "sha256": "df26f0488970a7ee444f822f11f70c30f45ff8add183bac8ba83829069283ba7"
+  }
+}

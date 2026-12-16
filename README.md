@@ -27,12 +27,17 @@ Source lookup order: `POB_PATH`, `vendor/PathOfBuilding-PoE2` in this repo, then
 
 ## Generate a build
 
-Call `generate_build(ascendancy="Deadeye", skill="Lightning Arrow")` or
-`generate_build(ascendancy="Stormweaver", skill="Spark")`. Generation runs in a
-separate PoB instance. It leaves the active build and undo history intact.
+For a full equipment route, call
+`generate_build(ascendancy="Deadeye", skill="Lightning Arrow", include_utilities=true)`.
+Generation runs in a separate PoB instance and preserves the active build and
+undo history. By default, direct calls equip core gear only (ten items for
+this example) and return utility recommendations separately.
 
-Check `status` and `failures`. For a complete route, import the last entry's
-`code` in `stages` for all seven linked sets. Import an earlier code to restore
+The default route covers Acts 1–6 and Endgame at level 90. Set `target_level`
+from 1 to 100 to finish at that level with earlier checkpoints linked.
+Use `progression` for stage-specific passive and trial budgets or floors.
+Check `status`, `failures` and `skillStatus` for unavailable skills. For a
+complete route, import the last stage's `code`. Import an earlier code to restore
 that stage's level. Compare `combat.sustainedDPS` with `combat.burstDPS` and
 check the resource limits before assuming continuous use. Equipment is modeled.
 See `pob://guides/construction` for survival floors, purchases and verification.
@@ -43,9 +48,11 @@ override individual thresholds or add checks such as `PhysicalMaximumHitTaken`.
 A missing or low value fails the check. A failed stage has no share code.
 These minimums do not guarantee survival.
 
-Before priced offers, Endgame searches the normal modifier pool for Ring 2.
-Inspect `stages[-1].optimization` for coverage, measured trials and the result
-after retesting supports. Acquisition and crafting costs remain unknown.
+At each stage, inspect `optimizations` for the search on each equipped core
+base and `utilities` for recommendations and skips. Per slot, `trial_limit`
+caps screened combinations (1–100, default 24) and `finalist_limit` caps
+measured finalists (1–5, default 1). This bounded search can miss stronger
+combinations. Acquisition and crafting costs remain unknown.
 
 ## Plan a crafted upgrade
 

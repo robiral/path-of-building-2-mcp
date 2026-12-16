@@ -64,36 +64,9 @@ local function selectSupports(args)
 	return best
 end
 
-local function optimizeRing(args, gear, best)
-	local slot = "Ring 2"
-	local tab = U.build().itemsTab
-	local base = tab.items[tab.slots[slot].selItemId].base
-	local search = POBMCP.optimize({ slot = slot, base = base.id, item_level = args.level,
-		floors = args.floors, max_affixes = 4, max_trials = 60, finalists = 3 })
-	local summary = { slot = slot, base = base.name, itemLevel = args.level, coverage = search.coverage,
-		trials = search.trials, baselineDPS = best.combat.sustainedDPS, accepted = false, reason = search.reason }
-	best.optimization = summary
-	if not search.improved then return best end
-	local build, history = U.build(), U.history
-	local change = H.assembly_apply({ equipment = { items = { { slot = slot, raw = search.raw } } } })
-	local candidate = selectSupports(args)
-	summary.recheckedDPS = candidate.combat.sustainedDPS
-	if #candidate.failures > 0 or candidate.skill ~= best.skill or summary.recheckedDPS <= summary.baselineDPS then
-		U.main().modes.BUILD, U.history = build, history
-		summary.reason = "Failed support or sustained gain recheck"
-		return best
-	end
-	local item = change.equipment.items[1]
-	item.source = "hypothetical"
-	for i, current in ipairs(gear.items) do
-		if current.slot == slot then gear.items[i] = item end
-	end
-	summary.accepted, summary.affixes = true, search.affixes
-	candidate.optimization = summary
-	return candidate
-end
+local progress = dofile(POBMCP_API_DIR .. "/progression.lua")(M.generate_measure, selectSupports)
 
-function M.generate_stage(args)
+local function stage(args)
 	if args.stage == 1 then
 		local class = H.catalog_nodes(args)
 		H.build_new({ className = class.className, ascendancy = class.ascendancy, level = args.level,
@@ -107,6 +80,12 @@ function M.generate_stage(args)
 	else
 		H.build_set_character({ level = args.level })
 		H.loadout_create({ name = args.name, resistancePenalty = args.penalty })
+		local tab = U.build().itemsTab
+		for _, slot in ipairs(tab.orderedSlots) do
+			if slot.selItemId > 0 then slot:SetSelItemId(0) end
+		end
+		tab:PopulateSlots()
+		U.recalc()
 	end
 	H.combat_apply({ enemy = "boss" })
 	args.auto = true
@@ -115,18 +94,40 @@ function M.generate_stage(args)
 	H.gems_apply(args)
 	local passives = H.passives_apply(args)
 	local result = selectSupports(args)
-	if args.stage == 7 then result = optimizeRing(args, gear, result) end
-	result.equipment = gear
+	if args.deferOptimization then
+		result.equipment = gear
+	else
+		result = progress(args, result, gear)
+	end
 	result.passives = passives
 	return result
 end
 
-function M.generate_upgrade(args)
+function M.generate_stage(args)
+	local build, history = U.build(), U.history
+	local ok, result = pcall(stage, args)
+	if ok then return result end
+	U.main().modes.BUILD, U.history = build, history
+	error(result, 0)
+end
+
+function M.generate_finish(args)
+	return U.transaction("finish stage", function()
+		args.auto = true
+		return progress(args, selectSupports(args))
+	end, true)
+end
+
+local function upgrade(args)
 	local gear = H.equipment_apply({ items = { args.item } })
 	args.auto = true
 	local result = selectSupports(args)
 	result.item = gear.items[1]
 	return result
+end
+
+function M.generate_upgrade(args)
+	return U.transaction("try offer", function() return upgrade(args) end, true)
 end
 
 return M
