@@ -1,0 +1,17 @@
+{
+  "root_cause": "Automatic support selection tested only subsets of the greedy shortlist. It could drop a support but could never add a compatible alternative outside that set.",
+  "prevention": "Rank compatible catalog gems and measure up to 16 exchanges against the incumbent. The Earthquake regression requires a strict sustained gain, checks XML reload and rejects duplicate, gated and incompatible supports.",
+  "scope": "Searched project source and tests for generate_stage, selectSupports, gems_apply and supportCandidates. Initial generation and progression rechecks share one subset search. Explicit support requests retain their validation.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/gems.lua", "src/pob2_mcp/lua/api/generate.lua", "src/pob2_mcp/lua/api/support_search.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_support_search.py",
+    "command": "python -m pytest -q tests/test_support_search.py tests/test_optional_supports.py",
+    "failure": "At 65aea49 level 12 Titan Earthquake retained Fire Attunement and Rapid Attacks I at 6.6392430931539 sustained boss DPS. test_exchange failed because Concentrated Area was absent.",
+    "success": "Four tests passed on PoB v0.26.0. The search considered 18 candidates, tested 16 exchanges and selected Concentrated Area at 9.1611275647007 sustained boss DPS.",
+    "mutation": "In support_search.lua replaced local candidates = POBMCP.supportCandidates(selection, gems.limits) with local candidates = {}. test_exchange exited 1 at line 18 with set() instead of {'Concentrated Area'}. Restored the exact source bytes in the temporary copy before rerunning.",
+    "sha256": "341fe5e707eab6cffaf927a23f20e54d2558fcda32091827480524b8a9dba743"
+  }
+}

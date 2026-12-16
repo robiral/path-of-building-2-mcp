@@ -99,6 +99,7 @@ local function shortlist(ctx, pool)
 	end
 end
 
+local scaling = dofile(POBMCP_API_DIR .. "/scaling.lua")
 local priorities = {
 	"IncreasedLife", "WandMoreSpellDamage", "FocusMoreSpellDamage", "LocalPhysicalDamagePercent",
 	"LocalPhysicalDamage", "LocalLightningDamage", "PhysicalDamage", "LightningDamage", "ColdDamage",
@@ -130,11 +131,11 @@ local function candidates(ctx, pool, equipped)
 	end
 	for _, group in ipairs(priorities) do prefer(group) end
 	for _, mod in ipairs(pool.mods) do prefer(mod.group) end
-	return ordered
+	return ordered, groups
 end
 
 local function generationTrials(ctx, pool, equipped)
-	local mods = candidates(ctx, pool, equipped)
+	local mods, groups = candidates(ctx, pool, equipped)
 	local mandatory, seen, best = ctx.spec.affixes, {}, nil
 	local function propose(first, second)
 		local choices, ids, used = { unpack(mandatory) }, {}, {}
@@ -161,9 +162,20 @@ local function generationTrials(ctx, pool, equipped)
 	end
 	propose()
 	if #mandatory == ctx.coverage.maxAffixes then return end
+	local coverage = ctx.coverage
+	local tryPairs = coverage.limit > 4 and coverage.maxAffixes - #mandatory >= 2
 	for offset = 0, #mods - 1 do
 		for i, mod in ipairs(mods) do
-			if ctx.coverage.screened >= ctx.coverage.limit then return end
+			if tryPairs and coverage.screened >= 4 then
+				tryPairs = false
+				local priorityPairs = scaling(U.env().player.mainSkill, groups, pool.remaining)
+				local stop = math.min(coverage.limit, coverage.screened + math.floor(coverage.limit / 2))
+				for _, pair in ipairs(priorityPairs) do
+					if coverage.screened >= stop then break end
+					propose(pair[1], pair[2])
+				end
+			end
+			if coverage.screened >= coverage.limit then return end
 			propose(mod, mods[i + offset])
 		end
 	end
@@ -265,7 +277,7 @@ function POBMCP.optimize(args)
 		floors = floors, keys = U.sortedKeys(floors), calculate = build.calcsTab:GetMiscCalculator() }
 	if generation then
 		ctx.generation, ctx.initial = true, U.output()
-		coverage.method = "Equipped groups and normal midpoint alternatives by floors, mana-paced DPS and defence"
+		coverage.method = "Equipped groups and skill pairs at midpoint rolls by floors, mana-paced DPS and defence"
 		generationTrials(ctx, pool, tab.items[slot.selItemId])
 	else
 		shortlist(ctx, pool)
