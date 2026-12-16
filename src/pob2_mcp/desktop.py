@@ -94,8 +94,11 @@ def _program(client: Path, root: ET.Element) -> dict[str, bytes]:
                 _plain(directory)
                 folders.add(directory)
         data = _read(directory / parts[-1])
-        if hashlib.sha1(data).hexdigest() != node.get("sha1"):
-            raise DesktopError("Desktop Lua checksum mismatch. " + _REPAIR)
+        expected = node.get("sha1")
+        if hashlib.sha1(data).hexdigest() != expected:
+            data = data.replace(b"\n", b"\r\n")
+            if hashlib.sha1(data).hexdigest() != expected:
+                raise DesktopError("Desktop Lua checksum mismatch. " + _REPAIR)
         prefix = "runtime" if part == "runtime" else "src"
         files[f"{prefix}/{name}"] = data
     required = _ROOT_FILES | {"Modules/Main.lua", "Modules/Calcs.lua", "Classes/ConfigTab.lua",
