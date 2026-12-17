@@ -41,3 +41,15 @@ D owns additional tests/check_planner_wheel.py, executable real ZIP assertions. 
     python -m pip install --no-deps --target $env:PYTHONPATH (Get-ChildItem dist/*.whl | Select-Object -Last 1).FullName
     python tests/check_planner_wheel.py
 Use explicit env=dict(os.environ) with sys.executable -m pob2_mcp serve, cwd=tempdir in that script. C owns registration mutation after D. B mutate allocMode to 0, support list to {}, warnings to {} separately and require corresponding test_tree, test_supports, test_losses failures. C inject build_new before conversion for test_failure_preservation. D replace reloaded count by -1 to require test_reload failure. Reverse each byte-for-byte.
+
+### Verification amendment
+A Windows ZIP fixture normalized a backslash during test creation. The evidence worker owns only .rehab/defects/planner-zip-fixture.json for that corrected occurrence. Verify the guard against the corrected fixture in an isolated temporary copy. C registration verification remains after D.
+
+### Usability amendment
+B2 owns planner_items.lua, tests/test_planner_native.py and .rehab/defects/planner-disabled-attack.json. Four campaign variants lost their main weapon because the pinned engine lacks the named greatsword bases. For an unavailable Greatsword hint only in an appropriate weapon slot, equip a clearly marked level-appropriate native two-hand sword estimate with recognized hints. Keep the unavailable original in losses and disclose the substitution in warnings and Notes. Check actual Perforate usability on reload. No invented exact matches, uniques or verified rolls. Prove removing the fallback fails a synthetic test. D also checks Perforate usable on all nine and distinguishes estimates from exact mappings.
+
+### Integration verification
+C registration verification after D also owns .rehab/defects/planner-tool-error.json for the corrected failure-preservation fixture. Reproduce the wrong MCP error expectation in temporary tests and confirm ToolError handling.
+
+### Integrated checkpoint and handoff
+The implementation commit containing this entry closes the single checkpoint. All 207 tests passed with no skips (206 excluding planner stdio, plus that case in the focused 25). Compilation, full lint and defect audit passed. Reversed faults covered archive selection, node and set mapping, item parsing and fallback, supports, warnings, main skill selection, failure preservation, registration and reload counts. Independent fresh-wheel stdio evaluation passed nine imports with full source accounting, identical reloaded loadouts and positive Perforate damage. Six estimated replacements retain their original losses. PoB reported attribute, equipment, group and point limitations. Gameplay readiness and optimization remain unverified. Eight dispatches used. Next checkpoint belongs to the parent for combined integration, regression and cleanup.
