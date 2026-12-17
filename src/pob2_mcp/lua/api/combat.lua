@@ -112,6 +112,16 @@ local function scenarios(states)
 	return states
 end
 
+local maintained = {
+	["Arctic Armour"] = true, ["Alchemist's Boon"] = true, ["Overwhelming Presence"] = true,
+	Archmage = true, Transience = true, Discipline = true, Impurity = true, Warmth = true,
+	["Purity of Fire"] = true, ["Purity of Ice"] = true, ["Purity of Lightning"] = true,
+}
+
+function POBMCP.maintainedBuff(effect)
+	return maintained[effect.name] and effect.skillTypes[SkillType.Persistent] and effect.skillTypes[SkillType.Buff]
+end
+
 local function sources(player, excluded)
 	local rows = {}
 	for _, skill in ipairs(player.activeSkillList) do
@@ -126,13 +136,16 @@ local function sources(player, excluded)
 		local triggered = skill.triggeredBy or data.triggered
 		if flat or percent or triggered or #buffs > 0 or skill == player.mainSkill then
 			local group = skill.socketGroup
+			local proven = POBMCP.maintainedBuff(effect.grantedEffect) and not triggered
+				and not effect.statSet.skillFlags.disable and #buffs > 0
 			local unproven = group and group ~= player.mainSkill.socketGroup and #buffs > 0
-				and not group.includeInFullDPS and (flat or 0) == 0 and (percent or 0) == 0
+				and not group.includeInFullDPS and not proven
 			if unproven and excluded and group.enabled then
 				excluded[group] = group.enabled
 			end
 			table.insert(rows, { name = effect.grantedEffect.name, buffs = buffs, spiritFlat = flat,
 				excluded = excluded and unproven or false,
+				modeledUptime = proven and 1 or nil, reason = unproven and "Unproven uptime" or nil,
 				spiritPercent = percent, main = skill == player.mainSkill, duration = data.duration,
 				cooldown = data.cooldown or level.cooldown, triggered = not not triggered })
 		end
@@ -267,7 +280,7 @@ local function evaluate(tab, base, enemy, states, hypothetical, excluded)
 	local result = { enemy = enemy, states = {}, burstDPS = 0, sustainedDPS = 0, downtime = 1,
 		sustainKnown = true, hypothetical = hypothetical, warnings = {}, assumptions = {
 			"Whole states are disjoint. Downtime stops new uses. Only measured single-instance DoT can persist.",
-			"PoB reservations retained. Unproved charges, ailments, exposure, movement and buff toggles excluded.",
+			"Persistent native buffs modeled while enabled. No credit for unproven secondary buff uptime.",
 			"Passive recovery only. No flasks, leech, kills or assumed movement schedule.",
 		} }
 	local set = tab.configSets[tab.activeConfigSetId]

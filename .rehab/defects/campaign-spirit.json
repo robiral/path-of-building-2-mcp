@@ -1,0 +1,20 @@
+{
+  "root_cause": "PoB enables quest rewards by default. Only the reservation search deducted future rewards, so native scoring and exported configurations included unearned Spirit.",
+  "prevention": "Before combat and scoring, set native Spirit quest inputs from loaded act and area level requirements for each generated stage. Search skips deductions for disabled rewards. Verify unequipped native Spirit after XML reload and linked configuration switching.",
+  "scope": "Searched source and tests for questRewards, SpiritUnreserved, availableSpirit and generation callers. Both direct and deferred generation share one stage configuration boundary. Inspected the three native rewards in PoB v0.26.0. Manual and imported configurations retain their inputs.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/generate.lua",
+    "src/pob2_mcp/lua/api/reservations.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_campaign_spirit.py",
+    "command": "python -m pytest -q tests/test_campaign_spirit.py tests/test_stage_affix_limits.py tests/test_reservations.py",
+    "failure": "Act 1 level 12 with no gear or passive points reloaded with 100 Spirit instead of 30. test_campaign_spirit failed at assert 100 == 30.",
+    "success": "All five focused tests passed. Each reload and linked switch returned 30, 30, 60, 60, 60, 100 and 100 Spirit respectively. Existing standalone reservation tests retained the 60 Spirit budget.",
+    "mutation": "Changed build.configTab.input[key] = earned to build.configTab.input[key] = true. test_campaign_spirit failed after reload at assert 100 == 30, exit 1. Restored and compared exact bytes.",
+    "sha256": "54b47df5b32d8266d9f8335bd9e99c1d98cc1cae44650b817f37172e3a67c776"
+  }
+}

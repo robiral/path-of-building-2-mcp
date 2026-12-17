@@ -74,7 +74,9 @@ local function finish(args, best, initial, selectSupports)
 	local result = U.transaction("recheck supports", function() return selectSupports(args) end, true)
 	if #best.failures == 0 and (#result.failures > 0 or result.combat.sustainedDPS < best.combat.sustainedDPS) then
 		U.main().modes.BUILD, U.history = build, history
-		best.gems, best.trials = initial.gems, result.trials
+		best.gems, best.trials, best.supportSearch = initial.gems, initial.trials, initial.supportSearch
+		best.supportSearch.selectedDPS = best.combat.sustainedDPS
+		best.supportSearch.retained = initial.gems.groups[1]
 		best.gems.combinedDPS = U.output().CombinedDPS
 		best.gems.spiritUnreserved = U.output().SpiritUnreserved
 		return best
@@ -82,8 +84,9 @@ local function finish(args, best, initial, selectSupports)
 	return result
 end
 
-return function(measure, selectSupports)
+return function(measure, selectSupports, reservations)
 	return function(args, initial, gear)
+		if reservations and reservations.reset() then initial = selectSupports(args) end
 		local locked, rows, legacy, best = {}, {}, nil, initial
 		for _, slot in ipairs(args.lockedSlots or {}) do locked[slot] = true end
 		gear = gear or equipped(locked)
@@ -108,6 +111,7 @@ return function(measure, selectSupports)
 			best = withUtilities
 		end
 		local result = finish(args, best, initial, selectSupports)
+		if reservations then reservations.search(args, result, measure) end
 		result.utilities = plan
 		result.equipment = equipped(locked)
 		result.equipment.warnings = gear.warnings

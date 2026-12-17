@@ -42,7 +42,7 @@ local exchange = dofile(POBMCP_API_DIR .. "/support_search.lua")
 
 local function selectSupports(args)
 	args.supports = nil
-	local initial = H.gems_apply(args)
+	local initial = H.gems_apply(args, true)
 	local pool = initial.groups[1].supports
 	local best, bestGems, trials = nil, nil, {}
 	for mask = 2 ^ #pool - 1, 0, -1 do
@@ -50,7 +50,7 @@ local function selectSupports(args)
 		for i, name in ipairs(pool) do
 			if bit.band(mask, 2 ^ (i - 1)) ~= 0 then table.insert(args.supports, name) end
 		end
-		local gems = mask == 2 ^ #pool - 1 and initial or H.gems_apply(args)
+		local gems = mask == 2 ^ #pool - 1 and initial or H.gems_apply(args, true)
 		local result = M.generate_measure(args)
 		local combat = result.combat
 		local mana = combat.states[1].sustain.resources.Mana
@@ -60,12 +60,20 @@ local function selectSupports(args)
 			best, bestGems = result, gems
 		end
 	end
-	best = exchange(args, best, bestGems, M.generate_measure)
+	if best.stats.SpiritUnreserved < 0 then
+		args.supports = bestGems.groups[1].supports
+		best.gems = H.gems_apply(args, true)
+		local dps = best.combat.sustainedDPS
+		best.supportSearch = { considered = 0, tested = 0, baselineDPS = dps, selectedDPS = dps }
+	else
+		best = exchange(args, best, bestGems, M.generate_measure)
+	end
 	best.trials = trials
 	return best
 end
 
-local progress = dofile(POBMCP_API_DIR .. "/progression.lua")(M.generate_measure, selectSupports)
+local reservations = dofile(POBMCP_API_DIR .. "/reservations.lua")
+local progress = dofile(POBMCP_API_DIR .. "/progression.lua")(M.generate_measure, selectSupports, reservations)
 
 local function stage(args)
 	if args.stage == 1 then
@@ -88,11 +96,12 @@ local function stage(args)
 		tab:PopulateSlots()
 		U.recalc()
 	end
+	reservations.applySpirit(args)
 	H.combat_apply({ enemy = "boss" })
 	args.auto = true
 	local gear = H.equipment_apply(args)
 	args.supports = {}
-	H.gems_apply(args)
+	H.gems_apply(args, true)
 	local passives = H.passives_apply(args)
 	local result = selectSupports(args)
 	if args.deferOptimization then

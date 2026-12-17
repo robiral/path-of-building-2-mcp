@@ -321,7 +321,7 @@ function M.skill_select(args)
 	end, true)
 end
 
-function M.gems_apply(args)
+function M.gems_apply(args, deferSpiritCheck)
 	local build, limit, warnings = U.build(), bounds(args), {}
 	local groups = { prepare(args, limit, warnings) }
 	for _, spec in ipairs(args.groups or {}) do
@@ -347,7 +347,7 @@ function M.gems_apply(args)
 	if args.auto and not args.supports and not U.env().player.mainSkill.activeEffect.statSet.skillFlags.disable then
 		optimise(groups[1], limit)
 	end
-	if U.output().SpiritUnreserved < 0 then
+	if not deferSpiritCheck and U.output().SpiritUnreserved < 0 then
 		U.fail("Insufficient spirit for selected skills")
 	end
 	if U.output().SpiritReserved > 0 then

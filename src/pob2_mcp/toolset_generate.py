@@ -156,8 +156,20 @@ def _gear(loadout):
     return {item["slot"]: (item["name"], item.get("mods")) for item in loadout["items"]}
 
 
-def _main(loadout):
-    return next((group for group in loadout["skills"] if group["main"]), None)
+def _groups_match(skills, stage):
+    main = next((group for group in skills if group["main"]), None)
+    if not main or not main.get("enabled", True):
+        return False
+    primary = stage["gems"]["groups"][0]
+    if [g["name"] for g in main["gems"] if g["enabled"]] != [primary["skill"], *primary["supports"]]:
+        return False
+    secondary = [group for group in skills if not group["main"] and not group.get("source") and group["enabled"]]
+    for buff in stage.get("reservationSearch", {}).get("selected", []):
+        names = [buff["name"], *buff["supports"]]
+        if not any([g["name"] for g in group["gems"] if g["enabled"]] == names
+                   and group["gems"][0]["level"] == buff["gemLevel"] for group in secondary):
+            return False
+    return True
 
 
 async def _verify(engine, args, stage):
@@ -183,9 +195,7 @@ async def _verify(engine, args, stage):
         stage["switchCondition"] = "Switch when the requested gem meets level, attribute and weapon requirements."
     if args["stage"] == 7 and fallback:
         stage["failures"].append("Requested skill unavailable at Endgame")
-    main = _main(loadout)
-    if (not main or main != _main(before) or not main.get("enabled", True)
-            or [g["name"] for g in main["gems"] if g["enabled"]] != [group["skill"], *group["supports"]]):
+    if before["skills"] != loadout["skills"] or not _groups_match(loadout["skills"], stage):
         stage["failures"].append("Skill group changed on reload")
     sets = await engine.acall("loadout_list")
     penalties = {s["name"]: s.get("resistancePenalty") for s in sets["loadouts"]}
@@ -269,7 +279,8 @@ async def generate_build(
     Stop at target_level (default 90). Each code shares that level across its linked sets. Check status,
     skillStatus and failures. Progression overrides stage budgets and floors. Set include_utilities to equip
     recommended utilities. Trial and finalist limits apply per slot. Check sustained boss DPS separately
-    from burst. Trade needs league and currency. Optional upgrades use raw
+    from burst. Inspect supportSearch and reservationSearch for bounded trials, modeled uptime,
+    Spirit assumptions and exclusions. Trade needs league and currency. Optional upgrades use raw
     items with purchases from lookup_price or manual offers. Acquisition of modeled gear stays unknown.
     """
     if budget_mode != "league_start" and (not league or not currency):
