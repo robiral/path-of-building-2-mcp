@@ -199,7 +199,6 @@ secondary skills. Unknown windows contribute zero automatic sustained DPS.
 
 - See [CONTRIBUTING.md](CONTRIBUTING.md) for local test commands, engine integration setup, and pull request guidelines.
 - See [SECURITY.md](SECURITY.md) for the sandbox model and private vulnerability reporting.
-- Participation is governed by our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

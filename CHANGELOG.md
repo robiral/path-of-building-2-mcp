@@ -14,4 +14,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Crafting, modifier pool, and item optimization tools (`get_mod_pool`, `get_implicits`, `validate_item`, `craft_item`, `optimize_item`, `estimate_crafting_cost`) plus opt-in PoE2DB normal modifier weight lookup.
 - Build advice, loadout management, boss damage audit, sustained vs. burst DPS reporting, and live `poe.ninja` economy pricing (`build_advice`, `damage_audit`, `combat_report`, `assemble_build`, `list_loadouts`, `create_loadout`, `select_loadout`, `economy_leagues`, `lookup_price`, `check_budget`, `rank_upgrades`).
 - Bundled mechanics guides exposed via `pob://guides` and `pob://guides/{topic}` MCP resources.
-- Repository OSS documentation (`LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, GitHub issue/PR templates, and `wiki/`).
+- Repository OSS documentation (`LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, GitHub issue/PR templates, and `wiki/`).
