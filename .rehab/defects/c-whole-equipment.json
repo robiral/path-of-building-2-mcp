@@ -1,0 +1,17 @@
+{
+  "root_cause": "Generation compared equipped item names by slot on reload. A same-name modifier change could leave the checked statistics unchanged and still receive a verified code.",
+  "prevention": "Compare the native catalog modifier lines and names per slot before export and after reload. The progression test changes one modifier during the second reload and requires the first code alone to survive.",
+  "scope": "Searched src/pob2_mcp for catalog_loadout and reload checks. Only the generation verifier compares exported equipment for code delivery.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/toolset_generate.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_progression_options.py",
+    "command": "python -m pytest -q tests/test_progression_options.py -k test_failed_reload",
+    "failure": "Changing +1 Life to +3 Life on the same named ring returned complete instead of partial under the original name-only check.",
+    "success": "The isolated reload test passed with a verified first stage and no code for the changed second stage.",
+    "mutation": "Removing the before and after _gear comparison produced one failed assertion on complete versus partial. Restoring it produced one pass.",
+    "sha256": "0cc9dd9728fe0020484ee3fed6f70568785d7a599fd318e24cb63fd53bbe6468"
+  }
+}

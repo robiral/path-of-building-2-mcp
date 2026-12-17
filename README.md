@@ -11,13 +11,22 @@ functions the desktop app uses. The engine host, sandbox and Lua dispatch layer 
 
 ```sh
 pip install -e ".[dev]"
-pob2-mcp setup      # shallow-clones PoB-PoE2 v0.26.0 into ~/.pob2-mcp/PathOfBuilding
 pob2-mcp doctor
 pob2-mcp selftest
 ```
 
-Source lookup order: `POB_PATH`, `vendor/PathOfBuilding-PoE2` in this repo, then `~/.pob2-mcp/PathOfBuilding`.
-`pob2_mcp_HOME` sets the data folder (the only folder the Lua engine may write to).
+On startup the server looks for `%APPDATA%\Path of Building Community (PoE2)`.
+Set `POB2_DESKTOP_PATH` to an absolute local installation directory for another location.
+The server verifies the manifest and runs an isolated snapshot of the Lua files.
+It leaves the desktop app, settings and saved builds alone. Keep the data directory
+(`POB2_MCP_HOME`, default `~/.pob2-mcp`) separate from the installation.
+
+Without a desktop install, the server tries `vendor/PathOfBuilding-PoE2` in this
+repo, then `PathOfBuilding` under the data directory. If both are absent, run
+`pob2-mcp setup` to clone v0.26.0 there, then rerun doctor and selftest.
+If verification fails, repair the installation or set `POB_PATH` to a trusted
+source checkout. This override takes priority over desktop discovery.
+Unset it and restart the server to resume automatic selection.
 
 ## Connect a client
 
@@ -27,12 +36,17 @@ Source lookup order: `POB_PATH`, `vendor/PathOfBuilding-PoE2` in this repo, then
 
 ## Generate a build
 
-Call `generate_build(ascendancy="Deadeye", skill="Lightning Arrow")` or
-`generate_build(ascendancy="Stormweaver", skill="Spark")`. Generation runs in a
-separate PoB instance. It leaves the active build and undo history intact.
+For a full equipment route, call
+`generate_build(ascendancy="Deadeye", skill="Lightning Arrow", include_utilities=true)`.
+Generation runs in a separate PoB instance and preserves the active build and
+undo history. By default, direct calls equip core gear only (ten items for
+this example) and return utility recommendations separately.
 
-Check `status` and `failures`. For a complete route, import the last entry's
-`code` in `stages` for all seven linked sets. Import an earlier code to restore
+The default route covers Acts 1–6 and Endgame at level 90. Set `target_level`
+from 1 to 100 to finish at that level with earlier checkpoints linked.
+Use `progression` for stage-specific passive and trial budgets or floors.
+Check `status`, `failures` and `skillStatus` for unavailable skills. For a
+complete route, import the last stage's `code`. Import an earlier code to restore
 that stage's level. Compare `combat.sustainedDPS` with `combat.burstDPS` and
 check the resource limits before assuming continuous use. Equipment is modeled.
 See `pob://guides/construction` for survival floors, purchases and verification.
@@ -42,6 +56,53 @@ fire, cold and lightning resistances after penalties. Supply `floors` to
 override individual thresholds or add checks such as `PhysicalMaximumHitTaken`.
 A missing or low value fails the check. A failed stage has no share code.
 These minimums do not guarantee survival.
+
+At each stage, inspect `optimizations` for the search on each equipped core
+base and `utilities` for recommendations and skips. Per slot, `trial_limit`
+caps screened combinations (1–100, default 24) and `finalist_limit` caps
+measured finalists (1–5, default 1). This bounded search can miss stronger
+combinations. Acquisition and crafting costs remain unknown.
+
+For early maps, try `generate_build(ascendancy="Stormweaver", skill="Spark",
+target_level=70, budget_mode="league_start")`. The last checkpoint is still
+called Endgame. Its passive and ascendancy budgets reflect level 70. The
+default level 90 route has a larger budget.
+
+Read each stage's search results in order.
+
+- `search` compares subsets of the initial supports. `supportSearch` reports
+  catalog candidates considered, up to 16 exchange trials and sustained boss
+  DPS before and after selection. A retained group indicates rollback.
+- `reservationSearch` tests up to 16 options for one additional persistent
+  group after gear and support selection. Check `selected`, `excluded`,
+  `availableSpirit` and the quest reward assumption. A selected group lists
+  its gem requirements, supports, Spirit cost and native buff evidence.
+  `modeledUptime=1` assumes the effect stays active. Actual uptime and gem
+  availability are unverified. Inspect `combat.states[0].sources` for effects
+  already included in PoB and exclusions such as Mana Tempest.
+- The generator reloads each code and checks all socket groups, including
+  secondary gems and their enabled state. Use `inspect_loadout` and
+  `combat_report` after import to review the result.
+
+The catalog includes granted and hidden skills. A compatible support list
+alone cannot establish that a skill meets attribute, weapon or Spirit gates,
+deals damage on its own or has a known resource cost. For example, level 12
+Skeletal Sniper can fail sustain checks. The compatibility sweep covers
+individual entries. Generated examples sample specific skill and ascendancy
+pairings, and the bounded searches can miss other combinations.
+
+## Plan a crafted upgrade
+
+For an existing build, inspect the active loadout and run `combat_report`.
+Use `get_mod_pool` and `get_implicits` to choose a base and legal affixes.
+Check the specification with `validate_item`, then use `craft_item` for PoB text.
+Use `optimize_item` to search a slot for sustained Boss DPS within survival floors.
+These tools leave the build unchanged. Apply approved raw text with `assemble_build`,
+remeasure, and use `undo` to revert.
+
+`estimate_crafting_cost` models ordered draws and resets. Binary PoB weights
+only show eligibility. See [the crafting guide](src/pob2_mcp/knowledge/crafting.md)
+or `pob://guides/crafting` for an opt-in PoE2DB example and price requirements.
 
 ## Build advice
 
@@ -74,7 +135,7 @@ copies and activates the current tree, equipment selection, skills and config.
 are shared. Import `export_build` into a separate desktop PoB copy for edits.
 With approval, reload its code via `load_build(source=...)` and verify `get_stats`.
 
-Read the resource index at `pob://guides`. The bundled PoB2 v0.26.0 guides cover
+Read the resource index at `pob://guides`. The bundled guides cover
 the Deadeye starter and endgame transitions (`pob://guides/progression`),
 damage and skill feel (`pob://guides/combat`) and pricing (`pob://guides/economy`).
 
@@ -99,6 +160,18 @@ components were recomputed. Trace modifiers with `mod_sources` and `parse_mod`.
 `what_if` accepts `set_character` only and reverts by default.
 
 ## Reading boss damage
+
+Before importing or comparing damage, call `pob_versions()`. Check `engineVersion`
+against `clientVersion` and read `engineSource` and `guidance`. After a desktop
+update, restart the MCP server and reimport the same code. An open build
+keeps its original engine.
+
+Call `damage_audit()` on the loaded build to compare the configured result,
+the effects of removing custom modifiers and selected conditions, and a clean
+Boss scenario. The audit preserves the build and undo history. Check
+`boss.unverified`, `boss.reasons` and `boss.sustainKnown` before quoting sustained DPS.
+See [the historical Lightning Arrow comparison](src/pob2_mcp/knowledge/damage-comparison.md)
+or read `pob://guides/damage-comparison`.
 
 `combat_report` defaults to a standard boss. Each state's `native` values
 come from PoB. `FullDPS` includes groups marked for Full DPS. `CombinedDPS`

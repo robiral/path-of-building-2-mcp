@@ -156,30 +156,58 @@ local function candidates(spec, style, asc, available)
 	return list
 end
 
-local function bestPath(build, style, asc, available)
+local function pacedGain(before, after, floors)
+	for key, floor in pairs(floors or {}) do
+		local value = before.states[1].native[key]
+		if value and (after.states[1].native[key] or -math.huge) < math.min(value, floor) then return end
+	end
+	if not after.sustainKnown then
+		if before.sustainKnown then return end
+		return 0
+	end
+	if before.sustainedDPS > 0 and after.sustainedDPS <= 0 then return end
+	return (after.sustainedDPS - before.sustainedDPS) / math.max(before.sustainedDPS, 1)
+end
+
+local function bestPath(build, style, asc, available, limits, floors)
 	local list = candidates(build.spec, style, asc, available)
 	local calculate, base = build.calcsTab:GetMiscCalculator()
+	local state = asc and build.spec:CreateUndoState()
+	local before = asc and POBMCP.handlers.combat_report({ enemy = "boss" })
 	local best, high = nil, -math.huge
-	for i = 1, math.min(4, #list) do
+	for i = 1, math.min((asc or style.tags.melee) and 24 or 4, #list) do
 		local candidate = list[i]
-		local added = {}
-		for _, step in ipairs(candidate.node.path) do added[step] = true end
-		local output = calculate({ addNodes = added }, false)
-		local offence, defence = build.calcsTab:CalculateCombinedOffDefStat(output, base)
-		if base.CombinedDPS <= 0 then offence = 0 end
-		local score = (offence + defence * 3) / candidate.cost + candidate.score * 0.01
-		if score > high then best, high = candidate.node, score end
+		if candidate.score == -math.huge then break end
+		local offence, defence
+		if asc then
+			allocate(build.spec, candidate.node, limits, style)
+			local after = POBMCP.handlers.combat_report({ enemy = "boss" })
+			offence, defence = build.calcsTab:CalculateCombinedOffDefStat(U.output(), base)
+			offence = pacedGain(before, after, floors)
+			build.spec:RestoreUndoState(state)
+			U.recalc()
+		else
+			local added = {}
+			for _, step in ipairs(candidate.node.path) do added[step] = true end
+			local output = calculate({ addNodes = added }, false)
+			offence, defence = build.calcsTab:CalculateCombinedOffDefStat(output, base)
+			if base.CombinedDPS <= 0 then offence = 0 end
+		end
+		if offence then
+			local score = (offence + defence * 3) / candidate.cost + candidate.score * 0.01
+			if score > high then best, high = candidate.node, score end
+		end
 	end
 	return best
 end
 
-local function automatic(build, style, limits)
+local function automatic(build, style, limits, floors)
 	for _, ascendancy in ipairs({ true, false }) do
 		while true do
 			local normal, asc = remaining(build.spec, limits)
 			local available = ascendancy and asc or normal
 			if available <= 0 then break end
-			local node = bestPath(build, style, ascendancy, available)
+			local node = bestPath(build, style, ascendancy, available, limits, floors)
 			if not node then break end
 			allocate(build.spec, node, limits, style)
 		end
@@ -202,7 +230,7 @@ local function apply(build, args, limits)
 		if not ordinary(node) then U.fail("Unknown or unsupported passive %s", tostring(id)) end
 		if not node.alloc then allocate(spec, node, limits, style) end
 	end
-	if args.auto then automatic(build, style, limits) end
+	if args.auto then automatic(build, style, limits, args.floors) end
 	local normal, asc = remaining(spec, limits)
 	if normal < 0 or asc < 0 then U.fail("Allocated passives exceed point budget") end
 	local result = { nodes = {}, warnings = {}, points = limits.points, ascendancyPoints = limits.ascendancyPoints,

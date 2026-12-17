@@ -6,6 +6,13 @@ a skill to test. Confirm its damage part, actual source and equipment first.
 For a broad archetype, choose an exact variant with the player and rerun
 `build_advice` before committing to gear. Apply the budget gate at every step.
 
+For a generated route, call `generate_build` with `include_utilities=true`.
+Set `target_level` to stop at a specific level (1–100, default 90). Use
+`progression` to limit earned passive and trial points by stage. At each
+switch, compare `optimizations` with `equipment.items`, check utility skips
+and confirm the skill in `gems.groups`. If `skillStatus` is `gated`, keep
+the starter until the reported switch condition is met.
+
 ## Act 1
 
 Try the available tier 1 option that shares the most useful scaling with the

@@ -1,0 +1,17 @@
+{
+  "root_cause": "Automatic support selection required every shortlist name to resolve strictly even when the native catalog lacked a tiered, unambiguous match.",
+  "prevention": "Only the automatic shortlist opts into nil for absent, untiered or ambiguous matches. Engine tests temporarily substitute a catalog for each case, verify explicit requests still fail and check remaining supports increase damage.",
+  "scope": "Searched project source and tests for Heavy Projectiles, support resolution and gems_apply callers. One shortlist feeds all automatic generation paths. Explicit groups and replay of selected supports use strict resolution.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/gems.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_optional_supports.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_optional_supports.py tests/test_gems.py",
+    "failure": "Automatic Spark selection raised Unknown or untiered gem Heavy Projectiles I when the native catalog omitted that entry.",
+    "success": "Seven tests passed with strict explicit errors and increased Spark damage in each limited catalog.",
+    "mutation": "Changed resolve(name, true, true) to resolve(name, true, false) in the automatic loop. All three cases failed on missing Heavy Projectiles I, untiered Controlled Destruction and ambiguous Lightning Attunement. Restored the original bytes before rerunning.",
+    "sha256": "c08ea792f5f688795d2149dd1f7a2661ecbac6d634b1d332ad036e3b4cafb334"
+  }
+}

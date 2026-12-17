@@ -1,0 +1,20 @@
+{
+  "root_cause": "Progression omitted max_affixes when optimizing each core slot, allowing native rare capacity to override the campaign seed limits. Python also omitted the budget mode needed to distinguish Endgame investment.",
+  "prevention": "Pass the budget mode through generation and set the cap at the shared per-slot optimizer call. A native level 12 test checks all ten slots and a Lua harness checks all seven stages with omitted and explicit modes.",
+  "scope": "Searched source and tests for affix limits, stage seed selection, budget modes and optimizer callers. One generation call serves both direct and post-offer searches. Standalone item optimization and utility priorities have separate limits.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/progression.lua",
+    "src/pob2_mcp/toolset_generate.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_stage_affix_limits.py",
+    "command": ".venv/Scripts/python.exe -m pytest -q tests/test_stage_affix_limits.py --tb=short",
+    "failure": "Both tests failed. Native level 12 coverage reported six instead of three and the Lua harness received no cap.",
+    "success": "Both tests passed with ten level 12 slots capped at three and the expected limits across all 28 stage and budget combinations.",
+    "mutation": "Replacing max_affixes = affixLimit(args) with max_affixes = 6 failed both tests on six versus three. Restored the original bytes.",
+    "sha256": "aea34f95fcb9493cfa29273e828916a8ac2ee5b0425f2d1e7fadafbc583c42e6"
+  }
+}

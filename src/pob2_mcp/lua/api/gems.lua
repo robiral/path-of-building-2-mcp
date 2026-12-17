@@ -31,7 +31,7 @@ local function available(gem, support)
 		and (gem.grantedEffect.support or false) == support
 end
 
-local function resolve(name, support)
+local function resolve(name, support, optional)
 	if type(name) ~= "string" or name == "" then
 		U.fail("Expected a nonempty gem name or variant ID")
 	end
@@ -43,13 +43,14 @@ local function resolve(name, support)
 			end
 			if U.lower(gem.name) == U.lower(name) then
 				if match then
+					if optional then return nil end
 					U.fail("Ambiguous gem %s, specify a variant ID", name)
 				end
 				match = gem
 			end
 		end
 	end
-	if not match then
+	if not match and not optional then
 		U.fail("Unknown or untiered gem %s", tostring(name))
 	end
 	return match
@@ -80,6 +81,48 @@ local function compatible(active, gem, limit)
 			activeEffect = { grantedEffect = effect, gemData = active }, actor = U.env().player,
 			skillTypes = effect.skillTypes, minionSkillTypes = effect.minionSkillTypes,
 		})
+end
+
+local function priority(active, gem)
+	local matches, generic = 0, true
+	for tag in pairs(gem.tags) do
+		if tag ~= "support" then
+			generic = false
+			if active.tags[tag] then matches = matches + 1 end
+		end
+	end
+	if not generic and matches == 0 then return end
+	local stats = gem.grantedEffect.statSets[1].constantStats
+	for _, stat in ipairs(stats or {}) do
+		if stat[1]:find("cost") and stat[2] < 0 or stat[1]:find("damage") and stat[2] > 0 then
+			return matches + 4
+		end
+	end
+	return matches
+end
+
+function POBMCP.supportCandidates(selection, limit)
+	local active = resolve(selection.variantId or selection.skill, false)
+	local selected, families, candidates = {}, {}, {}
+	for i, name in ipairs(selection.supports) do
+		local gem = resolve(name, true)
+		selected[gem.id], families[gem.gemFamily or gem.id] = true, i
+	end
+	for _, gem in pairs(U.build().data.gems) do
+		if available(gem, true) and not selected[gem.id] and not gem.tags.trigger and not gem.tags.conditional
+			and compatible(active, gem, limit) then
+			local rank = priority(active, gem)
+			if rank then
+				table.insert(candidates, { gem = gem, rank = rank, slot = families[gem.gemFamily or gem.id] })
+			end
+		end
+	end
+	table.sort(candidates, function(a, b)
+		if a.rank ~= b.rank then return a.rank > b.rank end
+		if a.gem.Tier ~= b.gem.Tier then return a.gem.Tier > b.gem.Tier end
+		return a.gem.id < b.gem.id
+	end)
+	return candidates
 end
 
 function M.gems_supports(args)
@@ -188,8 +231,8 @@ local function optimise(group, limit)
 	local active = group.gemList[1].gemData
 	local choices, used = {}, {}
 	for _, name in ipairs(pool) do
-		local gem = resolve(name, true)
-		if compatible(active, gem, limit) then
+		local gem = resolve(name, true, true)
+		if gem and compatible(active, gem, limit) then
 			table.insert(choices, gem)
 		end
 	end
@@ -278,7 +321,7 @@ function M.skill_select(args)
 	end, true)
 end
 
-function M.gems_apply(args)
+function M.gems_apply(args, deferSpiritCheck)
 	local build, limit, warnings = U.build(), bounds(args), {}
 	local groups = { prepare(args, limit, warnings) }
 	for _, spec in ipairs(args.groups or {}) do
@@ -304,7 +347,7 @@ function M.gems_apply(args)
 	if args.auto and not args.supports and not U.env().player.mainSkill.activeEffect.statSet.skillFlags.disable then
 		optimise(groups[1], limit)
 	end
-	if U.output().SpiritUnreserved < 0 then
+	if not deferSpiritCheck and U.output().SpiritUnreserved < 0 then
 		U.fail("Insufficient spirit for selected skills")
 	end
 	if U.output().SpiritReserved > 0 then

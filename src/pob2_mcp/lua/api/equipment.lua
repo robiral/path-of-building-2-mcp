@@ -17,7 +17,9 @@ local function context(args)
 end
 
 local function usable(slot)
-	return slot and not slot.nodeId and not slot.inactive and slot.shown()
+	if not slot then return false end
+	if slot.nodeId then return U.build().spec.allocNodes[slot.nodeId] ~= nil end
+	return not slot.inactive and slot.shown()
 end
 
 local function active(ctx, name)
@@ -43,7 +45,8 @@ local function eligible(ctx, item)
 	end
 	for _, kind in ipairs({ "enchant", "rune", "implicit", "explicit", "buff" }) do
 		for _, mod in ipairs(item[kind .. "ModLines"] or {}) do
-			if mod.extra and item:CheckModLineVariant(mod) then
+			local trigger = item.base.charm and kind == "implicit" and mod.line == item.base.implicit
+			if mod.extra and not trigger and item:CheckModLineVariant(mod) then
 				return false
 			end
 		end
@@ -52,7 +55,16 @@ local function eligible(ctx, item)
 end
 
 local function describe(name, item, source)
-	local mods = {}
+	local mods, seeds = {}, {}
+	if source == "hypothetical" then
+		for _, list in ipairs({ item.prefixes, item.suffixes }) do
+			for _, entry in ipairs(list) do
+				if entry.modId ~= "None" then
+					table.insert(seeds, { id = entry.modId, roll = entry.range })
+				end
+			end
+		end
+	end
 	for _, mod in ipairs(item.explicitModLines) do
 		if item:CheckModLineVariant(mod) then
 			table.insert(mods, mod.line)
@@ -60,6 +72,7 @@ local function describe(name, item, source)
 	end
 	return {
 		slot = name, base = item.baseName, type = item.type, name = item.name, rarity = item.rarity,
+		baseId = item.base.id, seedAffixes = source == "hypothetical" and seeds or nil,
 		raw = item.raw, source = source, affixes = mods, requirements = item.requirements,
 	}
 end
@@ -77,10 +90,10 @@ function M.equipment_slots()
 	return { weaponSet = tab.activeItemSet.weaponSet, slots = rows }
 end
 
-local function baseItem(base, level, rare)
-	local lines = { rare and "Rarity: RARE\nPlanned Gear" or "Rarity: NORMAL", base.name,
+local function baseItem(base, level, rarity)
+	local lines = { "Rarity: " .. (rarity or "NORMAL") .. (rarity == "RARE" and "\nPlanned Gear" or ""), base.name,
 		"Base Type Id: " .. base.id, "Item Level: " .. level, "Quality: 0" }
-	if rare then
+	if rarity then
 		table.insert(lines, "Crafted: true")
 	end
 	table.insert(lines, "Implicits: " .. #base.implicitLines)
@@ -92,13 +105,9 @@ end
 
 local function targets(item, groups, cap, count)
 	local best = {}
-	for id, mod in pairs(item.affixes) do
-		if mod.level <= cap and item:GetModSpawnWeight(mod) > 0 then
-			local prior = best[mod.group]
-			if not prior or mod.level > item.affixes[prior].level or mod.level == item.affixes[prior].level and id < prior then
-				best[mod.group] = id
-			end
-		end
+	local pool = POBMCP.pools.list({ base = item.base.id, item_level = cap, rarity = item.rarity:lower() })
+	for _, row in ipairs(pool.mods) do
+		best[row.group] = best[row.group] or row.id
 	end
 	local used = { Prefix = 0, Suffix = 0 }
 	for _, group in ipairs(groups) do
@@ -118,7 +127,7 @@ local function targets(item, groups, cap, count)
 end
 
 local function craft(ctx, base, index)
-	local item = baseItem(base, ctx.level, true)
+	local item = baseItem(base, ctx.level, "RARE")
 	local groups
 	if index == 1 then
 		groups = { "WandMoreSpellDamage", "LocalPhysicalDamagePercent", "LocalPhysicalDamage",
@@ -193,7 +202,7 @@ local function add(ctx, pending, name, item)
 	pending[name] = item
 end
 
-local function validatePair(ctx, pending)
+local function validatePair(ctx, pending, auto)
 	local tab = ctx.tab
 	local set = tab.activeItemSet
 	local main = weaponSetSlotName("Weapon 1", set.weaponSet)
@@ -203,6 +212,10 @@ local function validatePair(ctx, pending)
 		local view = setmetatable({ items = setmetatable({ [-1] = pending[main] }, { __index = tab.items }) }, { __index = tab })
 		local selection = pending[main] and { [main] = { selItemId = -1 } } or set
 		if not view:IsItemValidForSlot(other, off, selection) then
+			if auto and not pending[off] then
+				tab.slots[off]:SetSelItemId(0)
+				return
+			end
 			U.fail("Incompatible offhand for '%s'", main)
 		end
 	end
@@ -235,7 +248,7 @@ function M.equipment_apply(args)
 	if not next(pending) then
 		U.fail("Specify equipment items or auto.")
 	end
-	validatePair(ctx, pending)
+	validatePair(ctx, pending, args.auto)
 	for _, name in ipairs(U.sortedKeys(pending)) do
 		local item = pending[name]
 		ctx.tab:AddItem(item, true)
@@ -271,10 +284,15 @@ function M.equipment_candidates(args)
 	for _, id in ipairs(U.sortedKeys(ctx.data.itemBases)) do
 		local base = ctx.data.itemBases[id]
 		if available(base, ctx.level) and ctx.tab:IsItemValidForSlot({ type = base.type, base = base, baseName = base.name }, name) then
-			consider(baseItem(base, ctx.level, false), "base")
+			consider(baseItem(base, ctx.level), "base")
 		end
 	end
 	return result
 end
+
+POBMCP.utilitySlots = dofile(POBMCP_API_DIR .. "/utility_slots.lua")({
+	context = context, available = available, eligible = eligible, usable = usable,
+	baseItem = baseItem, targets = targets, describe = describe, apply = M.equipment_apply,
+})
 
 return M

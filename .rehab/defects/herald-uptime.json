@@ -1,0 +1,17 @@
+{
+  "root_cause": "The combat uptime filter disabled the entire socket group for persistent Heralds absent from the reservation search allowlist, dropping their native Spirit cost and linked recovery buffs.",
+  "prevention": "Identify enabled, non-triggered persistent Herald buffs with native reservation evidence in combat only. Compare against PoB recovery and reservation for two Heralds, disabled groups, Full DPS inclusion and insufficient Spirit.",
+  "scope": "Searched MCP sources and tests for maintainedBuff, uptime reporting, group exclusion and reservation selection. Inspected native Herald skill tags in vendor data. One combat filter was affected. Candidate generation retains its conservative allowlist.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/combat.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_herald_uptime.py",
+    "command": "python -m pytest -q tests/test_herald_uptime.py --tb=short",
+    "failure": "Blood and Ice both reported zero Spirit reserved against 90 in native PoB.",
+    "success": "Both engine cases retain 90 reserved, match native mana and life recovery, and give no automatic sustained credit for included Herald damage or insufficient Spirit.",
+    "mutation": "Replacing or reservedHerald with or false in the proven predicate failed both cases with 0 == 90. Restoring the predicate passes both.",
+    "sha256": "6a14bca7fc372999a6b2f06788c328333e095aa6bb4eb954bc8bc743facac9e1"
+  }
+}

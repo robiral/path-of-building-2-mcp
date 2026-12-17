@@ -1,0 +1,17 @@
+{
+  "root_cause": "On Windows, ZipFile.writestr converted the string a\\b.build to a/b.build when constructing ZipInfo. The fixture supplied a valid path to the parser instead of exercising backslash rejection.",
+  "prevention": "Assign ZipInfo.filename after construction to preserve the literal backslash in the archive. test_ambiguity requires a path-specific ValueError, while test_archive accepts nested forward-slash names.",
+  "scope": "Searched first-party repository files including hidden sources outside Git metadata and vendor for writestr, ZipInfo and ZipFile calls. Only the backslash case in test_ambiguity needed a raw member name.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["tests/test_planner_io.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_planner_io.py",
+    "command": "python -m pytest -q tests/test_planner_io.py::test_ambiguity",
+    "failure": "On Windows, reading orig_filename after writing the string returned a/b.build. Assigning ZipInfo.filename directly preserved a\\b.build.",
+    "success": "Restoring the original parser bytes in the temporary copy passed 1 test. The checkout passed test_ambiguity and all 15 planner IO tests.",
+    "mutation": "Removed only the backslash from the forbidden character set in a temporary copy of _archive. test_ambiguity failed once because archive.open raised KeyError for a\\b.build instead of the expected path ValueError.",
+    "sha256": "84a9b5e119a5714bf6dc841df99711c4a1ccc1d4f08e6d9d580bf1bde97d6341"
+  }
+}

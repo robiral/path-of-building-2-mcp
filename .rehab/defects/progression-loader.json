@@ -1,0 +1,20 @@
+{
+  "root_cause": "Progression loaded reservations at module scope using the application API directory even when executed independently for gear budget calculations.",
+  "prevention": "Generation loads and injects reservations into the progression factory. Standalone callers can omit it. The existing stage limits test executes the factory without an API directory and checks seven stages across four budget modes.",
+  "scope": "Searched project source and tests for progression.lua, reservations.lua, generate_stage and generate_finish. One eager dependency affected the standalone factory. Both production paths share the injected factory.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/generate.lua",
+    "src/pob2_mcp/lua/api/progression.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_stage_affix_limits.py",
+    "command": "python -m pytest -q tests/test_campaign_spirit.py tests/test_stage_affix_limits.py tests/test_reservations.py",
+    "failure": "test_stage_limits failed at progression.lua line 2 with attempt to concatenate global 'POBMCP_API_DIR' (a nil value). The native level twelve search passed.",
+    "success": "All five focused tests passed on v0.26.0, including standalone budgets and production persistent buff selection.",
+    "mutation": "Reinserted local reservations = dofile(POBMCP_API_DIR .. \"/reservations.lua\") at line 2. test_stage_limits failed with nil POBMCP_API_DIR, exit 1. Restored and compared exact bytes.",
+    "sha256": "aea34f95fcb9493cfa29273e828916a8ac2ee5b0425f2d1e7fadafbc583c42e6"
+  }
+}

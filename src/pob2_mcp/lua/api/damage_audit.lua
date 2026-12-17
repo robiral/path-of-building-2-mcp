@@ -1,0 +1,121 @@
+local U, H = POBMCP.util, POBMCP.handlers
+local M = {}
+
+local function groups(build)
+	local rows = {}
+	for index, group in ipairs(build.skillsTab.socketGroupList) do
+		table.insert(rows, { index = index, label = group.displayLabel or group.label,
+			enabled = not not group.enabled, includeInFullDPS = not not group.includeInFullDPS,
+			count = group.groupCount or 1, main = index == build.mainSocketGroup })
+	end
+	return rows
+end
+
+local function native(output)
+	local values = {}
+	for key in ([[
+FullDPS SkillDPS FullDotDPS CombinedDPS AverageDamage AverageHit TotalDPS TotalDotDPS TotalDot IgniteDPS
+CritChance CritMultiplier HitChance Accuracy Speed Cooldown Duration Repeats SoulCost
+SpiritReserved SpiritUnreserved Str Dex Int ReqStr ReqDex ReqInt
+]]):gmatch("%S+") do
+		values[key] = output[key]
+	end
+	for _, pool in ipairs({ "Mana", "Life", "EnergyShield", "Rage", "Ward" }) do
+		local key = pool == "EnergyShield" and "ES" or pool
+		for _, stat in ipairs({ key .. "Cost", key .. "CostPayablePool", key .. "PerSecondCost",
+			pool .. "Unreserved", pool .. "Regen", pool .. "RegenRecovery", "Net" .. pool .. "Regen" }) do
+			values[stat] = output[stat]
+		end
+	end
+	for _, hand in ipairs({ "MainHand", "OffHand" }) do
+		local weapon = output[hand]
+		if weapon then
+			values[hand] = { Accuracy = weapon.Accuracy, AccuracyVsEnemy = weapon.AccuracyVsEnemy,
+				HitChance = weapon.HitChance, CritChance = weapon.CritChance, CritMultiplier = weapon.CritMultiplier }
+		end
+	end
+	if output.Minion then values.Minion = native(output.Minion) end
+	return values
+end
+
+local function requirements(output, reasons)
+	if (output.SpiritUnreserved or 0) < 0 then table.insert(reasons, "Negative unreserved Spirit.") end
+	for _, key in ipairs({ "Str", "Dex", "Int" }) do
+		local required = output["Req" .. key]
+		if required and (not output[key] or output[key] < required) then
+			table.insert(reasons, key .. " requirement unmet.")
+		end
+	end
+end
+
+local function measure()
+	local skill = U.env().player.mainSkill
+	local values = native(U.output())
+	local average = skill.activeEffect.statSet.skillFlags.showAverage or skill.skillData.showAverage
+	local metric = "unavailable"
+	if (values.FullDPS or 0) > 0 then
+		metric = "FullDPS"
+	elseif not average and values.CombinedDPS then
+		metric = "CombinedDPS"
+	end
+	local reasons = {}
+	requirements(values, reasons)
+	local problem = U.mainSkillProblem()
+	if problem then table.insert(reasons, problem) end
+	if metric == "unavailable" then table.insert(reasons, "No DPS rate available. Average hit excluded.") end
+	return { native = values, metric = metric, dps = values[metric], averageMode = not not average,
+		warnings = U.warnings(), unverified = #reasons > 0, reasons = reasons }
+end
+
+local function recalculate(tab, previous, removed)
+	tab:BuildModList()
+	U.recalc()
+	local row = measure()
+	row.removed, row.delta = removed, {}
+	for _, key in ipairs({ "FullDPS", "CombinedDPS", "AverageDamage" }) do
+		if previous.native[key] and row.native[key] then
+			row.delta[key] = row.native[key] - previous.native[key]
+		end
+	end
+	return row
+end
+
+local function compare(report)
+	H.build_load_xml(H.build_export())
+	local tab = U.build().configTab
+	local set = tab.configSets[tab.activeConfigSetId]
+	set.customModsList, tab.input.customMods = {}, nil
+	report.withoutCustomMods = recalculate(tab, report.configured, { "customMods", "customModsList" })
+	local conditions = { "conditionKilledRecently", "conditionKilledShockedLast3Seconds", "conditionSurrounded" }
+	for _, key in ipairs(conditions) do tab.input[key] = nil end
+	report.withoutConditions = recalculate(tab, report.withoutCustomMods, conditions)
+	local boss = H.combat_report({ enemy = "boss" })
+	local state, reasons = boss.states[1], {}
+	requirements(state.native, reasons)
+	if not boss.sustainKnown then table.insert(reasons, "Resource sustain unknown.") end
+	if state.sustain.fraction <= 0 then table.insert(reasons, "No resource-supported uptime.") end
+	if boss.sustainedDPS <= 0 then table.insert(reasons, "No positive sustained DPS estimate.") end
+	boss.unverified, boss.reasons = #reasons > 0 or report.configured.unverified, reasons
+	if report.configured.unverified then table.insert(reasons, "Configured skill or requirements unverified.") end
+	if boss.unverified then boss.sustainKnown = false end
+	report.boss = boss
+end
+
+function M.damage_audit()
+	local build, history = U.build(), U.history
+	local tab, skill = build.configTab, U.env().player.mainSkill
+	local set = tab.configSets[tab.activeConfigSetId]
+	local report = {
+		mainSkill = skill.activeEffect.grantedEffect.name, mainSocketGroup = build.mainSocketGroup,
+		skillPart = skill.skillPart or U.null, skillPartName = skill.skillPartName or U.null,
+		treeVersion = build.spec.treeVersion, groups = groups(build), configured = measure(),
+		untrustedConfig = { configSetId = tab.activeConfigSetId, input = set.input,
+			customModsList = set.customModsList or {} },
+	}
+	local ok, err = pcall(compare, report)
+	U.main().modes.BUILD, U.history = build, history
+	if not ok then error(err, 0) end
+	return report
+end
+
+return M

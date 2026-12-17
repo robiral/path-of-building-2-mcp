@@ -14,7 +14,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import paths
+from . import desktop, paths
 from .luasyntax import downlevel
 
 log = logging.getLogger("pob2_mcp.engine")
@@ -57,19 +57,22 @@ class PobEngine:
     """Owns one headless PoB instance. All Lua access happens on a single worker thread."""
 
     def __init__(self, pob_root: Path | None = None):
-        root = pob_root or paths.find_pob_root()
+        self.selection = desktop.select(pob_root)
+        root = self.selection.root
         if root is None:
             raise PobError(
                 "Path of Building source not found. Run `pob2-mcp setup` or set POB_PATH to a PoB Community checkout."
             )
-        self.pob_root = Path(root)
+        self.pob_root = root
+        self.home = paths.home_dir()
+        self.user = paths.user_dir()
         self.base_cwd = Path.cwd()
         self.logs: deque[str] = deque(maxlen=400)
         self._src_cache: dict[tuple[str, float], bytes | None] = {}
         old = threading.stack_size(LUA_THREAD_STACK)
         try:
             self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="pob-lua")
-            self._boot_future: Future = self._executor.submit(self._boot)
+            self._boot_future: Future = self._executor.submit(self._start)
         finally:
             threading.stack_size(old)
         self._lua = None
@@ -93,6 +96,16 @@ class PobEngine:
         self.logs.append(line)
         log.debug("pob: %s", line)
 
+    def _start(self) -> None:
+        try:
+            self._boot()
+        except Exception:
+            if self.selection.source == "desktop":
+                raise PobError(
+                    "Desktop PoB2 could not start headlessly. Verify the install or set POB_PATH to a tested checkout."
+                ) from None
+            raise
+
     def _boot(self) -> None:
         from lupa import luajit21
 
@@ -110,8 +123,8 @@ class PobEngine:
         g[b"python"] = None
         g[b"POBMCP_SRC"] = _posix(src)
         g[b"POBMCP_RUNTIME"] = _posix(self.pob_root / "runtime")
-        g[b"POBMCP_USER"] = _posix(paths.user_dir())
-        g[b"POBMCP_SANDBOX"] = _posix(paths.home_dir().resolve())
+        g[b"POBMCP_USER"] = _posix(self.user)
+        g[b"POBMCP_SANDBOX"] = _posix(self.home)
         g[b"POBMCP_SHIM"] = _posix(paths.LUA_DIR / "utf8_shim.lua")
         g[b"POBMCP_API_DIR"] = _posix(paths.LUA_DIR / "api")
         g[b"POBMCP_LOG"] = self._log

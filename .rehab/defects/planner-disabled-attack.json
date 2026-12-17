@@ -1,0 +1,17 @@
+{
+  "root_cause": "The planner discarded unavailable greatsword bases, leaving the selected sword attack disabled after XML reload in four campaign builds.",
+  "prevention": "For an unavailable Greatsword main-hand hint, choose a native two-hand sword within level and attribute limits. Retain the loss, count equipped estimates separately and disclose the replacement in warnings and Notes. The engine regression checks usability, positive damage, modifiers, accounting and exclusions after reload.",
+  "scope": "Searched repository import handlers, equipment selection, skill diagnostics and native tests for planner hint reconstruction and disabled attacks. One shared parser serves both weapon sets. Six missing weapons across four of nine variants exercised the same cause.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/planner_items.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_planner_native.py",
+    "command": "python -m pytest -q tests/test_planner_native.py",
+    "failure": "The synthetic unavailable base left Weapon 1 empty and PoB reported Main skill disabled after reload.",
+    "success": "Five native tests passed. All nine real variants reloaded with Perforate enabled and positive TotalDPS while preserving source item totals.",
+    "mutation": "Replacing swordEstimate(U.build()) with nil made test_greatsword_estimate fail on mainSkillProblem with Main skill disabled. Restored the original bytes.",
+    "sha256": "cdb2fda67cc52f4e465c193279b02c72fca8127349545716aeb4ba6a788ff555"
+  }
+}

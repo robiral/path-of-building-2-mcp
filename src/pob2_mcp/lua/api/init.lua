@@ -9,7 +9,8 @@ local U = POBMCP.util
 U.null = json.null
 
 local MODULES = { "build", "calc", "sections", "verify", "catalog", "loadouts", "upgrades",
-	"equipment", "gems", "passives", "combat", "assembly", "generate" }
+	"equipment", "gems", "passives", "combat", "damage_audit", "assembly", "pools", "crafting", "optimize", "generate",
+	"planner" }
 
 for _, name in ipairs(MODULES) do
 	local module = dofile(dir .. "/" .. name .. ".lua")

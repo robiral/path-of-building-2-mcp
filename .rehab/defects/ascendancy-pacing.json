@@ -1,0 +1,17 @@
+{
+  "root_cause": "Automatic ascendancy ranking used combined offense and defense from a short list without measuring resource-paced boss damage for each legal path. It missed a stronger two-point Invoker path.",
+  "prevention": "Temporarily allocate ascendancy candidates and score the relative sustained gain with floor and sustain checks before restoring the tree. The regression compares automatic selection with two explicit paths from identical XML under the same point budget.",
+  "scope": "Searched project source and tests for passives_apply, automatic, bestPath and ascendancy point allocation. One shared ranking function handles automatic ascendancy choices. Ordinary passive scoring and explicit node allocation are separate controls.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/passives.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_ascendancy_scaling.py",
+    "command": "python -m pytest -q tests/test_ascendancy_scaling.py",
+    "failure": "At 65aea49 level 38 Invoker Spark measured 9.03 sustained boss DPS automatically and at node 8143. Node 23587 reached 10.535 for the same two ascendancy points. test_paced_path failed.",
+    "success": "One test passed on PoB v0.26.0. Automatic selection matched node 23587 at 10.535 sustained boss DPS, above 9.03 for node 8143, with zero ordinary and two ascendancy points used.",
+    "mutation": "In passives.lua replaced return (after.sustainedDPS - before.sustainedDPS) / math.max(before.sustainedDPS, 1) with return 0. test_paced_path exited 1 at line 27 with 9.03 instead of 10.535. Restored the exact source bytes in the temporary copy before rerunning.",
+    "sha256": "120342d92b664018a7af4ec6266b7de22ddfe4854da81c765411f4cae5fbfe0e"
+  }
+}

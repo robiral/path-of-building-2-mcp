@@ -1,0 +1,17 @@
+{
+  "root_cause": "Desktop Lua ingestion checked only raw SHA1. PoB2 UpdateCheck.lua also accepts LF bytes expanded to CRLF when that digest matches the manifest.",
+  "prevention": "Prefer the exact digest and retry only the updater's LF expansion. Snapshot only the matching bytes. The regression checks both representations, unchanged source, content corruption, reverse conversion rejection and strict cache verification.",
+  "scope": "Searched tracked project files outside vendor for SHA1 checks and traced desktop selection, snapshot creation and cache validation. Only _program verifies desktop Lua digests across program, tree and runtime. Compared the three installed UpdateCheck.lua checks. Rehab lint hashes are unrelated.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/desktop.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_desktop_newlines.py",
+    "command": ".venv/Scripts/python -I -m pytest -q tests/test_desktop_newlines.py",
+    "failure": "Before repair desktop.select raised Desktop Lua checksum mismatch for an LF Launch.lua with the CRLF manifest digest.",
+    "success": "One regression passed after repair and restoration. The snapshot contained manifest bytes and rejected a cache-only newline change.",
+    "mutation": "Reversing the replacement to CRLF-to-LF caused the first desktop.select to fail with Desktop Lua checksum mismatch. Restoring LF-to-CRLF passed.",
+    "sha256": "685fc75f9497f7cac046d79e544659cb94053c3ac967d25707b3590ab0e8657b"
+  }
+}

@@ -19,7 +19,7 @@ end
 
 local options = {}
 for _, spec in ipairs(require("Modules.ConfigOptions")) do
-	if allowed[spec.var] and spec.apply then
+	if allowed[spec.var] and (spec.apply or spec.var == "enemyLevel") then
 		options[spec.var] = spec
 	end
 end
@@ -112,6 +112,16 @@ local function scenarios(states)
 	return states
 end
 
+local maintained = {
+	["Arctic Armour"] = true, ["Alchemist's Boon"] = true, ["Overwhelming Presence"] = true,
+	Archmage = true, Transience = true, Discipline = true, Impurity = true, Warmth = true,
+	["Purity of Fire"] = true, ["Purity of Ice"] = true, ["Purity of Lightning"] = true,
+}
+
+function POBMCP.maintainedBuff(effect)
+	return maintained[effect.name] and effect.skillTypes[SkillType.Persistent] and effect.skillTypes[SkillType.Buff]
+end
+
 local function sources(player, excluded)
 	local rows = {}
 	for _, skill in ipairs(player.activeSkillList) do
@@ -126,13 +136,20 @@ local function sources(player, excluded)
 		local triggered = skill.triggeredBy or data.triggered
 		if flat or percent or triggered or #buffs > 0 or skill == player.mainSkill then
 			local group = skill.socketGroup
+			local types = effect.grantedEffect.skillTypes
+			local reservedHerald = types[SkillType.Herald] and types[SkillType.Persistent] and types[SkillType.Buff]
+				and types[SkillType.HasReservation] and ((flat or 0) > 0 or (percent or 0) > 0)
+				and group and group.enabled
+			local proven = (POBMCP.maintainedBuff(effect.grantedEffect) or reservedHerald) and not triggered
+				and not effect.statSet.skillFlags.disable and #buffs > 0
 			local unproven = group and group ~= player.mainSkill.socketGroup and #buffs > 0
-				and not group.includeInFullDPS and (flat or 0) == 0 and (percent or 0) == 0
+				and not group.includeInFullDPS and not proven
 			if unproven and excluded and group.enabled then
 				excluded[group] = group.enabled
 			end
 			table.insert(rows, { name = effect.grantedEffect.name, buffs = buffs, spiritFlat = flat,
 				excluded = excluded and unproven or false,
+				modeledUptime = proven and 1 or nil, reason = unproven and "Unproven uptime" or nil,
 				spiritPercent = percent, main = skill == player.mainSkill, duration = data.duration,
 				cooldown = data.cooldown or level.cooldown, triggered = not not triggered })
 		end
@@ -208,6 +225,7 @@ local function uncertain(player, output)
 	for _, skill in ipairs(player.activeSkillList) do
 		local included = skill.socketGroup and skill.socketGroup.includeInFullDPS
 		if skill == player.mainSkill or included then
+			if skill.activeEffect.grantedEffect.skillTypes[SkillType.Herald] then return "Herald damage rate unknown." end
 			if skill.triggeredBy or skill.skillData.triggered then return "Trigger rate and costs unknown." end
 			if skill ~= player.mainSkill then return "Secondary Full DPS costs and uptime unknown." end
 		end
@@ -219,6 +237,13 @@ local function measure(state, inspected)
 	local skill = player.mainSkill
 	local warnings = U.warnings()
 	local resource = sustain(output, warnings)
+	if (resource.spiritUnreserved or 0) < 0 then
+		for _, source in ipairs(inspected) do
+			if source.modeledUptime and (source.spiritFlat or source.spiritPercent) then
+				source.modeledUptime, source.reason = nil, "Insufficient Spirit"
+			end
+		end
+	end
 	local flags = skill.activeEffect.statSet.skillFlags
 	local reason = uncertain(player, output)
 	if reason then
@@ -255,6 +280,7 @@ local function measure(state, inspected)
 	local overlap = flags.projectile or output.ProjectileSpeedMod ~= nil or dot > (singleDot and baseDot or 0)
 	if overlap then table.insert(warnings, "Actual overlap unknown. No extra hits or lingering ailments assumed.") end
 	return { name = state.name, reason = state.reason, config = state.config, warnings = warnings,
+		enemyLevel = U.env().enemyLevel,
 		skill = skill.activeEffect.grantedEffect.name, sources = inspected, sustain = resource,
 		native = native(output), averageMode = not not (flags.showAverage or skill.skillData.showAverage),
 		overlapUnknown = not not overlap, fullDPS = full, components = output.SkillDPS or {}, metric = metric, dps = dps, dotDPS = dot,
@@ -267,14 +293,14 @@ local function evaluate(tab, base, enemy, states, hypothetical, excluded)
 	local result = { enemy = enemy, states = {}, burstDPS = 0, sustainedDPS = 0, downtime = 1,
 		sustainKnown = true, hypothetical = hypothetical, warnings = {}, assumptions = {
 			"Whole states are disjoint. Downtime stops new uses. Only measured single-instance DoT can persist.",
-			"PoB reservations retained. Unproved charges, ailments, exposure, movement and buff toggles excluded.",
+			"Persistent native buffs modeled while enabled. No credit for unproven secondary buff uptime.",
 			"Passive recovery only. No flasks, leech, kills or assumed movement schedule.",
 		} }
 	local set = tab.configSets[tab.activeConfigSetId]
 	for _, state in ipairs(states) do
 		set.placeholder = {}
 		tab.placeholder = set.placeholder
-		local input = { enemyIsBoss = enemies[enemy], resistancePenalty = base.resistancePenalty }
+		local input = { enemyIsBoss = enemies[enemy], enemyLevel = base.enemyLevel, resistancePenalty = base.resistancePenalty }
 		for key, value in pairs(base) do
 			if type(key) == "string" and key:match("^quest") then input[key] = value end
 		end
@@ -325,8 +351,10 @@ function M.combat_report(args)
 	local tab = U.build().configTab
 	local set = tab.configSets[tab.activeConfigSetId]
 	local input, placeholder = set.input, set.placeholder
+	local customModsList = set.customModsList
 	local excluded = {}
 	local ok, report = pcall(function()
+		set.customModsList = {}
 		local result = evaluate(tab, input, enemy, states, args.states ~= nil, excluded)
 		result.floorFailures = floorFailures(result.states, args.floors or {})
 		result.comparison = {}
@@ -339,6 +367,7 @@ function M.combat_report(args)
 	for group, enabled in pairs(excluded) do group.enabled = enabled end
 	tab.input, set.input = input, input
 	tab.placeholder, set.placeholder = placeholder, placeholder
+	set.customModsList = customModsList
 	calculate(tab)
 	if not ok then error(report, 0) end
 	return report

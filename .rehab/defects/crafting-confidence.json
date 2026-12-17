@@ -1,0 +1,20 @@
+{
+  "root_cause": "Decimal logarithms could round an exact integer attempt threshold upward before taking its ceiling.",
+  "prevention": "Check the preceding count with exact rational miss probabilities. test_exact_confidence checks the boundary, the adjacent higher target and the cap.",
+  "scope": "Searched Python sources and tests for logarithmic attempt calculations and confidenceAttempts. Only the crafting cost estimator converts confidence to a draw count.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/toolset_cost.py",
+    "tests/test_cost.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_cost.py",
+    "command": "python -m pytest -q tests/test_cost.py",
+    "failure": "The exact threshold produced 16 attempts instead of 15.",
+    "success": "test_exact_confidence returned 15 at the boundary, 16 just above it and 2 in the second exact case.",
+    "mutation": "Replacing return count - 1 with return count at the rational boundary made test_exact_confidence return 3 instead of 2.",
+    "sha256": "feee103648cef61b6eec8f182edc48d91004a9598bcb600aea8efda7a4b42df7"
+  }
+}

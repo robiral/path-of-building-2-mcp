@@ -38,9 +38,11 @@ function M.generate_measure(args)
 		className = info.className, level = info.level, ascendancy = info.ascendancy, points = points, active = H.loadout_list().active }
 end
 
+local exchange = dofile(POBMCP_API_DIR .. "/support_search.lua")
+
 local function selectSupports(args)
 	args.supports = nil
-	local initial = H.gems_apply(args)
+	local initial = H.gems_apply(args, true)
 	local pool = initial.groups[1].supports
 	local best, bestGems, trials = nil, nil, {}
 	for mask = 2 ^ #pool - 1, 0, -1 do
@@ -48,7 +50,7 @@ local function selectSupports(args)
 		for i, name in ipairs(pool) do
 			if bit.band(mask, 2 ^ (i - 1)) ~= 0 then table.insert(args.supports, name) end
 		end
-		local gems = mask == 2 ^ #pool - 1 and initial or H.gems_apply(args)
+		local gems = mask == 2 ^ #pool - 1 and initial or H.gems_apply(args, true)
 		local result = M.generate_measure(args)
 		local combat = result.combat
 		local mana = combat.states[1].sustain.resources.Mana
@@ -58,13 +60,22 @@ local function selectSupports(args)
 			best, bestGems = result, gems
 		end
 	end
-	args.supports = bestGems.groups[1].supports
-	best.gems = H.gems_apply(args)
+	if best.stats.SpiritUnreserved < 0 then
+		args.supports = bestGems.groups[1].supports
+		best.gems = H.gems_apply(args, true)
+		local dps = best.combat.sustainedDPS
+		best.supportSearch = { considered = 0, tested = 0, baselineDPS = dps, selectedDPS = dps }
+	else
+		best = exchange(args, best, bestGems, M.generate_measure)
+	end
 	best.trials = trials
 	return best
 end
 
-function M.generate_stage(args)
+local reservations = dofile(POBMCP_API_DIR .. "/reservations.lua")
+local progress = dofile(POBMCP_API_DIR .. "/progression.lua")(M.generate_measure, selectSupports, reservations)
+
+local function stage(args)
 	if args.stage == 1 then
 		local class = H.catalog_nodes(args)
 		H.build_new({ className = class.className, ascendancy = class.ascendancy, level = args.level,
@@ -78,25 +89,55 @@ function M.generate_stage(args)
 	else
 		H.build_set_character({ level = args.level })
 		H.loadout_create({ name = args.name, resistancePenalty = args.penalty })
+		local tab = U.build().itemsTab
+		for _, slot in ipairs(tab.orderedSlots) do
+			if slot.selItemId > 0 then slot:SetSelItemId(0) end
+		end
+		tab:PopulateSlots()
+		U.recalc()
 	end
+	reservations.applySpirit(args)
 	H.combat_apply({ enemy = "boss" })
 	args.auto = true
 	local gear = H.equipment_apply(args)
 	args.supports = {}
-	H.gems_apply(args)
+	H.gems_apply(args, true)
 	local passives = H.passives_apply(args)
 	local result = selectSupports(args)
-	result.equipment = gear
+	if args.deferOptimization then
+		result.equipment = gear
+	else
+		result = progress(args, result, gear)
+	end
 	result.passives = passives
 	return result
 end
 
-function M.generate_upgrade(args)
+function M.generate_stage(args)
+	local build, history = U.build(), U.history
+	local ok, result = pcall(stage, args)
+	if ok then return result end
+	U.main().modes.BUILD, U.history = build, history
+	error(result, 0)
+end
+
+function M.generate_finish(args)
+	return U.transaction("finish stage", function()
+		args.auto = true
+		return progress(args, selectSupports(args))
+	end, true)
+end
+
+local function upgrade(args)
 	local gear = H.equipment_apply({ items = { args.item } })
 	args.auto = true
 	local result = selectSupports(args)
 	result.item = gear.items[1]
 	return result
+end
+
+function M.generate_upgrade(args)
+	return U.transaction("try offer", function() return upgrade(args) end, true)
 end
 
 return M
