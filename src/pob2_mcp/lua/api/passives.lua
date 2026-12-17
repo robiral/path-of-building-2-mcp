@@ -86,17 +86,36 @@ local function deficit(output)
 	return missing
 end
 
+local weaponKeys = { "sword", "axe", "dagger", "spear", "crossbow", "quarterstaff", "unarmed" }
+local mechanicKeys = { "bleed", "poison", "ignite", "ailment", "rage", "stance", "totem", "banner", "warcry", "companion", "spirit", "presence", "block", "deflection", "recoup", "critical" }
+local tagWeights = { attack = 2, spell = 2, projectile = 2, lightning = 2, fire = 2, cold = 2, melee = 2, minion = 2, chaos = 2,
+	physical = 2, sword = 2, axe = 2, dagger = 2, spear = 2, crossbow = 2, quarterstaff = 2, unarmed = 2, trap = 2, totem = 2,
+	banner = 2, warcry = 2, companion = 2, bleed = 1.5, poison = 1.5, ignite = 1.5, ailment = 1.5, ally = 1.5, presence = 1.5,
+	rage = 1.5, stance = 1.5, spirit = 1.5, block = 1.5, deflection = 1.5, recoup = 1.5, critical = 1 }
+local aliases = { ally = "allies", quarterstaff = "quarterstaves", warcry = "warcries" }
+
 local function profile(build, args)
-	local tags = {}
-	for _, gem in pairs(build.data.gems) do
-		if not gem.grantedEffect.support and U.lower(gem.name) == U.lower(args.skill) then
-			tags = gem.tags
-			break
-		end
-	end
-	local class = build.spec.curClass
+	local tags, class = {}, build.spec.curClass
 	local primary = class.base_int > class.base_str and class.base_int > class.base_dex and "Intelligence"
 		or class.base_dex > class.base_str and "Dexterity" or "Strength"
+	local gem = POBMCP.weaponProfiles and POBMCP.weaponProfiles.findGem(build.data, args.skill)
+	for _, g in pairs(not gem and args.skill and build.data.gems or {}) do
+		if not g.grantedEffect.support and U.lower(g.name) == U.lower(args.skill) then gem = g break end
+	end
+	if gem then
+		for k, v in pairs(gem.tags or {}) do if v then tags[k] = true end end
+		local req, desc = U.lower(gem.weaponRequirements or ""), U.lower(gem.name .. " " .. (gem.grantedEffect.description or ""))
+		for _, key in ipairs(weaponKeys) do if req:find(key, 1, true) then tags[key] = true end end
+		for _, key in ipairs(mechanicKeys) do if desc:find(key, 1, true) then tags[key] = true end end
+		if tags.minion or tags.companion or tags.banner or tags.warcry then tags.ally, tags.presence = true, true end
+		if tags.minion or tags.persistent or tags.companion then tags.spirit = true end
+		if tags.bleed or tags.poison or tags.ignite then tags.ailment = true end
+		if tags.active_blocking or req:find("shield", 1, true) then tags.block = true end
+		if primary == "Dexterity" or tags.sword or tags.dagger or tags.spear then tags.deflection = true end
+		if primary == "Intelligence" or tags.spell then tags.recoup = true end
+		if tags.sword then tags.stance = true end
+		if tags.sword or tags.dagger or tags.spear or tags.quarterstaff or tags.crossbow or tags.trap then tags.critical = true end
+	end
 	return { tags = tags, primary = primary, attribute = args.attribute }
 end
 
@@ -125,16 +144,18 @@ end
 
 local function relevance(node, style, need)
 	if node.isAttribute then return need and 10 or 0.1 end
-	local text = U.lower(node.dn .. " " .. table.concat(node.sd or {}, " "))
-	local score = node.type == "Notable" and 1 or 0
-	for _, tag in ipairs({ "attack", "spell", "projectile", "lightning", "fire", "cold", "melee", "minion", "chaos" }) do
-		if style.tags[tag] and text:find(tag, 1, true) then score = score + 2 end
+	local text, base = U.lower(node.dn .. " " .. table.concat(node.sd or {}, " ")), node.type == "Notable" and 1 or 0
+	local score = base
+	for tag, weight in pairs(tagWeights) do
+		local alt = aliases[tag]
+		if style.tags[tag] and (text:find(tag, 1, true) or alt and text:find(alt, 1, true)) then score = score + weight end
 	end
-	if text:find("maximum life") or text:find("resistance") or text:find("evasion")
-		or text:find("energy shield") or text:find("armour") then score = score + 1.5 end
+	if score == base and style.tags.area and text:find("area", 1, true) then score = score + 1.5 end
+	if text:find("maximum life") or text:find("resistance") or text:find("evasion") or text:find("energy shield") or text:find("armour") then score = score + 1.5 end
 	if text:find("skill speed") or text:find("mana regeneration") then score = score + 1 end
 	return score
 end
+POBMCP.passiveRelevance = { profile = profile, score = relevance }
 
 local function candidates(spec, style, asc, available)
 	local list, need = {}, deficit(U.output())

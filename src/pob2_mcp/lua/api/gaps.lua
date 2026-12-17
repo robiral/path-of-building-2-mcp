@@ -1,0 +1,219 @@
+local U = POBMCP.util
+local M = {}
+
+local FLAG_CHECKS = {
+	{ label = "Melee", types = { SkillType.Melee }, modFlag = ModFlag.Melee },
+	{ label = "Area", types = { SkillType.Area }, modFlag = ModFlag.Area },
+	{ label = "Projectile", types = { SkillType.Projectile }, modFlag = ModFlag.Projectile },
+	{ label = "Spell", types = { SkillType.Spell }, modFlag = ModFlag.Spell },
+	{ label = "Trap", types = { SkillType.Trapped, SkillType.ThrowsTrap, SkillType.TriggeredByTrap }, modFlag = ModFlag.Trap, keywordFlag = KeywordFlag.Trap },
+	{ label = "Totem", types = { SkillType.SummonsTotem, SkillType.UsedByTotem }, keywordFlag = KeywordFlag.Totem },
+	{ label = "Channelling", types = { SkillType.Channel }, skillFlag = "channelling" },
+}
+
+local function addGap(gaps, code, severity, subject, summary, detail)
+	gaps[#gaps + 1] = { code = code, severity = severity, subject = subject, summary = summary, detail = detail }
+end
+
+-- WHY: PoB2 statSet.statMap uses a mutating __index metatable; rawget preserves zero-mutation inspection.
+local function lookupStatMap(set, ge, globalMap, key)
+	local map = set and set.statMap and rawget(set.statMap, key)
+	if map ~= nil then return map end
+	return (ge and ge.statMap and rawget(ge.statMap, key)) or (globalMap and globalMap[key])
+end
+
+local function eachSupport(skill, fn)
+	for _, eff in ipairs(skill and skill.effectList or {}) do
+		if eff.grantedEffect and eff.grantedEffect.support then fn(eff, eff.grantedEffect) end
+	end
+end
+
+local function visitMods(list, fn)
+	for _, entry in ipairs(list or {}) do
+		if type(entry) == "table" then if entry.name then fn(entry) else visitMods(entry, fn) end end
+	end
+end
+
+local function checkEmptyBaseFlags(skill, active, ge, globalMap, gaps)
+	local wrap = active.statSet
+	local statSet = wrap and wrap.statSet
+	if not statSet or next(statSet.baseFlags or {}) ~= nil then return end
+	local skillTypes, skillFlags, cfg = ge.skillTypes or skill.skillTypes or {}, wrap.skillFlags or {}, skill.skillCfg or {}
+	local cfgFlags, cfgKeys, declared, missing, missingChecks = cfg.flags or 0, cfg.keywordFlags or 0, {}, {}, {}
+	for _, check in ipairs(FLAG_CHECKS) do
+		local matched = false
+		for _, st in ipairs(check.types) do if st and skillTypes[st] then matched = true break end end
+		if matched then
+			declared[#declared + 1] = check.label
+			if (check.modFlag and AND64(cfgFlags, check.modFlag) == 0) or (check.keywordFlag and AND64(cfgKeys, check.keywordFlag) == 0)
+				or (check.skillFlag and not skillFlags[check.skillFlag]) then
+				missing[#missing + 1], missingChecks[#missingChecks + 1] = check.label, check
+			end
+		end
+	end
+	if #missing == 0 then return end
+	local affected, names = {}, {}
+	eachSupport(skill, function(_, sge)
+		local broken, seen = {}, {}
+		local function inspectMod(mod)
+			for _, check in ipairs(missingChecks) do
+				local hit = (check.modFlag and mod.flags and AND64(mod.flags, check.modFlag) ~= 0)
+					or (check.keywordFlag and mod.keywordFlags and AND64(mod.keywordFlags, check.keywordFlag) ~= 0)
+				if hit and not seen[check.label] then seen[check.label], broken[#broken + 1] = true, check.label end
+			end
+		end
+		for _, set in ipairs(sge.statSets or {}) do
+			visitMods(set.baseMods, inspectMod)
+			for _, item in ipairs(set.constantStats or {}) do visitMods(lookupStatMap(set, sge, globalMap, item[1]), inspectMod) end
+			for _, key in ipairs(set.stats or {}) do visitMods(lookupStatMap(set, sge, globalMap, key), inspectMod) end
+		end
+		if #broken > 0 then affected[#affected + 1], names[#names + 1] = { name = sge.name, id = sge.id, missingFlags = broken }, sge.name end
+	end)
+	local suffix = #names > 0 and (" (breaks supports: " .. table.concat(names, ", ") .. ")") or ""
+	if #missing > 0 then
+		addGap(gaps, "empty_base_flags", "high", ge.name,
+			ge.name .. " has empty baseFlags in PoB2 and drops " .. table.concat(missing, "/") .. " scaling" .. suffix,
+			{ skillId = ge.id, statSet = statSet.label, declaredSkillTypes = declared, missingFlags = missing, affectedSupports = affected })
+	end
+end
+
+local function checkMissingFinalStrike(skill, ge, gaps)
+	local skillTypes = skill.skillTypes or ge.skillTypes
+	if not (skillTypes and skillTypes[SkillType.PerformsFinalStrike]) then return end
+	for _, set in ipairs(ge.statSets or {}) do
+		local base = set.baseFlags
+		if (base and (base.finalStrike or base.is_final_strike)) or (set.statMap and rawget(set.statMap, "is_final_strike") ~= nil) then return end
+		for _, key in ipairs(set.stats or {}) do if key == "is_final_strike" then return end end
+		for _, entry in ipairs(set.constantStats or {}) do if entry[1] == "is_final_strike" then return end end
+		for _, mod in ipairs(set.baseMods or {}) do if type(mod) == "table" and mod.name == "Condition:FinalStrike" then return end end
+	end
+	local affected = {}
+	eachSupport(skill, function(_, sge)
+		for _, req in ipairs(sge.requireSkillTypes or {}) do
+			if req == SkillType.PerformsFinalStrike then affected[#affected + 1] = sge.name break end
+		end
+	end)
+	local extra = #affected > 0 and (" (blocks: " .. table.concat(affected, ", ") .. ")") or ""
+	addGap(gaps, "missing_final_strike", #affected > 0 and "high" or "medium", ge.name,
+		ge.name .. " declares PerformsFinalStrike but no statSet sets is_final_strike" .. extra,
+		{ skillId = ge.id, statSetCount = #(ge.statSets or {}), affectedSupports = affected })
+end
+
+local function checkUnparsedPassives(build, gaps)
+	local spec = build and build.spec
+	if not (spec and spec.allocNodes) then return end
+	local ids = {}
+	for id in pairs(spec.allocNodes) do if type(id) == "number" then ids[#ids + 1] = id end end
+	table.sort(ids)
+	for _, id in ipairs(ids) do
+		local raw = spec.allocNodes[id]
+		local node = (spec.hashOverrides and spec.hashOverrides[id]) or raw
+		if node and node.mods and node.sd and node.type ~= "ClassStart" and node.type ~= "AscendClassStart" then
+			local unparsed = {}
+			for i, mod in ipairs(node.mods) do
+				local line = not mod.combined and not mod.isVariantName and U.clean(node.sd[i] or "") or ""
+				local hasExtra = type(mod.extra) == "string" and mod.extra:match("%S") ~= nil
+				if line ~= "" and not line:match("^%(.*%)$") and (not mod.list or hasExtra) then unparsed[#unparsed + 1] = line end
+			end
+			if #unparsed > 0 then
+				local base = spec.tree and spec.tree.nodes and spec.tree.nodes[id]
+				local subject = (base and base.dn) or raw.dn or node.dn or tostring(id)
+				local sev = (raw.ascendancyName or node.type == "Keystone" or not node.modList or #node.modList == 0) and "high" or "medium"
+				addGap(gaps, "unparsed_passive", sev, subject, subject .. " has " .. #unparsed .. " unparsed modifier line(s) in PoB2",
+					{ nodeId = id, nodeType = node.type, ascendancy = U.ascendancyName(raw), selectedName = node.dn ~= subject and node.dn or nil, unparsedLines = unparsed })
+			end
+		end
+	end
+end
+
+local function collectUnmapped(list, isPair, set, ge, globalMap, out, seen)
+	for _, item in ipairs(list or {}) do
+		local key = isPair and item[1] or item
+		local skip = type(key) ~= "string" or key:find("display_", 1, true) ~= nil or key:match("_display$") ~= nil
+		if not skip and not seen[key] and not lookupStatMap(set, ge, globalMap, key) then seen[key], out[#out + 1] = true, key end
+	end
+end
+
+local function checkUnmappedSkillStats(skill, active, ge, env, globalMap, gaps)
+	local activeSet = active.statSet and active.statSet.statSet or (ge.statSets and ge.statSets[1])
+	local quality = (active.srcInstance and active.srcInstance.quality) or active.quality or 0
+	if quality > 0 then
+		local unmapped, seen = {}, {}
+		collectUnmapped(ge.qualityStats, true, activeSet, ge, globalMap, unmapped, seen)
+		if env and env.useAltGemQualityStats then collectUnmapped(ge.altQualityStats, true, activeSet, ge, globalMap, unmapped, seen) end
+		if #unmapped > 0 then
+			addGap(gaps, "unmapped_skill_stat", "medium", ge.name, ge.name .. " quality stat(s) unmapped: " .. table.concat(unmapped, ", "),
+				{ skillId = ge.id, source = "quality", quality = quality, stats = unmapped })
+		end
+	end
+	eachSupport(skill, function(eff, sge)
+		local unmapped, seen = {}, {}
+		for _, set in ipairs(sge.statSets or {}) do
+			collectUnmapped(set.constantStats, true, set, sge, globalMap, unmapped, seen)
+			collectUnmapped(set.stats, false, set, sge, globalMap, unmapped, seen)
+		end
+		if (eff.quality or 0) > 0 then collectUnmapped(sge.qualityStats, true, sge.statSets and sge.statSets[1], sge, globalMap, unmapped, seen) end
+		if #unmapped > 0 then
+			addGap(gaps, "unmapped_skill_stat", "medium", sge.name, sge.name .. " unmapped support stat(s): " .. table.concat(unmapped, ", "),
+				{ skillId = sge.id, source = "support", stats = unmapped })
+		end
+	end)
+end
+
+local function checkDefenceAndCompanion(build, env, gaps)
+	local player = env and env.player
+	local db, output = player and player.modDB, player and player.output
+	if not (db and output) then return end
+	local eleBase, eleArmour = not db:Flag(nil, "ArmourDoesNotApplyToElementalDamageTaken") and db:Sum("BASE", nil, "ArmourAppliesToElementalDamageTaken") or 0, {}
+	for _, ele in ipairs({ "Fire", "Cold", "Lightning" }) do
+		local pct = eleBase + (db:Flag(nil, "ArmourDoesNotApplyTo" .. ele .. "DamageTaken") and 0 or db:Sum("BASE", nil, "ArmourAppliesTo" .. ele .. "DamageTaken"))
+		local applied = output[ele .. "EffectiveAppliedArmour"] or 0
+		if pct > 0 or applied > 0 then eleArmour[ele] = { percent = pct, effectiveAppliedArmour = applied } end
+	end
+	if next(eleArmour) then
+		addGap(gaps, "defence_or_companion_caveat", "medium", "Armour-to-Elemental",
+			"PoB2 v0.26.0 evaluates Armour-to-Elemental against pre-resistance hit damage, underestimating elemental armour DR.",
+			{ kind = "armour_to_elemental", elements = eleArmour })
+	end
+	local deflRating, deflChance = output.DeflectionRating or 0, output.DeflectChance or 0
+	if deflRating > 0 or deflChance > 0 then
+		addGap(gaps, "defence_or_companion_caveat", "medium", "Deflection",
+			"PoB2 v0.26.0 excludes flat base DeflectionRating from scaling and omits Deflection from Max Hit Taken below 100%.",
+			{ kind = "deflection", deflectionRating = deflRating, deflectChance = deflChance, flatBaseDeflection = db:Sum("BASE", nil, "DeflectionRating"), excludedFromMaxHit = deflChance < 100 })
+	end
+	if not (db:Flag(nil, "Condition:HaveCompanion") or (db.conditions and db.conditions["HaveCompanion"])) then return end
+	local companionSkills, noMinion = {}, {}
+	for _, sk in ipairs(player.activeSkillList or {}) do
+		local st = sk.skillTypes
+		if st and (st[SkillType.CreatesCompanion] or st[SkillType.Companion]) then
+			local name = sk.activeEffect and sk.activeEffect.grantedEffect and sk.activeEffect.grantedEffect.name or "Companion"
+			companionSkills[#companionSkills + 1] = name
+			if not st[SkillType.MinionsAreUndamagable] and not sk.minion then noMinion[#noMinion + 1] = name end
+		end
+	end
+	local input, compLife = build and build.configTab and build.configTab.input, output.TotalCompanionLife or 0
+	local missingAlly = (input and input.multiplierNearbyAlly or 0) <= 0 and db:Sum("BASE", nil, "Multiplier:NearbyAlly") <= 0
+	local zeroLife = #noMinion > 0 or (compLife <= 0 and ((output.CompanionAllyDamageMitigation or 0) > 0
+		or db:HasMod("BASE", nil, "TakenFromCompanionBeforeYou", "TakenFromCompanionBeforeYouFromDeflected")))
+	if missingAlly or zeroLife then
+		addGap(gaps, "defence_or_companion_caveat", "medium", "Companion",
+			"Active Companion sets HaveCompanion without Multiplier:NearbyAlly and/or lacks modeled Companion Life in PoB2 v0.26.0.",
+			{ kind = "companion", companionSkills = companionSkills, missingNearbyAlly = missingAlly, zeroCompanionLife = zeroLife, totalCompanionLife = compLife, unmodeledMinionCompanions = noMinion })
+	end
+end
+
+function M.inspect(build, env)
+	local gaps, skill = {}, env and env.player and env.player.mainSkill
+	local active = skill and skill.activeEffect
+	local ge, globalMap = active and active.grantedEffect, (env and env.data and env.data.skillStatMap) or (data and data.skillStatMap) or {}
+	if ge then
+		checkEmptyBaseFlags(skill, active, ge, globalMap, gaps)
+		checkMissingFinalStrike(skill, ge, gaps)
+		checkUnmappedSkillStats(skill, active, ge, env, globalMap, gaps)
+	end
+	checkUnparsedPassives(build, gaps)
+	checkDefenceAndCompanion(build, env, gaps)
+	return gaps
+end
+
+return M

@@ -1,4 +1,6 @@
 local U = POBMCP.util
+local weaponProfiles = dofile(POBMCP_API_DIR .. "/weapon_profiles.lua")
+POBMCP.weaponProfiles = weaponProfiles
 local M = {}
 local slots = { "Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt" }
 local resistances = { "FireResistance", "ColdResistance", "LightningResistance" }
@@ -129,9 +131,15 @@ end
 local function craft(ctx, base, index)
 	local item = baseItem(base, ctx.level, "RARE")
 	local groups
-	if index == 1 then
-		groups = { "WandMoreSpellDamage", "LocalPhysicalDamagePercent", "LocalPhysicalDamage",
-			"IncreasedCastSpeed", "LocalIncreasedAttackSpeed", "ManaRegeneration", "LocalLightningDamage" }
+	if base.type == "Sceptre" then
+		groups = { "LocalIncreasedSpiritPercent", "LocalIncreasedSpiritAndMana",
+			"GlobalIncreaseMinionSpellSkillGemLevelWeapon", "AlliesInPresenceAllDamage",
+			"AlliesInPresenceIncreasedAttackSpeed", "AlliesInPresenceIncreasedCastSpeed",
+			"MinionLife", "ManaRegeneration" }
+	elseif index == 1 or base.weapon then
+		groups = { "WandMoreSpellDamage", "StaffMoreSpellDamage", "LocalPhysicalDamagePercent",
+			"LocalPhysicalDamage", "IncreasedCastSpeed", "LocalIncreasedAttackSpeed", "ManaRegeneration",
+			"LocalLightningDamage", "GlobalIncreaseTrapSkillGemLevelWeapon", "StaffMoreSpellDamageManaHybrid" }
 	elseif base.type == "Quiver" then
 		groups = { "PhysicalDamage", "IncreasedAttackSpeed", "LightningDamage", "Dexterity", "ColdDamage" }
 	else
@@ -143,20 +151,9 @@ local function craft(ctx, base, index)
 end
 
 local function profile(ctx, skill)
-	for _, gem in pairs(ctx.data.gems) do
-		if not gem.grantedEffect.support and (U.lower(gem.name) == U.lower(skill) or gem.variantId == skill and skill) then
-			local req = gem.weaponRequirements or (gem.tags.attack and "Any Martial Weapon" or "Wand")
-			local main = req:match("^[^,]+")
-			if main:match("^Any ") or main == "Armoured Shield" then
-				main = "One Hand Mace"
-			end
-			local off = { Bow = "Quiver", Wand = "Focus", ["One Hand Mace"] = "Shield",
-				["One Hand Sword"] = "Shield", Spear = "Shield", Dagger = "Shield" }
-			ctx.attribute = main == "Wand" and "Intelligence" or main:find("Mace") and "Strength" or "Dexterity"
-			return main, off[main]
-		end
-	end
-	U.fail("Unknown equipment skill '%s'", tostring(skill))
+	local spec = weaponProfiles.resolve(ctx.data, skill, U.build().spec.curClassName)
+	ctx.attribute = spec.attr
+	return spec
 end
 
 local function available(base, level)
@@ -164,13 +161,20 @@ local function available(base, level)
 		and not base.variantList and meets(base.req, level)
 end
 
-local function choose(ctx, kind, index)
+local function matchesKind(base, kind)
+	if kind == "Quarterstaff" then return base.tags.warstaff == true end
+	if kind == "Staff" then return base.type == "Staff" and base.tags.staff == true end
+	return base.type == kind
+end
+
+local function choose(ctx, kind, index, tag, notTag)
 	local preferred = { Intelligence = "Lapis Amulet", Strength = "Amber Amulet", Dexterity = "Jade Amulet" }
 	local favorite = ({ [7] = preferred[ctx.attribute], [8] = "Ruby Ring", [9] = "Sapphire Ring", [10] = "Rawhide Belt" })[index]
 	local choices = {}
 	for _, base in pairs(ctx.data.itemBases) do
-		if (base.type == kind or kind == "Quarterstaff" and base.tags.warstaff)
-			and base.id:find("/Four") and available(base, ctx.level) then
+		if matchesKind(base, kind) and (base.id:find("/Four") or base.type == "Talisman")
+			and (not tag or base.tags[tag]) and (not notTag or not base.tags[notTag])
+			and available(base, ctx.level) then
 			local rank = base.name == favorite and 1000 or base.req.level or 1
 			local defense = ({ Dexterity = "Evasion", Strength = "Armour", Intelligence = "EnergyShield" })[ctx.attribute]
 			if base.armour and base.armour[defense] then
@@ -223,20 +227,24 @@ end
 
 function M.equipment_apply(args)
 	local ctx = context(args)
-	local pending, result = {}, { items = {}, warnings = {} }
+	local pending, result, clearWeapons = {}, { items = {}, warnings = {} }, false
 	if args.auto then
 		if args.items and next(args.items) then
 			U.fail("Choose automatic gear or explicit items.")
 		end
-		local main, off = profile(ctx, args.skill)
+		local spec = profile(ctx, args.skill)
+		clearWeapons = spec.unarmed
 		for index, name in ipairs(slots) do
-			local kind = name:gsub(" %d$", "")
-			if index <= 2 then
-				kind = ({ main, off })[index]
+			local kind, tag, notTag = name:gsub(" %d$", ""), nil, nil
+			if index == 1 then
+				kind = spec.main
+				name = weaponSetSlotName(name, ctx.tab.activeItemSet.weaponSet)
+			elseif index == 2 then
+				kind, tag, notTag = spec.off, spec.offTag, spec.offNotTag
 				name = weaponSetSlotName(name, ctx.tab.activeItemSet.weaponSet)
 			end
 			if kind then
-				add(ctx, pending, name, choose(ctx, kind, index))
+				add(ctx, pending, name, choose(ctx, kind, index, tag, notTag))
 			end
 		end
 		table.insert(result.warnings, "Hypothetical rare affixes on local bases. Drops, prices and acquisition are unverified.")
@@ -249,6 +257,12 @@ function M.equipment_apply(args)
 		U.fail("Specify equipment items or auto.")
 	end
 	validatePair(ctx, pending, args.auto)
+	if clearWeapons then
+		for i = 1, 2 do
+			local wslot = ctx.tab.slots[weaponSetSlotName(slots[i], ctx.tab.activeItemSet.weaponSet)]
+			if wslot then wslot:SetSelItemId(0) end
+		end
+	end
 	for _, name in ipairs(U.sortedKeys(pending)) do
 		local item = pending[name]
 		ctx.tab:AddItem(item, true)

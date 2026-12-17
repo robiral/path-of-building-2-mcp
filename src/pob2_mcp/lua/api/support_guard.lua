@@ -1,0 +1,170 @@
+local U = POBMCP.util
+local M = {}
+
+local CONSTANT_TRAPS = {
+	["consume_%_of_maximum_life_flask_charges_on_skill_use"] = "Consumes Life Flask charges on skill use (unmodeled sustain cost)",
+	["consume_%_of_maximum_mana_flask_charges_on_skill_use"] = "Consumes Mana Flask charges on skill use (unmodeled sustain cost)",
+	["sacrifice_%_life_on_skill_use"] = "Sacrifices Life on skill use (unmodeled sustain cost)",
+	["support_rageforged_consumes_X_rage_to_enrage_skill_use"] = "Consumes Rage on skill use (unmodeled Rage sustain)",
+	["support_hourglass_display_cooldown_time_ms"] = "Imposes a long cooldown lockout on supported skill",
+}
+
+local QOL_STATS = {
+	["final_strike_is_ancestrally_boosted"] = "ancestral_clear",
+	["support_ancestral_call_strike_is_ancestral_boosted"] = "ancestral_clear",
+	["projectiles_fork"] = "projectiles",
+	["always_pierce"] = "projectiles",
+	["projectiles_nova"] = "projectiles",
+	["projectile_randomly_fork_chain_or_pierce"] = "projectiles",
+	["minion_melee_splash"] = "splash_shockwave",
+}
+
+local QOL_CONSTANTS = {
+	["ancestral_call_spirit_strike_interval_ms"] = "ancestral_clear",
+	["ancestral_advantage_ancestrally_boost_next_X_attacks_on_consuming_parried"] = "ancestral_clear",
+	["support_infernal_ancestors_spells_have_ancestral_boost_when_cast_interval_ms"] = "ancestral_clear",
+	["support_ancestral_slam_big_hit_max_count"] = "ancestral_clear",
+	["number_of_additional_projectiles"] = "projectiles",
+	["number_of_chains"] = "projectiles",
+	["base_chance_to_pierce_%"] = "projectiles",
+	["projectile_chance_to_chain_1_extra_time_from_terrain_%"] = "projectiles",
+	["spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova"] = "projectiles",
+	["skill_additional_projectiles_per_seal_broken"] = "projectiles",
+	["base_skill_area_of_effect_+%"] = "aoe_coverage",
+	["support_spell_cascade_number_of_cascades_per_side"] = "aoe_coverage",
+	["curse_area_of_effect_+%"] = "aoe_coverage",
+	["skill_area_of_effect_+%_per_broken_seal"] = "aoe_coverage",
+	["support_impact_shockwave_base_non_slam_aftershock_on_heavy_stun_radius"] = "splash_shockwave",
+	["slam_aftershock_chance_%"] = "splash_shockwave",
+	["support_ignite_proliferation_radius"] = "splash_shockwave",
+	["shock_nearby_enemy_base_area_of_effect_radius"] = "splash_shockwave",
+}
+
+local DAMAGE_FLAGS = {
+	{ flag = ModFlag.Melee, label = "Melee" },
+	{ flag = ModFlag.Area, label = "Area" },
+	{ flag = ModFlag.Projectile, label = "Projectile" },
+	{ flag = ModFlag.Spell, label = "Spell" },
+}
+local DAMAGE_MASK = bit.bor(ModFlag.Melee, ModFlag.Area, ModFlag.Projectile, ModFlag.Spell)
+
+local function hasAddSkillType(effect, target)
+	local add = target and effect.addSkillTypes
+	if not add then return false end
+	if add[target] == true then return true end
+	for _, skillType in pairs(add) do
+		if skillType == target then return true end
+	end
+	return false
+end
+
+local function hasEmptyBaseFlags(active)
+	local effect = active and active.grantedEffect
+	local set = effect and effect.statSets and effect.statSets[1]
+	return set ~= nil and next(set.baseFlags or {}) == nil
+end
+
+local function collectModFlags(entry, mask)
+	if type(entry) ~= "table" then return mask end
+	if type(entry.name) == "string" then
+		if entry.name:find("Damage", 1, true) and type(entry.flags) == "number" then
+			mask = bit.bor(mask, bit.band(entry.flags, DAMAGE_MASK))
+		end
+		return mask
+	end
+	for _, sub in ipairs(entry) do
+		mask = collectModFlags(sub, mask)
+	end
+	return mask
+end
+
+local function damageFlagMask(effect, set)
+	local mask = 0
+	for _, entry in ipairs(effect.baseMods or {}) do
+		mask = collectModFlags(entry, mask)
+	end
+	if not set then return mask end
+	for _, entry in ipairs(set.baseMods or {}) do
+		mask = collectModFlags(entry, mask)
+	end
+	local values = {}
+	for _, stat in ipairs(set.constantStats or {}) do
+		values[stat[1]] = stat[2]
+	end
+	if type(set.statMap) == "table" then
+		for key, entry in pairs(set.statMap) do
+			if key ~= "_grantedEffect" and (type(values[key]) ~= "number" or values[key] > 0) then
+				mask = collectModFlags(entry, mask)
+			end
+		end
+	end
+	local build = U.build()
+	local globalMap = build and build.data and build.data.skillStatMap
+	if globalMap then
+		for key, value in pairs(values) do
+			if type(value) == "number" and value > 0 and not rawget(set.statMap or {}, key) then
+				mask = collectModFlags(globalMap[key], mask)
+			end
+		end
+	end
+	return mask
+end
+
+local function formatFlags(mask)
+	local labels = {}
+	for _, item in ipairs(DAMAGE_FLAGS) do
+		if bit.band(mask, item.flag) ~= 0 then
+			table.insert(labels, item.label)
+		end
+	end
+	return table.concat(labels, "/")
+end
+
+local function checkTrap(active, support)
+	local effect = support and support.grantedEffect
+	if not effect then return nil end
+	local set = effect.statSets and effect.statSets[1]
+	for _, stat in ipairs(set and set.constantStats or {}) do
+		local reason = CONSTANT_TRAPS[stat[1]]
+		if reason and (type(stat[2]) ~= "number" or stat[2] > 0) then
+			return reason
+		end
+	end
+	if hasAddSkillType(effect, SkillType and SkillType.ConsumesRage) then
+		return "Consumes Rage on skill use (unmodeled Rage sustain)"
+	end
+	local level = effect.levels and effect.levels[1]
+	if level and type(level.cooldown) == "number" and level.cooldown >= 5 then
+		return "Imposes a long cooldown lockout on supported skill"
+	end
+	if hasEmptyBaseFlags(active) then
+		local mask = damageFlagMask(effect, set)
+		if mask ~= 0 then
+			return "Requires ModFlag." .. formatFlags(mask) .. " damage flag missing on empty-baseFlags skill " .. active.name
+		end
+	end
+	return nil
+end
+
+function M.trapReason(active, support)
+	return checkTrap(active, support)
+end
+
+function M.qolTag(support)
+	local effect = support and support.grantedEffect
+	local set = effect and effect.statSets and effect.statSets[1]
+	if not set then return nil end
+	for _, stat in ipairs(set.stats or {}) do
+		local tag = QOL_STATS[stat]
+		if tag then return tag end
+	end
+	for _, stat in ipairs(set.constantStats or {}) do
+		local tag = QOL_CONSTANTS[stat[1]]
+		if tag and (type(stat[2]) ~= "number" or stat[2] > 0) then
+			return tag
+		end
+	end
+	return nil
+end
+
+return M

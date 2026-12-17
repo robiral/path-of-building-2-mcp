@@ -1,4 +1,5 @@
 local U, H = POBMCP.util, POBMCP.handlers
+local gaps = dofile(POBMCP_API_DIR .. "/gaps.lua")
 local M = {}
 
 local function groups(build)
@@ -112,6 +113,7 @@ function M.damage_audit()
 		untrustedConfig = { configSetId = tab.activeConfigSetId, input = set.input,
 			customModsList = set.customModsList or {} },
 	}
+	report.engineGaps = gaps.inspect(build, U.env())
 	local ok, err = pcall(compare, report)
 	U.main().modes.BUILD, U.history = build, history
 	if not ok then error(err, 0) end

@@ -282,5 +282,26 @@ Cold read-only review verified `plan.md` across all 5 planner checks and returne
 9. **[A1–A6 Resolved]** Separated live vs static inspection between `gaps.lua` and `support_guard.lua` (`SLOP-003`), preserved two-return-value `POBMCP.supportCandidates` (`test_skill_matrix.py:34`), added `.gemini/settings.json` to Section 5 `protected_paths`, called `gaps.inspect` before `compare()` using `node.mods` (`mod.extra`) and skipping `*_display_*`, locked `tests/test_passives.py:59-79` & `tests/test_guides.py` anchors, and reminded workers of distinct `root_cause` + post-reversal LF `sha256` defect-record rules.
 
 ### Plan Status & Execution Handoff
-- `plan.md` is cold-reviewed and ready to commit before dispatching **Session 1 (Fresh Isolated Lead for CP1)**.
-- Next action: commit `plan.md` on `feat/ascendancy-build-gauntlet`, then hand off to **Fresh Isolated Lead — Session 1 (CP1: Tasks CP1-A, CP1-B, CP1-C, CP1-D)**.
+- **Session 1 — Checkpoint 1 (CP1) COMPLETE** (branched from `107c332`, 4 parallel file-disjoint worker dispatches: `CP1-A`, `CP1-B`, `CP1-C`, `CP1-D`):
+  - **Files delivered (23 implementation/test/defect files + `plan.md`, all `<= 400L`):**
+    - `CP1-A`: `src/pob2_mcp/lua/api/gaps.lua` (219L), `src/pob2_mcp/lua/api/damage_audit.lua` (123L), `tests/test_engine_gaps.py` (173L), `.rehab/defects/pob2-engine-gaps.json`
+    - `CP1-B`: `src/pob2_mcp/lua/api/support_guard.lua` (170L), `src/pob2_mcp/lua/api/gems.lua` (381L), `src/pob2_mcp/lua/api/support_search.lua` (55L), `tests/test_support_guard.py` (137L), `.rehab/defects/support-trap-guard.json`
+    - `CP1-C`: `src/pob2_mcp/lua/api/weapon_profiles.lua` (139L), `src/pob2_mcp/lua/api/equipment.lua` (312L), `src/pob2_mcp/lua/api/passives.lua` (290L; `budget()` `:24` unchanged), `src/pob2_mcp/lua/api/scaling.lua` (112L), `tests/test_weapon_profiles.py` (230L), `.rehab/defects/weapon-profiles-1-0.json`
+    - `CP1-D`: `src/pob2_mcp/toolset_build.py` (210L), `src/pob2_mcp/lua/api/build.lua` (266L), `src/pob2_mcp/lua/api/util.lua` (398L), `src/pob2_mcp/lua/api/loadouts.lua` (157L), `src/pob2_mcp/knowledge/combat.md` (108L), `src/pob2_mcp/knowledge/damage-comparison.md` (70L), `tests/test_level_auto_mode.py` (132L), `.rehab/defects/level-auto-mode.json`
+  - **Verification gates (all green):**
+    - `python -m compileall -q src`: PASS
+    - Full pytest suite (5 disjoint parallel shards, 64 files): **231 passed, 0 failed, 0 skipped** (222 existing + 9 new CP1 tests: Shard 1 = 27, Shard 2 = 35, Shard 3 = 73, Shard 4 = 53, Shard 5 = 43)
+    - `python tools/rehab/anti_slop_lint.py --repo . --changed-only --baseline .rehab-baseline.json`: PASS (`0 error(s)`)
+    - `python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json`: PASS (`0 error(s)`)
+    - `python -IB tools/rehab/verify_changes.py --fix --audit-defects`: PASS (`0 failures`; 4 distinct `root_cause` defect records with verified LF-normalized `sha256` and exact changed `paths`)
+    - `python -IB tools/rehab/check_continuity.py`: PASS (`controls: 40, routes: 22, skills: 2`)
+    - `vendor/PathOfBuilding-PoE2`: clean (`git -C vendor/PathOfBuilding-PoE2 status --porcelain` empty); `.rehab-baseline.json`: unchanged (empty).
+  - **Mutation proofs verified (all 5 deliberate 1-line faults failed intended assertions and restored byte-exact):**
+    - `AC1` (`gaps.lua:73` & `gaps.lua:118`): bypassing `empty_base_flags` and `unparsed_passive` failed `test_perforate_and_unparsed_passives` (`assert 0 == 1`) and `test_unparsed_ascendancy_and_defence_caveats` (`'Champion of Theopolis' in {}`).
+    - `AC2` (`support_guard.lua:150`): returning `nil` from `M.trapReason` failed `test_excludes_flask_and_broken_flag_traps` (`Concoct I should be excluded for Perforate`).
+    - `AC3` (`weapon_profiles.lua:111`): bypassing `exact` lookup failed `test_1_0_weapon_profiles` (`assert 'Shield' == 'One Hand Sword'` on `Gladiator's Prowess`).
+    - `AC4` (`util.lua:144`): gating the auto-level follow-up `OnFrame` with `false and` failed `test_level_auto_mode_persists_and_scales` (`assert 683 == 65` stale Life).
+  - **PoB2 v0.26.0 Implementation Notes for Session 2 (CP2):**
+    - Weapon-set switching in PoB2 v0.26.0 uses `activeItemSet.weaponSet` (`1`, `2`, or `3` with `AdditionalWeaponSet`), exposed via `loadout_select(name=..., weaponSet=...)` and `loadout_weapon_set(weaponSet=...)` plus `activeWeaponSet` on `loadout_list()`.
+    - In `Build.lua:1040-1043` + `QuestRewards.lua:78`, Act 2's Deshar quest sets `AreaLevel = 28`, so `32` passive points with Act 2 quests auto-scales to `max(32 + 1 - 8, 28) = 28` (keep this exact PoB2 v0.26.0 behavior in mind when checking Act 2 loadout levels).
+- **Next action:** Hand off cleanly to **Fresh Isolated Lead — Session 2 (CP2: Tasks CP2-A, parallel CP2-B..E, CP2-F, and Clean-Context Blind Evaluator)**. Record this CP1 commit SHA in `docs/gauntlet/ledger.json` and `SCOREBOARD.md` during CP2-F.

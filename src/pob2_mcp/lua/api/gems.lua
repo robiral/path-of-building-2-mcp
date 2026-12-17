@@ -1,4 +1,6 @@
 local U = POBMCP.util
+local guard = dofile(POBMCP_API_DIR .. "/support_guard.lua")
+POBMCP.supportGuard = guard
 local M = {}
 local stages = { 12, 25, 38, 50, 60, 65, 90 }
 local sockets = { 2, 2, 3, 3, 4, 4, 5 }
@@ -103,7 +105,7 @@ end
 
 function POBMCP.supportCandidates(selection, limit)
 	local active = resolve(selection.variantId or selection.skill, false)
-	local selected, families, candidates = {}, {}, {}
+	local selected, families, candidates, excludedTraps = {}, {}, {}, {}
 	for i, name in ipairs(selection.supports) do
 		local gem = resolve(name, true)
 		selected[gem.id], families[gem.gemFamily or gem.id] = true, i
@@ -113,7 +115,12 @@ function POBMCP.supportCandidates(selection, limit)
 			and compatible(active, gem, limit) then
 			local rank = priority(active, gem)
 			if rank then
-				table.insert(candidates, { gem = gem, rank = rank, slot = families[gem.gemFamily or gem.id] })
+				local trap = guard.trapReason(active, gem)
+				if trap then
+					table.insert(excludedTraps, { name = gem.name, reason = trap })
+				else
+					table.insert(candidates, { gem = gem, rank = rank, slot = families[gem.gemFamily or gem.id] })
+				end
 			end
 		end
 	end
@@ -122,7 +129,8 @@ function POBMCP.supportCandidates(selection, limit)
 		if a.gem.Tier ~= b.gem.Tier then return a.gem.Tier > b.gem.Tier end
 		return a.gem.id < b.gem.id
 	end)
-	return candidates
+	table.sort(excludedTraps, function(a, b) return a.name < b.name end)
+	return candidates, excludedTraps
 end
 
 function M.gems_supports(args)
@@ -134,6 +142,7 @@ function M.gems_supports(args)
 			table.insert(matches, {
 				name = gem.name, variantId = gem.variantId, tier = gem.Tier,
 				family = gem.gemFamily, description = gem.grantedEffect.description,
+				qol = guard.qolTag(gem), trap = guard.trapReason(active, gem),
 			})
 		end
 	end
@@ -206,6 +215,8 @@ local function prepare(args, limit, warnings, secondary)
 		if families[family] or #group.gemList > limit.slots or not compatible(gem, support, limit) then
 			U.fail("Incompatible, duplicate or gated support %s for %s", name, gem.name)
 		end
+		local trap = guard.trapReason(gem, support)
+		if trap then table.insert(warnings, support.name .. ": " .. trap) end
 		families[family] = true
 		table.insert(group.gemList, instance(support, 1))
 	end
@@ -232,7 +243,7 @@ local function optimise(group, limit)
 	local choices, used = {}, {}
 	for _, name in ipairs(pool) do
 		local gem = resolve(name, true, true)
-		if gem and compatible(active, gem, limit) then
+		if gem and compatible(active, gem, limit) and not guard.trapReason(active, gem) then
 			table.insert(choices, gem)
 		end
 	end
