@@ -83,6 +83,48 @@ local function compatible(active, gem, limit)
 		})
 end
 
+local function priority(active, gem)
+	local matches, generic = 0, true
+	for tag in pairs(gem.tags) do
+		if tag ~= "support" then
+			generic = false
+			if active.tags[tag] then matches = matches + 1 end
+		end
+	end
+	if not generic and matches == 0 then return end
+	local stats = gem.grantedEffect.statSets[1].constantStats
+	for _, stat in ipairs(stats or {}) do
+		if stat[1]:find("cost") and stat[2] < 0 or stat[1]:find("damage") and stat[2] > 0 then
+			return matches + 4
+		end
+	end
+	return matches
+end
+
+function POBMCP.supportCandidates(selection, limit)
+	local active = resolve(selection.variantId or selection.skill, false)
+	local selected, families, candidates = {}, {}, {}
+	for i, name in ipairs(selection.supports) do
+		local gem = resolve(name, true)
+		selected[gem.id], families[gem.gemFamily or gem.id] = true, i
+	end
+	for _, gem in pairs(U.build().data.gems) do
+		if available(gem, true) and not selected[gem.id] and not gem.tags.trigger and not gem.tags.conditional
+			and compatible(active, gem, limit) then
+			local rank = priority(active, gem)
+			if rank then
+				table.insert(candidates, { gem = gem, rank = rank, slot = families[gem.gemFamily or gem.id] })
+			end
+		end
+	end
+	table.sort(candidates, function(a, b)
+		if a.rank ~= b.rank then return a.rank > b.rank end
+		if a.gem.Tier ~= b.gem.Tier then return a.gem.Tier > b.gem.Tier end
+		return a.gem.id < b.gem.id
+	end)
+	return candidates
+end
+
 function M.gems_supports(args)
 	local active, limit = resolve(args.skill, false), bounds(args)
 	local matches = {}

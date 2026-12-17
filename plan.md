@@ -44,5 +44,10 @@ Cold review amendments (binding)
     $env:POB_PATH = "$root\vendor\PathOfBuilding-PoE2"
     $env:POB2_MCP_HOME = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
     $env:POB_BUILDS_DIR = "$env:POB2_MCP_HOME\builds"
-    $env:APPDATA = "$env:POB2_MCP_HOME\appdata"
+    $env:APPDATA = "$env:POB2_MCP_HOME-appdata"
     python -c "import pob2_mcp; print(pob2_mcp.__file__)"
+
+## Execution amendments
+- Use separate sibling APPDATA and MCP home as shown above. Nested directories triggered the existing desktop isolation guard.
+- CP1 F owns only .rehab/defects/{support-exchanges,gear-scaling,ascendancy-pacing}.json. Record independent native proof for A/B/E after results, before the required --fix check. CP2 C additionally owns .rehab/defects/reservation-search.json and D additionally owns .rehab/defects/secondary-group-reload.json for their native evidence. Follow tools/rehab/DEFECTS.md.
+- C preserve supportSearch on progression rollback including the retained group, and prevent inherited automatic reservations from being counted again on successive stages.

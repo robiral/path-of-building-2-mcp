@@ -38,6 +38,8 @@ function M.generate_measure(args)
 		className = info.className, level = info.level, ascendancy = info.ascendancy, points = points, active = H.loadout_list().active }
 end
 
+local exchange = dofile(POBMCP_API_DIR .. "/support_search.lua")
+
 local function selectSupports(args)
 	args.supports = nil
 	local initial = H.gems_apply(args)
@@ -58,8 +60,7 @@ local function selectSupports(args)
 			best, bestGems = result, gems
 		end
 	end
-	args.supports = bestGems.groups[1].supports
-	best.gems = H.gems_apply(args)
+	best = exchange(args, best, bestGems, M.generate_measure)
 	best.trials = trials
 	return best
 end

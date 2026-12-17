@@ -1,0 +1,17 @@
+{
+  "root_cause": "Generation screened affix groups in a fixed order independent of the active skill. The bounded search missed the spell gem level and mana regeneration combination for Spark.",
+  "prevention": "After four screens, reserve part of the remaining search for legal pairs ranked by native skill flags and tags. The Spark regression requires both groups, four distinct affixes, higher sustained damage and a matching equipped result within floors.",
+  "scope": "Searched project source and tests for optimize_item, POBMCP.optimize, generationTrials and affix priorities. One generation loop serves all slots and skill families. The separate manual shortlist and four-trial comparator remain unchanged.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/optimize.lua", "src/pob2_mcp/lua/api/scaling.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_scaling.py",
+    "command": "python -m pytest -q tests/test_scaling.py tests/test_stage_affix_limits.py",
+    "failure": "At 65aea49 level 70 Stormweaver Spark measured 150.3873 sustained boss DPS for both four and 24 weapon trials. test_pair failed the strict gain assertion.",
+    "success": "Three tests passed on PoB v0.26.0. Four trials measured 150.3873 sustained boss DPS and 24 measured 168.12395675676. Equipping the selected weapon reproduced 168.12395675676.",
+    "mutation": "In optimize.lua replaced local priorityPairs = scaling(U.env().player.mainSkill, groups, pool.remaining) with local priorityPairs = {}. test_pair exited 1 at line 17 on assert 150.3873 > 150.3873. Restored the exact source bytes in the temporary copy before rerunning.",
+    "sha256": "7ef2ea3ebd08a50a936e3317b20bf66e1aabf2009e134baf8ee34e85efd4fcac"
+  }
+}
