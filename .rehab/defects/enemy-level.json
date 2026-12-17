@@ -1,0 +1,17 @@
+{
+  "root_cause": "Combat discovery required an apply callback even though ConfigTab.UpdateLevel reads enemyLevel directly. Report normalization also discarded the configured area level.",
+  "prevention": "Admit only the named native level option alongside callback options. Carry the level into normalized input before state overrides and test the actual computed level across MCP edits, reload, report errors and clearing.",
+  "scope": "Searched repository sources and tests for enemyLevel, callback filters, combat options, config handlers and reports. Traced native ConfigOptions, ConfigTab and CalcSetup in the pinned vendor source. Found one discovery filter and one normalized input constructor.",
+  "found": 2,
+  "fixed": 2,
+  "paths": ["src/pob2_mcp/lua/api/combat.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_enemy_level.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_enemy_level.py tests/test_combat.py tests/test_parity_c.py::test_config_patch --tb=short",
+    "failure": "combat_apply rejected level 1 with Unsupported combat option 'enemyLevel'.",
+    "success": "Native input, config tab and calculation environment agree at level 79 after set and reload. State overrides accept the native maximum and both successful and failed reports restore the build.",
+    "mutation": "Removed enemyLevel from the normalized input constructor. The mapping report assertion failed with 85 instead of 79. Restored the line and reran the regression.",
+    "sha256": "3c77645a63e109ff9f43de231c35bf58e676e829f46ebb10b7ff4663e5685da1"
+  }
+}

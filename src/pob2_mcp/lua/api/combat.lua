@@ -19,7 +19,7 @@ end
 
 local options = {}
 for _, spec in ipairs(require("Modules.ConfigOptions")) do
-	if allowed[spec.var] and spec.apply then
+	if allowed[spec.var] and (spec.apply or spec.var == "enemyLevel") then
 		options[spec.var] = spec
 	end
 end
@@ -255,6 +255,7 @@ local function measure(state, inspected)
 	local overlap = flags.projectile or output.ProjectileSpeedMod ~= nil or dot > (singleDot and baseDot or 0)
 	if overlap then table.insert(warnings, "Actual overlap unknown. No extra hits or lingering ailments assumed.") end
 	return { name = state.name, reason = state.reason, config = state.config, warnings = warnings,
+		enemyLevel = U.env().enemyLevel,
 		skill = skill.activeEffect.grantedEffect.name, sources = inspected, sustain = resource,
 		native = native(output), averageMode = not not (flags.showAverage or skill.skillData.showAverage),
 		overlapUnknown = not not overlap, fullDPS = full, components = output.SkillDPS or {}, metric = metric, dps = dps, dotDPS = dot,
@@ -274,7 +275,7 @@ local function evaluate(tab, base, enemy, states, hypothetical, excluded)
 	for _, state in ipairs(states) do
 		set.placeholder = {}
 		tab.placeholder = set.placeholder
-		local input = { enemyIsBoss = enemies[enemy], resistancePenalty = base.resistancePenalty }
+		local input = { enemyIsBoss = enemies[enemy], enemyLevel = base.enemyLevel, resistancePenalty = base.resistancePenalty }
 		for key, value in pairs(base) do
 			if type(key) == "string" and key:match("^quest") then input[key] = value end
 		end
