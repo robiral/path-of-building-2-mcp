@@ -30,6 +30,16 @@ local function active(ctx, name)
 	return slot
 end
 
+local function editableSlot(tab, name)
+	local slot = tab.slots[name]
+	if usable(slot) then return slot end
+	if slot and not slot.nodeId and not slot.parentSlot and not slot.inactive
+		and slot.weaponSet ~= nil and slot.weaponSet <= tab:GetWeaponSetCount() then
+		return slot
+	end
+	U.fail("Unknown or inactive equipment slot '%s'", tostring(name))
+end
+
 local function meets(req, level)
 	local stats = U.output()
 	return (req.level or 0) <= level and (req.strMod or req.str or 0) <= stats.Str
@@ -79,15 +89,18 @@ end
 
 function M.equipment_slots()
 	local tab = U.build().itemsTab
-	local rows = {}
+	local rows, swapRows, maxSet = {}, {}, tab:GetWeaponSetCount()
 	for _, slot in ipairs(tab.orderedSlots) do
+		local item = tab.items[slot.selItemId]
 		if usable(slot) then
-			local item = tab.items[slot.selItemId]
 			table.insert(rows, { slot = slot.slotName, itemId = slot.selItemId,
+				item = item and describe(slot.slotName, item, "equipped") or U.null })
+		elseif slot.weaponSet and not slot.parentSlot and not slot.inactive and slot.weaponSet <= maxSet then
+			table.insert(swapRows, { slot = slot.slotName, weaponSet = slot.weaponSet, itemId = slot.selItemId,
 				item = item and describe(slot.slotName, item, "equipped") or U.null })
 		end
 	end
-	return { weaponSet = tab.activeItemSet.weaponSet, slots = rows }
+	return { weaponSet = tab.activeItemSet.weaponSet, weaponSetCount = maxSet, slots = rows, swapSlots = swapRows }
 end
 
 local function baseItem(base, level, rarity)
@@ -192,7 +205,7 @@ local function choose(ctx, kind, index)
 end
 
 local function add(ctx, pending, name, item)
-	active(ctx, name)
+	editableSlot(ctx.tab, name)
 	if pending[name] then
 		U.fail("Duplicate equipment slot '%s'", name)
 	end
@@ -205,35 +218,42 @@ end
 local function validatePair(ctx, pending, auto)
 	local tab = ctx.tab
 	local set = tab.activeItemSet
-	local main = weaponSetSlotName("Weapon 1", set.weaponSet)
-	local off = weaponSetSlotName("Weapon 2", set.weaponSet)
-	local other = pending[off] or tab.items[set[off].selItemId]
-	if other and (pending[main] or pending[off]) then
-		local view = setmetatable({ items = setmetatable({ [-1] = pending[main] }, { __index = tab.items }) }, { __index = tab })
-		local selection = pending[main] and { [main] = { selItemId = -1 } } or set
-		if not view:IsItemValidForSlot(other, off, selection) then
-			if auto and not pending[off] then
-				tab.slots[off]:SetSelItemId(0)
-				return
+	for ws = 1, tab:GetWeaponSetCount() do
+		local main = weaponSetSlotName("Weapon 1", ws)
+		local off = weaponSetSlotName("Weapon 2", ws)
+		local other = pending[off] or tab.items[set[off] and set[off].selItemId or 0]
+		if other and (pending[main] or pending[off]) then
+			local view = setmetatable({ items = setmetatable({ [-1] = pending[main] }, { __index = tab.items }) }, { __index = tab })
+			local selection = pending[main] and { [main] = { selItemId = -1 } } or set
+			if not view:IsItemValidForSlot(other, off, selection) then
+				if auto and not pending[off] then
+					tab.slots[off]:SetSelItemId(0)
+				else
+					U.fail("Incompatible offhand for '%s'", main)
+				end
 			end
-			U.fail("Incompatible offhand for '%s'", main)
 		end
 	end
 end
 
 function M.equipment_apply(args)
 	local ctx = context(args)
+	local maxSet = ctx.tab:GetWeaponSetCount()
+	if args.weaponSet ~= nil and (type(args.weaponSet) ~= "number" or args.weaponSet % 1 ~= 0 or args.weaponSet < 1 or args.weaponSet > maxSet) then
+		U.fail("Equipment weaponSet must be between 1 and %d.", maxSet)
+	end
 	local pending, result = {}, { items = {}, warnings = {} }
 	if args.auto then
 		if args.items and next(args.items) then
 			U.fail("Choose automatic gear or explicit items.")
 		end
 		local main, off = profile(ctx, args.skill)
+		local targetSet = args.weaponSet or ctx.tab.activeItemSet.weaponSet
 		for index, name in ipairs(slots) do
 			local kind = name:gsub(" %d$", "")
 			if index <= 2 then
 				kind = ({ main, off })[index]
-				name = weaponSetSlotName(name, ctx.tab.activeItemSet.weaponSet)
+				name = weaponSetSlotName(name, targetSet)
 			end
 			if kind then
 				add(ctx, pending, name, choose(ctx, kind, index))
@@ -245,10 +265,13 @@ function M.equipment_apply(args)
 			add(ctx, pending, entry.slot, new("Item"):Item(entry.raw))
 		end
 	end
-	if not next(pending) then
+	if not next(pending) and args.weaponSet == nil then
 		U.fail("Specify equipment items or auto.")
 	end
 	validatePair(ctx, pending, args.auto)
+	if args.weaponSet ~= nil then
+		ctx.tab.activeItemSet.weaponSet = args.weaponSet
+	end
 	for _, name in ipairs(U.sortedKeys(pending)) do
 		local item = pending[name]
 		ctx.tab:AddItem(item, true)
@@ -258,10 +281,11 @@ function M.equipment_apply(args)
 	ctx.tab:PopulateSlots()
 	U.recalc()
 	for name, item in pairs(pending) do
-		if active(ctx, name).selItemId ~= item.id or not meets(item.requirements, ctx.level) then
+		if editableSlot(ctx.tab, name).selItemId ~= item.id or not meets(item.requirements, ctx.level) then
 			U.fail("Equipment failed final validation for '%s'", name)
 		end
 	end
+	result.weaponSet = ctx.tab.activeItemSet.weaponSet
 	return result
 end
 

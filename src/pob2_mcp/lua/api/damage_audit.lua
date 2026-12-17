@@ -115,6 +115,8 @@ function M.damage_audit()
 	local ok, err = pcall(compare, report)
 	U.main().modes.BUILD, U.history = build, history
 	if not ok then error(err, 0) end
+	report.blindSpots = POBMCP.auditBlindSpots and POBMCP.auditBlindSpots() or nil
+	report.enablerGroups = POBMCP.enablerSummary and POBMCP.enablerSummary(build) or {}
 	return report
 end
 

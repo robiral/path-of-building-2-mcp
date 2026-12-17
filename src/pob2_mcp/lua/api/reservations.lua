@@ -49,8 +49,12 @@ end
 local function candidates(args, search)
 	local used, choices = {}, {}
 	for _, group in ipairs(U.build().skillsTab.socketGroupList) do
-		for _, gem in ipairs(group.gemList) do
-			if gem.nameSpec then used[gem.nameSpec:gsub(" I+$", "")] = true end
+		if group.enabled ~= false then
+			for _, gem in ipairs(group.gemList) do
+				local name = gem.nameSpec or (gem.gemData and gem.gemData.name) or (gem.grantedEffect and gem.grantedEffect.name)
+				if name then used[name], used[name:gsub(" I+$", "")] = true, true end
+				if gem.gemData and gem.gemData.gemFamily then used[gem.gemData.gemFamily] = true end
+			end
 		end
 	end
 	local gems = U.build().data.gems
@@ -88,7 +92,7 @@ local function prepare(args, choice)
 	local list, index = build.skillsTab.socketGroupList, build.mainSocketGroup
 	local main = list[index]
 	local ok, gems = pcall(H.gems_apply, { skill = choice.name, supports = choice.supports,
-		stage = args.stage, includeInFullDPS = false })
+		stage = args.stage, includeInFullDPS = false, preserveSecondary = true })
 	local group = list[index]
 	list[index] = main
 	if ok then
@@ -126,7 +130,7 @@ function M.search(args, result, measure)
 			local trial = measure(args)
 			local source = evidence(trial, choice)
 			choice.spiritCost = result.stats.SpiritUnreserved - trial.stats.SpiritUnreserved
-			if choice.spiritCost > search.availableSpirit then
+			if choice.spiritCost > search.availableSpirit or (U.output().SpiritUnreserved or 0) < 0 then
 				choice.reason = "Insufficient campaign Spirit"
 			elseif not source or #trial.failures > 0 or trial.active ~= result.active or trial.skill ~= result.skill then
 				choice.reason = trial.failures[1] or "Native buff or loadout unverified"

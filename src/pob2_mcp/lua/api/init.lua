@@ -1,7 +1,7 @@
 -- JSON dispatch layer between the Python MCP server and the PoB build object.
 local json = require("dkjson")
 
-POBMCP = { handlers = {}, keepNull = { config_set = true } }
+POBMCP = { handlers = {}, keepNull = { config_set = true, calc_what_if = true } }
 
 local dir = POBMCP_API_DIR
 POBMCP.util = dofile(dir .. "/util.lua")
@@ -10,7 +10,7 @@ U.null = json.null
 
 local MODULES = { "build", "calc", "sections", "verify", "catalog", "loadouts", "upgrades",
 	"equipment", "gems", "passives", "combat", "damage_audit", "assembly", "pools", "crafting", "optimize", "generate",
-	"planner" }
+	"planner", "skill_inspect", "synergy_audit" }
 
 for _, name in ipairs(MODULES) do
 	local module = dofile(dir .. "/" .. name .. ".lua")

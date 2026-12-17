@@ -27,8 +27,21 @@ local function budget(args, build)
 end
 
 local function remaining(spec, limits)
-	local normal, asc, secondary = spec:CountAllocNodes()
-	return limits.points - normal, limits.ascendancyPoints - asc - secondary
+	local used, asc, secondary, _, ws1, ws2, ws3 = spec:CountAllocNodes()
+	local wsMax = math.max(ws1, ws2, ws3)
+	local normalUsed = used - ((ws1 + ws2 + ws3) - wsMax)
+	return limits.points - normalUsed, limits.ascendancyPoints - asc - secondary, { ws1, ws2, ws3 }, wsMax
+end
+
+local function wsBudget(build)
+	local out = U.output()
+	return (build.maxWeaponSets or 24)
+		+ (out.PassivePointsToWeaponSetPoints or 0)
+		+ (out.WeaponSetPassivePoints or 0)
+end
+
+local function isGlobalOnly(node)
+	return node.type == "Keystone" or node.type == "Socket" or node.containJewelSocket or node.ascendancyName ~= nil
 end
 
 local function ordinary(node)
@@ -36,21 +49,37 @@ local function ordinary(node)
 		or node.type == "Socket") and not node.isMultipleChoiceOption and not node.isFreeAllocate
 end
 
-local function route(spec, node)
-	if not ordinary(node) or node.alloc or not node.path or #node.path == 0
-		or node.ascendancyName and node.ascendancyName ~= spec.curAscendClassBaseName
-		or #node.intuitiveLeapLikesAffecting > 0 then return end
-	if not node.pathRoot or not node.pathRoot.alloc or (node.pathRoot.allocMode or 0) ~= 0 then return end
-	for _, step in ipairs(node.path) do
+local function route(spec, node, ws)
+	ws = ws or 0
+	if not ordinary(node) or node.alloc or #node.intuitiveLeapLikesAffecting > 0 then return end
+	if ws > 0 then
+		if isGlobalOnly(node) then return end
+		local path = spec:GetAllocationPath(node, ws)
+		if not path or #path == 0 or not path.root or not path.root.alloc
+			or not spec:CanPathThroughAllocMode(ws, path.root) then return end
+		for _, step in ipairs(path) do
+			if not ordinary(step) or step.alloc or isGlobalOnly(step) then return end
+		end
+		return path
+	end
+	if not node.path or #node.path == 0 or node.ascendancyName and node.ascendancyName ~= spec.curAscendClassBaseName then
+		return
+	end
+	local path = node.path
+	if not node.pathRoot or not node.pathRoot.alloc or (node.pathRoot.allocMode or 0) ~= 0 then
+		path = spec:GetAllocationPath(node, 0)
+		if not path or #path == 0 or not path.root or not path.root.alloc or (path.root.allocMode or 0) ~= 0 then return end
+	end
+	for _, step in ipairs(path) do
 		if not ordinary(step) or step.alloc or step.ascendancyName ~= node.ascendancyName then return end
 	end
-	return node.path
+	return path
 end
 
 local function describe(spec, node)
 	local selected = spec.hashOverrides[node.id] or node
 	return { id = node.id, name = selected.dn, type = node.type, ascendancy = U.ascendancyName(node),
-		stats = selected.sd, attribute = node.isAttribute and selected.dn or nil }
+		stats = selected.sd, attribute = node.isAttribute and selected.dn or nil, allocMode = node.allocMode or 0 }
 end
 
 local function byCost(a, b)
@@ -100,14 +129,25 @@ local function profile(build, args)
 	return { tags = tags, primary = primary, attribute = args.attribute }
 end
 
-local function allocate(spec, node, limits, style)
-	local path = route(spec, node)
+local function allocate(spec, node, limits, style, ws)
+	ws = ws or 0
+	if ws > 0 and isGlobalOnly(node) then
+		U.fail("Cannot allocate %s passive %s in weapon set %d", node.ascendancyName and "ascendancy" or node.type, tostring(node.id), ws)
+	end
+	local path = route(spec, node, ws)
 	if not path then U.fail("Disconnected or unsupported passive %s", tostring(node and node.id)) end
-	local normal, asc = remaining(spec, limits)
-	if #path > (node.ascendancyName and asc or normal) then U.fail("Passive path exceeds point budget") end
+	local normal, asc, wsCounts, wsMax = remaining(spec, limits)
+	if ws > 0 then
+		local newWs = wsCounts[ws] + #path
+		local cap = wsBudget(U.build())
+		if newWs > cap then U.fail("Weapon set %d passives exceed budget (%d)", ws, cap) end
+		if math.max(0, newWs - wsMax) > normal then U.fail("Passive path exceeds point budget") end
+	elseif #path > (node.ascendancyName and asc or normal) then
+		U.fail("Passive path exceeds point budget")
+	end
 	local attribute = style.attribute or deficit(U.output()) or style.primary
-	local mode, index = spec.allocMode, spec.attributeIndex
-	spec.allocMode = 0
+	local index = spec.attributeIndex
+	spec.allocMode = ws
 	for _, step in ipairs(path) do
 		if step.isAttribute then
 			spec.attributeIndex = spec:GetAttributeIndexForNodeId(step.id, attribute)
@@ -117,7 +157,7 @@ local function allocate(spec, node, limits, style)
 	local ok, err = pcall(function()
 		spec:AllocNode(node, path)
 	end)
-	spec.allocMode, spec.attributeIndex = mode, index
+	spec.allocMode, spec.attributeIndex = 0, index
 	if not ok then error(err, 0) end
 	if not node.alloc then U.fail("PoB did not allocate passive %s", node.id) end
 	U.recalc()
@@ -216,6 +256,10 @@ end
 
 local function apply(build, args, limits)
 	local spec, style = build.spec, profile(build, args)
+	local ws = args.weaponSet == nil and 0 or integer(args.weaponSet, 0, 3, "weaponSet")
+	if ws > 0 and ws > build.itemsTab:GetWeaponSetCount() then
+		U.fail("Weapon set %d is not available on this build", ws)
+	end
 	local refunds = {}
 	for _, id in ipairs(args.refund or {}) do
 		if not ordinary(spec.allocNodes[id]) then U.fail("Cannot refund passive %s", tostring(id)) end
@@ -228,13 +272,20 @@ local function apply(build, args, limits)
 	for _, id in ipairs(args.nodes or {}) do
 		local node = spec.nodes[id]
 		if not ordinary(node) then U.fail("Unknown or unsupported passive %s", tostring(id)) end
-		if not node.alloc then allocate(spec, node, limits, style) end
+		if ws > 0 and isGlobalOnly(node) then
+			U.fail("Cannot allocate %s passive %s in weapon set %d", node.ascendancyName and "ascendancy" or node.type, tostring(id), ws)
+		end
+		if node.alloc and ws > 0 and (node.allocMode or 0) ~= ws then
+			U.fail("Passive %s is already allocated in mode %d", tostring(id), node.allocMode or 0)
+		end
+		if not node.alloc then allocate(spec, node, limits, style, ws) end
 	end
 	if args.auto then automatic(build, style, limits, args.floors) end
-	local normal, asc = remaining(spec, limits)
+	local normal, asc, wsCounts = remaining(spec, limits)
 	if normal < 0 or asc < 0 then U.fail("Allocated passives exceed point budget") end
 	local result = { nodes = {}, warnings = {}, points = limits.points, ascendancyPoints = limits.ascendancyPoints,
-		used = limits.points - normal, ascendancyUsed = limits.ascendancyPoints - asc, attributes = {} }
+		used = limits.points - normal, ascendancyUsed = limits.ascendancyPoints - asc,
+		weaponSetUsed = wsCounts, attributes = {} }
 	for _, id in ipairs(U.sortedKeys(spec.allocNodes)) do
 		local node = spec.allocNodes[id]
 		if ordinary(node) then table.insert(result.nodes, describe(spec, node)) end
@@ -258,8 +309,10 @@ function M.passives_apply(args)
 	end
 	local state = build.spec:CreateUndoState()
 	local ok, result = pcall(apply, build, args, limits)
+	build.spec.allocMode = 0
 	if not ok then
 		build.spec:RestoreUndoState(state)
+		build.spec.allocMode = 0
 		U.recalc()
 		error(result, 0)
 	end

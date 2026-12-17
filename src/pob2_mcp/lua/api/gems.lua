@@ -1,4 +1,6 @@
 local U = POBMCP.util
+local helpers = dofile(POBMCP_API_DIR .. "/gem_helpers.lua")
+POBMCP.enablerSummary = helpers.enablerSummary
 local M = {}
 local stages = { 12, 25, 38, 50, 60, 65, 90 }
 local sockets = { 2, 2, 3, 3, 4, 4, 5 }
@@ -26,8 +28,9 @@ local function bounds(args)
 	return { level = level, maxTier = math.min(stage, 5), slots = sockets[stage] }
 end
 
-local function available(gem, support)
-	return (gem.Tier or 0) > 0 and not gem.grantedEffect.hideFromSideBar
+local function available(gem, support, includeLineage)
+	local okTier = (gem.Tier or 0) > 0 and not helpers.isLineage(gem) or includeLineage and helpers.isLineage(gem)
+	return okTier and not gem.grantedEffect.hideFromSideBar
 		and (gem.grantedEffect.support or false) == support
 end
 
@@ -37,7 +40,7 @@ local function resolve(name, support, optional)
 	end
 	local match
 	for _, gem in pairs(U.build().data.gems) do
-		if available(gem, support) then
+		if available(gem, support, support) then
 			if gem.variantId == name or gem.id == name then
 				return gem
 			end
@@ -76,7 +79,8 @@ end
 
 local function compatible(active, gem, limit)
 	local effect = active.grantedEffect
-	return gem.Tier <= limit.maxTier and gem.grantedEffect.levels[1].levelRequirement <= limit.level
+	local lvl1 = gem.grantedEffect.levels[1]
+	return (gem.Tier or 0) <= limit.maxTier and ((lvl1 and lvl1.levelRequirement) or 0) <= limit.level
 		and calcLib.canGrantedEffectSupportActiveSkill(gem.grantedEffect, {
 			activeEffect = { grantedEffect = effect, gemData = active }, actor = U.env().player,
 			skillTypes = effect.skillTypes, minionSkillTypes = effect.minionSkillTypes,
@@ -129,18 +133,14 @@ function M.gems_supports(args)
 	local active, limit = resolve(args.skill, false), bounds(args)
 	local matches = {}
 	for _, gem in pairs(U.build().data.gems) do
-		if available(gem, true) and compatible(active, gem, limit)
+		if available(gem, true, args.includeLineage) and compatible(active, gem, limit)
 			and U.lower(gem.name):find(U.lower(args.query), 1, true) then
-			table.insert(matches, {
-				name = gem.name, variantId = gem.variantId, tier = gem.Tier,
-				family = gem.gemFamily, description = gem.grantedEffect.description,
-			})
+			local row = helpers.supportRow(gem, args.role)
+			if row then table.insert(matches, row) end
 		end
 	end
 	table.sort(matches, function(a, b)
-		if a.name == b.name then
-			return a.variantId < b.variantId
-		end
+		if a.name == b.name then return a.variantId < b.variantId end
 		return a.name < b.name
 	end)
 	return { skill = active.name, supports = U.limit(matches, args.limit or 100), total = #matches, limits = limit }
@@ -175,7 +175,7 @@ end
 
 local function prepare(args, limit, warnings, secondary)
 	local gem = resolve(args.skill, false)
-	local level = usableLevel(gem, limit)
+	local level = args.gemLevel ~= nil and 1 or usableLevel(gem, limit)
 	if not level and args.auto then
 		local starter = starterFor(gem, limit)
 		if not starter then
@@ -199,6 +199,7 @@ local function prepare(args, limit, warnings, secondary)
 	if args.includeInFullDPS == false or secondary and args.includeInFullDPS ~= true then
 		group.includeInFullDPS = false
 	end
+	helpers.applyGroupOptions(group, args, group.gemList[1], limit)
 	local families = {}
 	for _, name in ipairs(args.supports or {}) do
 		local support = resolve(name, true)
@@ -282,6 +283,7 @@ local function describe(group)
 				end
 				table.insert(result.supports, support.name)
 			end
+			helpers.enrichDescription(result, group, first)
 			return result
 		end
 	end
@@ -322,30 +324,24 @@ function M.skill_select(args)
 end
 
 function M.gems_apply(args, deferSpiritCheck)
+	if args.skill == nil and (type(args.addGroups) ~= "table" or #args.addGroups == 0) then
+		U.fail("Expected a skill or non-empty addGroups")
+	end
 	local build, limit, warnings = U.build(), bounds(args), {}
-	local groups = { prepare(args, limit, warnings) }
-	for _, spec in ipairs(args.groups or {}) do
-		table.insert(groups, prepare(spec, limit, warnings, true))
-	end
+	local mainGroup = args.skill ~= nil and prepare(args, limit, warnings) or nil
 	local list = build.skillsTab.socketGroupList
-	local index = not args.groups and list[build.mainSocketGroup] and not list[build.mainSocketGroup].source
-		and build.mainSocketGroup or 1
-	for i = #list, 1, -1 do
-		if not list[i].source and (args.groups or i == build.mainSocketGroup) then
-			table.remove(list, i)
-		end
-	end
-	for i, group in ipairs(groups) do
-		table.insert(list, index + i - 1, group)
-	end
+	local groups, index = helpers.mergeGroups(list, build.mainSocketGroup, mainGroup, args.groups,
+		args.addGroups, args.preserveSecondary == true, function(spec) return prepare(spec, limit, warnings, true) end)
 	build.mainSocketGroup = index
 	build.calcsTab.input.skill_number = index
 	U.recalc()
-	if U.env().player.mainSkill.socketGroup ~= groups[1] then
-		U.fail("PoB did not select the requested main skill. Check weapon requirements")
-	end
-	if args.auto and not args.supports and not U.env().player.mainSkill.activeEffect.statSet.skillFlags.disable then
-		optimise(groups[1], limit)
+	if mainGroup then
+		if U.env().player.mainSkill.socketGroup ~= mainGroup then
+			U.fail("PoB did not select the requested main skill. Check weapon requirements")
+		end
+		if args.auto and not args.supports and not U.env().player.mainSkill.activeEffect.statSet.skillFlags.disable then
+			optimise(mainGroup, limit)
+		end
 	end
 	if not deferSpiritCheck and U.output().SpiritUnreserved < 0 then
 		U.fail("Insufficient spirit for selected skills")
@@ -360,8 +356,11 @@ function M.gems_apply(args, deferSpiritCheck)
 	for _, warning in ipairs(U.warnings()) do
 		table.insert(warnings, warning)
 	end
+	local mainSkill = U.env().player.mainSkill
+	local activeName = mainGroup and selections[1].skill
+		or (mainSkill and mainSkill.activeEffect.grantedEffect.name) or (selections[1] and selections[1].skill)
 	return {
-		skill = selections[1].skill, requested = args.skill, groups = selections, warnings = warnings,
+		skill = activeName, requested = args.skill, groups = selections, warnings = warnings,
 		limits = limit, spiritUnreserved = U.output().SpiritUnreserved, combinedDPS = U.output().CombinedDPS,
 		acquisition = "Support tier and socket limits are stage estimates. Drops and jeweller's orbs are unverified.",
 	}

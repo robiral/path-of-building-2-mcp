@@ -13,6 +13,10 @@ usePowerCharges useFrenzyCharges useEnduranceCharges overridePowerCharges overri
 buffOnslaught buffArcaneSurge buffAdrenaline buffUnholyMight multiplierRage multiplierTailwind
 conditionLeeching conditionHitRecently conditionCritRecently conditionKilledRecently conditionUsingFlask
 enemyDistance enemyLevel enemyFireResist enemyColdResist enemyLightningResist enemyChaosResist
+multiplierCombo companionInPresence conditionUsedSkillFromReadyStanceRecently changedStance parryActive
+bannerPlanted bannerValour conditionBleedAggravated multiplierWitheredStackCount conditionEnemyPinned
+conditionPinnedEnemyRecently conditionEnemyImmobilised conditionEnemyElectrocuted conditionImpaledRecently
+multiplierImpalesOnEnemy conditionOpenWeaknessEnemyPresence
 ]]):gmatch("%S+") do
 	allowed[key] = true
 end
@@ -370,6 +374,7 @@ function M.combat_report(args)
 	set.customModsList = customModsList
 	calculate(tab)
 	if not ok then error(report, 0) end
+	report.blindSpots = POBMCP.auditBlindSpots and POBMCP.auditBlindSpots() or nil
 	return report
 end
 
