@@ -1,0 +1,34 @@
+name: Bug Report
+description: Report a calculation discrepancy, crash, or tool error in pob2-mcp
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe what went wrong and what you expected from PoB2 / pob2-mcp.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `pob2-mcp doctor` and `pob_versions()`
+      description: Paste JSON output (remove any local usernames or absolute paths you prefer not to share).
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: os_python
+    attributes:
+      label: OS and Python Version
+      placeholder: "Windows 11 / Python 3.12"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps / MCP Tool Call / Build Code
+      description: Provide the exact tool name, arguments, and build export code (if applicable).
+    validations:
+      required: true

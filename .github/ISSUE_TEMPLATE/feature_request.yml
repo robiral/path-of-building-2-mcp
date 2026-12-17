@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest a new MCP tool, workflow improvement, or guide
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Workflow Gap
+      description: What task in Path of Building 2 is difficult or missing right now?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the desired tool, arguments, resource, or output shape.
+    validations:
+      required: true

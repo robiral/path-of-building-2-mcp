@@ -189,3 +189,18 @@ one Full DPS group produced positive Full DPS and zero main-skill mana cost.
 That fixture does not establish trigger frequency or the cost of triggered
 casts. Check `sustainKnown` and warnings for triggers, minion revival and
 secondary skills. Unknown windows contribute zero automatic sustained DPS.
+
+## Documentation & Wiki
+
+- [GitHub Wiki](https://github.com/robiral/path-of-building-2-mcp/wiki) (source markdown in [`wiki/`](wiki/Home.md))
+- [Bundled guides](src/pob2_mcp/knowledge/) exposed in-server via `pob://guides`
+
+## Contributing & Security
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for local test commands, engine integration setup, and pull request guidelines.
+- See [SECURITY.md](SECURITY.md) for the sandbox model and private vulnerability reporting.
+- Participation is governed by our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+`pob2-mcp` is licensed under the [MIT License](LICENSE). Path of Building Community (PoE2) Lua components referenced in `src/pob2_mcp/third_party/` remain under their respective [MIT License](src/pob2_mcp/third_party/PoB-LICENSE.md).
