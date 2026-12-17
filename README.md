@@ -63,6 +63,34 @@ caps screened combinations (1–100, default 24) and `finalist_limit` caps
 measured finalists (1–5, default 1). This bounded search can miss stronger
 combinations. Acquisition and crafting costs remain unknown.
 
+For early maps, try `generate_build(ascendancy="Stormweaver", skill="Spark",
+target_level=70, budget_mode="league_start")`. The last checkpoint is still
+called Endgame. Its passive and ascendancy budgets reflect level 70. The
+default level 90 route has a larger budget.
+
+Read each stage's search results in order.
+
+- `search` compares subsets of the initial supports. `supportSearch` reports
+  catalog candidates considered, up to 16 exchange trials and sustained boss
+  DPS before and after selection. A retained group indicates rollback.
+- `reservationSearch` tests up to 16 options for one additional persistent
+  group after gear and support selection. Check `selected`, `excluded`,
+  `availableSpirit` and the quest reward assumption. A selected group lists
+  its gem requirements, supports, Spirit cost and native buff evidence.
+  `modeledUptime=1` assumes the effect stays active. Actual uptime and gem
+  availability are unverified. Inspect `combat.states[0].sources` for effects
+  already included in PoB and exclusions such as Mana Tempest.
+- The generator reloads each code and checks all socket groups, including
+  secondary gems and their enabled state. Use `inspect_loadout` and
+  `combat_report` after import to review the result.
+
+The catalog includes granted and hidden skills. A compatible support list
+alone cannot establish that a skill meets attribute, weapon or Spirit gates,
+deals damage on its own or has a known resource cost. For example, level 12
+Skeletal Sniper can fail sustain checks. The compatibility sweep covers
+individual entries. Generated examples sample specific skill and ascendancy
+pairings, and the bounded searches can miss other combinations.
+
 ## Plan a crafted upgrade
 
 For an existing build, inspect the active loadout and run `combat_report`.

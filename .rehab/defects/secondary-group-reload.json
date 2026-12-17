@@ -1,0 +1,19 @@
+{
+  "root_cause": "Generated share codes compared only the main socket group. Changing a secondary gem level could leave main DPS and stats unchanged and still receive a verified code.",
+  "prevention": "Compare every catalog socket group across the round trip and match selected reservations to enabled secondary gems, their levels and supports before issuing a code. Cover unchanged legacy simulations, a changed secondary level and public MCP imports.",
+  "scope": "Searched src and tests for generate_measure, catalog_loadout, build_load_xml and socket group verification. Both ordinary generation and deferred offers share one code delivery check. Manual import and offer rollback do not certify generated codes.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/toolset_generate.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_optimizer_stdio.py",
+    "command": "python -m pytest -q tests/test_optimizer_stdio.py::test_secondary_reload",
+    "failure": "At level 12 with simulated Spark, changing only secondary Arctic Armour from level 1 to 2 on reload returned [] instead of ['Skill group changed on reload'] before repair.",
+    "success": "The restored verifier reported Skill group changed on reload and withheld the code. The regression and all 24 progression option tests passed together.",
+    "mutation": "Changed 'if before[\"skills\"] != loadout[\"skills\"] or not _groups_match(loadout[\"skills\"], stage):' to 'if not _groups_match(loadout[\"skills\"], stage):'. test_secondary_reload exited 1 with [] instead of ['Skill group changed on reload']. Adding stage.pop(\"reservationSearch\", None) before compacting trials separately failed test_reload with KeyError: 'reservationSearch'. Restored original bytes after each fault.",
+    "sha256": "26aa85c3a459e105085d4430308577c6b1154a80f181885773ac2a89929c1081"
+  }
+}

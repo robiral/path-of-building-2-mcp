@@ -175,7 +175,7 @@ local function bestPath(build, style, asc, available, limits, floors)
 	local state = asc and build.spec:CreateUndoState()
 	local before = asc and POBMCP.handlers.combat_report({ enemy = "boss" })
 	local best, high = nil, -math.huge
-	for i = 1, math.min(asc and 24 or 4, #list) do
+	for i = 1, math.min((asc or style.tags.melee) and 24 or 4, #list) do
 		local candidate = list[i]
 		if candidate.score == -math.huge then break end
 		local offence, defence

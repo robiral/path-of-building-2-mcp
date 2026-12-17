@@ -1,0 +1,21 @@
+{
+  "root_cause": "Progression stopped after selecting the main group. Combat classified secondary buffs by reservation alone, which omitted free persistent auras and retained temporary reserved effects without uptime evidence.",
+  "prevention": "Share persistent buff eligibility between bounded secondary trials and combat. Require a native buff, campaign Spirit, passing stage gates and a strict sustained gain. Verify linked groups, costs, exclusions and DPS after XML reload.",
+  "scope": "Searched source and tests for gems_apply, generate_finish, generate_stage, socketGroupList, supportSearch, Spirit and buff exclusions. Both stage paths share one progression finalizer and combat has one automatic secondary source filter. Existing explicit gem and hypothetical state APIs retain their own configuration.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob2_mcp/lua/api/progression.lua",
+    "src/pob2_mcp/lua/api/reservations.lua",
+    "src/pob2_mcp/lua/api/combat.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_reservations.py",
+    "command": "python -m pytest -q tests/test_reservations.py tests/test_damage_audit.py",
+    "failure": "Before implementation the level 38 Stormweaver Spark stage lacked reservationSearch. test_persistent and test_conditional raised KeyError: 'reservationSearch' with 2 failed and 5 passed.",
+    "success": "Restored suite on PoB v0.26.0 passed all 7 tests. Fixed gear Spark rose from 46.345789473684 to 60.276315789474 with Clarity I at level 38 and 40.803014583333 to 61.310229166667 with Clarity II at level 50. Reload reproduced both values. Discipline retained native Energy Shield and Elemental Conflux was excluded.",
+    "mutation": "In reservations.lua changed winner.enabled = true to winner.enabled = false. test_persistent failed at assert secondary[\"enabled\"] with False after reload. In combat.lua changed return maintained[effect.name] and effect.skillTypes[SkillType.Persistent] and effect.skillTypes[SkillType.Buff] to return true. test_conditional failed at excluded.get(\"Elemental Conflux\") with None instead of 'Unproven uptime'. Both exited 1 independently and original bytes were restored.",
+    "sha256": "9f54002cc2b747faed063dc8531fa41df215f32d534fabe06adb5b5b65ee1ee8"
+  }
+}

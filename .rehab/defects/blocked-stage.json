@@ -1,0 +1,17 @@
+{
+  "root_cause": "Generation reused strict gem application before native measurement. An over-budget main group raised immediately and discarded the stage and its other failures.",
+  "prevention": "Only generation passes a private second argument to defer rejection until native stage measurement. A negative Spirit result retains the measured group without strict exchange reapplication. Reload verification withholds code. The stdio regression requires a blocked stage with unknown sustain and no code.",
+  "scope": "Searched source and tests for gems_apply, dynamic handler dispatch, assembly, SpiritUnreserved checks and support selection. One shared generation path affected stage setup, subset trials and winner restoration. Manual calls, assembly and optional reservation trials stay strict.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/gems.lua", "src/pob2_mcp/lua/api/generate.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_optimizer_stdio.py",
+    "command": "python -m pytest -q tests/test_optimizer_stdio.py::test_reload",
+    "failure": "Focused stdio generate_build for Infernalist Skeletal Sniper at level 12 with trial_limit=1 failed the unknown sustain assertion.",
+    "success": "Focused stdio assertions passed with one blocked stage, -11 SpiritUnreserved, Insufficient spirit, Resource sustain unknown, No sustained DPS and no code.",
+    "mutation": "Removing not deferSpiritCheck and from gems.lua reproduced Act 1: Insufficient spirit for selected skills with zero stages. SHA-256 matched after restoration and the same MCP assertions passed.",
+    "sha256": "26aa85c3a459e105085d4430308577c6b1154a80f181885773ac2a89929c1081"
+  }
+}
