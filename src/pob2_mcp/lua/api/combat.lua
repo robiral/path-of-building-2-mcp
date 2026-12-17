@@ -136,7 +136,11 @@ local function sources(player, excluded)
 		local triggered = skill.triggeredBy or data.triggered
 		if flat or percent or triggered or #buffs > 0 or skill == player.mainSkill then
 			local group = skill.socketGroup
-			local proven = POBMCP.maintainedBuff(effect.grantedEffect) and not triggered
+			local types = effect.grantedEffect.skillTypes
+			local reservedHerald = types[SkillType.Herald] and types[SkillType.Persistent] and types[SkillType.Buff]
+				and types[SkillType.HasReservation] and ((flat or 0) > 0 or (percent or 0) > 0)
+				and group and group.enabled
+			local proven = (POBMCP.maintainedBuff(effect.grantedEffect) or reservedHerald) and not triggered
 				and not effect.statSet.skillFlags.disable and #buffs > 0
 			local unproven = group and group ~= player.mainSkill.socketGroup and #buffs > 0
 				and not group.includeInFullDPS and not proven
@@ -221,6 +225,7 @@ local function uncertain(player, output)
 	for _, skill in ipairs(player.activeSkillList) do
 		local included = skill.socketGroup and skill.socketGroup.includeInFullDPS
 		if skill == player.mainSkill or included then
+			if skill.activeEffect.grantedEffect.skillTypes[SkillType.Herald] then return "Herald damage rate unknown." end
 			if skill.triggeredBy or skill.skillData.triggered then return "Trigger rate and costs unknown." end
 			if skill ~= player.mainSkill then return "Secondary Full DPS costs and uptime unknown." end
 		end
@@ -232,6 +237,13 @@ local function measure(state, inspected)
 	local skill = player.mainSkill
 	local warnings = U.warnings()
 	local resource = sustain(output, warnings)
+	if (resource.spiritUnreserved or 0) < 0 then
+		for _, source in ipairs(inspected) do
+			if source.modeledUptime and (source.spiritFlat or source.spiritPercent) then
+				source.modeledUptime, source.reason = nil, "Insufficient Spirit"
+			end
+		end
+	end
 	local flags = skill.activeEffect.statSet.skillFlags
 	local reason = uncertain(player, output)
 	if reason then
