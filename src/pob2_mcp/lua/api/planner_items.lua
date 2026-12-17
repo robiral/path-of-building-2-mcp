@@ -26,6 +26,23 @@ local function swordEstimate(build)
 	return best
 end
 
+local function magicBase(name, bases, slot)
+	if not name or name:find("[{}:]") then return end
+	local item = new("Item"):Item("Rarity: MAGIC\n" .. name)
+	if not item.base or not bases[item.base.name] or not item.affixes then return end
+	if not U.build().itemsTab:IsItemValidForSlot(item, slot) then return end
+	local prefix, suffix = item.namePrefix == "", item.nameSuffix == ""
+	if prefix and suffix then return end
+	for _, mod in pairs(item.affixes) do
+		if mod.type == "Prefix" and mod.affix .. " " == item.namePrefix and item:GetModSpawnWeight(mod) > 0 then
+			prefix = true
+		elseif mod.type == "Suffix" and " " .. mod.affix == item.nameSuffix and item:GetModSpawnWeight(mod) > 0 then
+			suffix = true
+		end
+		if prefix and suffix then return item.base end
+	end
+end
+
 local function parseHints(entry, bases, uniques, warnings, slot)
 	local lines = {}
 	for line in (entry.additional_text or ""):gmatch("[^\r\n]+") do
@@ -41,9 +58,17 @@ local function parseHints(entry, bases, uniques, warnings, slot)
 		and (lines[1] or ""):match("%f[%a]Greatsword$") then
 		base, original, index = swordEstimate(U.build()), lines[1], 1
 	end
+	local raw
+	if not base and (slot:match("^Flask ") or slot:match("^Charm ")) then
+		base, index = magicBase(lines[1], bases, slot), 1
+		raw = { "Rarity: MAGIC", lines[1] }
+	elseif base then
+		raw = { "Rarity: RARE", "Planner Estimate", base.name }
+	end
 	if not base then return end
-	local raw = { "Rarity: RARE", "Planner Estimate", base.name, "Base Type Id: " .. base.id,
-		"Quality: 0", "Implicits: 0" }
+	table.insert(raw, "Base Type Id: " .. base.id)
+	table.insert(raw, "Quality: 0")
+	table.insert(raw, "Implicits: 0")
 	for i = index + 1, #lines do
 		local mods, extra = modLib.parseMod(lines[i])
 		if mods and not extra and not lines[i]:find("[{}]") then

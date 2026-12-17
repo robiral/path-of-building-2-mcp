@@ -1,0 +1,17 @@
+{
+  "root_cause": "The BuildPlanner item importer required an exact base on line one or two. Native magic flask and charm exports combine the prefix, base and suffix on one line, so all four slots were lost.",
+  "prevention": "Use PoB's magic Item parser for unresolved flask and charm hints. Require an unambiguous base, spawnable affixes and a valid slot before reserving it. Exercise share-code reload with valid names, unknown affixes, an unknown base and a wrong-slot entry.",
+  "scope": "Searched planner input handling, Lua hint resolution and tests for additional_text, parseHints and import_planner. Both Flask1 and Charm1 slot mappings reach one shared equipment parser. Checked native level 15 and 90 exports and retained existing exact and unique lookup paths.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/planner_items.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_planner_magic.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_planner_magic.py",
+    "failure": "Before repair the share code reloaded with an empty item set instead of two flasks and two charms.",
+    "success": "All four slots survive reload with recognized modifiers and invalid entries remain explicit losses.",
+    "mutation": "Changed the successful prefix and suffix branch to return nil instead of item.base. The reloaded slot assertion failed with an empty set. Restored the return value.",
+    "sha256": "0aec5f0254f739eca323462a436a0a44cf24bf85be030e5975d3d4febc7143db"
+  }
+}
