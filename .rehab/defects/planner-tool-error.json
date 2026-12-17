@@ -1,0 +1,17 @@
+{
+  "root_cause": "The failure-preservation test expected a client error result from the in-process MCP server. Direct server.call_tool calls raise ToolError before the test can inspect result.is_error.",
+  "prevention": "test_failure_preservation matches ToolError for an absent skill and an invalid level, then checks the original build export and build info after each failure. The existing pytest CI job runs this test.",
+  "scope": "Searched first-party code including hidden paths outside vendor and Git metadata for call_tool, is_error and isError. Reviewed direct server calls separately from stdio client calls. Only the planner failure loop had this mismatch.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["tests/test_planner_import.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_planner_import.py",
+    "command": "python -m pytest -q tests/test_planner_import.py::test_failure_preservation",
+    "failure": "One test failed at server.call_tool with ToolError: Error executing tool import_planner: No enabled planner skill Absent.",
+    "success": "After byte-for-byte restoration in the temporary copy, one test passed, covering both errors and preservation of the level 24 Warrior.",
+    "mutation": "In a temporary copy with verified package origin, replaced pytest.raises(ToolError, match=reason) with assignment of the direct call result and an assertion on is_error and content. The absent skill raised before that assertion.",
+    "sha256": "ba686255dca0f6e0c5ddecab3cf8e6465228014b7168d4f0a5640470e398e5f8"
+  }
+}
