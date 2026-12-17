@@ -79,6 +79,34 @@ function M.loadout_create(args)
 	end)
 end
 
+local function selectLoadout(build, entry)
+	-- WHY: PoB populates incoming slots while mainEnv still describes the outgoing tree.
+	local tab = build.itemsTab
+	local incoming = tab.itemSets[entry.itemSetId]
+	local offhands = {}
+	for name in pairs(tab.slots) do
+		if baseWeaponSlotName(name) == "Weapon 2" then
+			local id = incoming[name].selItemId
+			if tab.items[id] then offhands[name] = id end
+		end
+	end
+	build:SetActiveLoadout(entry)
+	local recalculated = false
+	for name, id in pairs(offhands) do
+		local slot = tab.slots[name]
+		if slot.selItemId == 0 then
+			if not recalculated then
+				U.recalc()
+				recalculated = true
+			end
+			if tab:IsItemValidForSlot(tab.items[id], name, incoming) then
+				slot:SetSelItemId(id)
+				slot:Populate()
+			end
+		end
+	end
+end
+
 function M.loadout_select(args)
 	local build = U.build()
 	local entry = indexSets(build)[args.name]
@@ -86,7 +114,7 @@ function M.loadout_select(args)
 		U.fail("Unknown, incomplete or ambiguous loadout. Use list_loadouts for exact names.")
 	end
 	return U.mutate("select loadout", function()
-		build:SetActiveLoadout(entry)
+		selectLoadout(build, entry)
 		return M.loadout_list()
 	end)
 end

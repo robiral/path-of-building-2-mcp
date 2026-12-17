@@ -1,0 +1,17 @@
+{
+  "root_cause": "PoB populates incoming equipment before refreshing the passive tree flags in mainEnv. A valid two-handed offhand was cleared from both the slot and its saved set when entering Giant's Blood.",
+  "prevention": "Remember incoming offhands across selection. If a slot was cleared, recalculate once with the incoming loadout and restore only items accepted by native slot validation. The engine regression covers both directions, inactive sets, XML reload, undo and an invalid pair without the keystone.",
+  "scope": "Searched MCP source and tests for SetActiveLoadout, SetActiveSpec, SetActiveItemSet and loadout handlers. Traced native tree, item, slot and calculation code. Only selection crosses different trees with existing item sets. Creation copies the current tree and equipment.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/loadouts.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_loadout_transition.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_loadout_transition.py",
+    "failure": "The first switch into Dual exported offhand IDs ['0', '0'] instead of ['0', '2'].",
+    "success": "The synthetic Warrior retained both swords through switching, reload and undo. Without Giant's Blood only one sword remained equipped.",
+    "mutation": "Replacing U.recalc() with do end reproduced ['0', '0'] at the first Dual export and pytest exited 1. Restored the original Lua bytes and reran the regression.",
+    "sha256": "62ff5f4497fda111dd9b9a38eadb66b14d60a952fd44925450d86c0455dd7dba"
+  }
+}
