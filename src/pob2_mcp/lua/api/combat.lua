@@ -375,6 +375,7 @@ function M.combat_report(args)
 	calculate(tab)
 	if not ok then error(report, 0) end
 	report.blindSpots = POBMCP.auditBlindSpots and POBMCP.auditBlindSpots() or nil
+	report.enablerGroups = POBMCP.enablerSummary and POBMCP.enablerSummary(U.build()) or {}
 	return report
 end
 

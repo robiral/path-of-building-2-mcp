@@ -148,6 +148,9 @@ def test_enabler_preservation_and_generate(tmp_path):
         combat = await invoke("combat_report", enemy="boss")
         assert combat["blindSpots"] is not None
         assert any(row["skill"] == "Perforate" for row in combat["blindSpots"]["emptyBaseFlagSkills"])
+        assert {"Rending Dash", "Combat Frenzy", "Berserk", "Sandblast"} <= {
+            row["skill"] for row in combat["enablerGroups"]
+        }
 
         await invoke(
             "assemble_build",
@@ -180,6 +183,8 @@ def test_enabler_preservation_and_generate(tmp_path):
         assert final["spiritAudit"] is not None
         assert final["spiritAudit"]["spirit"]["unreserved"] >= 0
         assert final["spiritAudit"]["slots"]["overCap"] is False
+        assert final["spiritAudit"]["ok"] is True
+        assert final["spiritAudit"]["enemyLevel"] == 38
         applied = final["synergyPackage"]["applied"]
         assert applied, final["synergyPackage"]
         assert final["synergyPackage"]["preservedEnablers"] == [row["skill"] for row in applied]

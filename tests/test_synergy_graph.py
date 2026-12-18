@@ -126,6 +126,7 @@ def test_programmatic_fallback_and_skill_enrichment(engine):
     assert "frenzy_charge" in cf_mech["produces"]
     assert {"pin", "freeze", "electrocute"} <= set(cf_mech["consumes"])
     assert cf_mech["protectedEnabler"] is True
+    assert not ({"pin", "freeze", "electrocute"} & set(cf_mech["produces"]))
 
 
 def test_active_build_context_and_strict_isolation(engine):

@@ -2,7 +2,7 @@ local U = POBMCP.util
 local H = {}
 
 local COMMON_ROLES = {
-	{ "stance_enabler", { "stance", "readied" } },
+	{ "stance_enabler", { "ready stance", "readied stance", "blood stance", "sand stance", "change stance", "ready_stance", "blood_stance", "sand_stance", "readied" } },
 	{ "parry_enabler", { "parry", "parried" } },
 	{ "warcry_enabler", { "warcry", "warcries", "exert" } },
 	{ "curse_mark_enabler", { "curse", "%f[%a]mark%f[%A]", "marked", "marks" } },

@@ -51,7 +51,7 @@ async def attach_stage_intelligence(engine: Any, stage: dict[str, Any], ascendan
     if (spots := await _probe(engine, "audit_blind_spots")) is not None:
         stage["blindSpots"] = spots
     if (raw_audit := await _probe(engine, "audit_spirit_slots")) is not None:
-        stage["spiritAudit"] = analyze_spirit_and_slots(raw_audit, target_level=stage.get("level"))
+        stage["spiritAudit"] = analyze_spirit_and_slots(raw_audit, target_level=stage.get("level"), enemy_level=int(stage.get("level") or 82))
 
 
 def _screen_candidate(

@@ -101,6 +101,7 @@ def test_audit_spirit_slots_weapon_swap_and_blind_spots():
     combat = _call("combat_report", enemy="boss")
     assert combat["blindSpots"] is not None
     assert any(s["skill"] == "Perforate" for s in combat["blindSpots"]["emptyBaseFlagSkills"])
+    assert {"Combat Frenzy", "Rending Dash"} <= {row["skill"] for row in combat["enablerGroups"]}
 
 
 def test_gems_supports_and_assembly_extensions():
@@ -112,6 +113,12 @@ def test_gems_supports_and_assembly_extensions():
     pin_rows = _call("gems_supports", skill="Rending Dash", role="pin_enabler")["supports"]
     assert any(row["name"] == "Pin" for row in pin_rows)
     assert all("pin_enabler" in row["enablerRoles"] for row in pin_rows)
+
+    stance_names = {r["name"] for r in _call("gems_supports", skill="Perforate", role="stance_enabler")["supports"]}
+    assert not ({"Close Combat I", "Elemental Penetration"} & stance_names)
+    for sup_name in ("Close Combat I", "Elemental Penetration"):
+        rows = [r for r in _call("gems_supports", skill="Perforate", query=sup_name)["supports"] if r["name"] == sup_name]
+        assert rows and "stance_enabler" not in rows[0]["enablerRoles"]
 
     with pytest.raises(ValidationError):
         Gems()
