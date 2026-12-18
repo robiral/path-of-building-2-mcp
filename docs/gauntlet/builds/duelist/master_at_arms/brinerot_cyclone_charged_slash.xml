@@ -211,7 +211,7 @@
 			<Placeholder name="multiplierWitheredStackCountSelf" number="10"/>
 			<Placeholder name="sigilOfPowerStages" number="1"/>
 			<CustomModifierBlock enabled="true" title="Default">
-				
+
 			</CustomModifierBlock>
 		</ConfigSet>
 		<ConfigSet id="2" title="L25 Act 2">
@@ -245,7 +245,7 @@
 			<Placeholder name="multiplierWitheredStackCountSelf" number="10"/>
 			<Placeholder name="sigilOfPowerStages" number="1"/>
 			<CustomModifierBlock enabled="true" title="Default">
-				
+
 			</CustomModifierBlock>
 		</ConfigSet>
 		<ConfigSet id="3" title="L45 Act 4">
@@ -279,7 +279,7 @@
 			<Placeholder name="multiplierWitheredStackCountSelf" number="10"/>
 			<Placeholder name="sigilOfPowerStages" number="1"/>
 			<CustomModifierBlock enabled="true" title="Default">
-				
+
 			</CustomModifierBlock>
 		</ConfigSet>
 		<ConfigSet id="4" title="L65 Act 6">
@@ -313,7 +313,7 @@
 			<Placeholder name="multiplierWitheredStackCountSelf" number="10"/>
 			<Placeholder name="sigilOfPowerStages" number="1"/>
 			<CustomModifierBlock enabled="true" title="Default">
-				
+
 			</CustomModifierBlock>
 		</ConfigSet>
 		<ConfigSet id="5" title="L75 Early Maps">
@@ -350,7 +350,7 @@
 			<Placeholder name="multiplierWitheredStackCountSelf" number="10"/>
 			<Placeholder name="sigilOfPowerStages" number="1"/>
 			<CustomModifierBlock enabled="true" title="Default">
-				
+
 			</CustomModifierBlock>
 		</ConfigSet>
 		<ConfigSet id="6" title="L80 Mid Maps">
@@ -387,7 +387,7 @@
 			<Placeholder name="multiplierWitheredStackCountSelf" number="10"/>
 			<Placeholder name="sigilOfPowerStages" number="1"/>
 			<CustomModifierBlock enabled="true" title="Default">
-				
+
 			</CustomModifierBlock>
 		</ConfigSet>
 		<ConfigSet id="7" title="L90 Endgame">
@@ -426,7 +426,7 @@
 			<Placeholder name="multiplierWitheredStackCountSelf" number="10"/>
 			<Placeholder name="sigilOfPowerStages" number="1"/>
 			<CustomModifierBlock enabled="true" title="Default">
-				
+
 			</CustomModifierBlock>
 		</ConfigSet>
 	</Config>
@@ -3458,7 +3458,7 @@ Implicits: 0
 		<TradeSearchWeights/>
 	</Items>
 	<Notes>
-		
+
 	</Notes>
 	<Party ShowAdvanceTools="false" append="false" destination="All"/>
 	<Skills activeSkillSet="7" defaultGemLevel="normalMaximum" defaultGemQuality="0" showLegacyGems="false" showSupportGemTypes="ALL" sortGemsByDPS="true" sortGemsByDPSField="CombinedDPS">
