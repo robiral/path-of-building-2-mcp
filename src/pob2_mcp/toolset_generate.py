@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 from . import codes
 from .app import engines, server, to_text
 from .engine import PobEngine, PobError
+from .synergy.build_package import apply_synergy_package, attach_stage_intelligence, build_synergy_plan
 from .toolset_assembly import Edit, Floor, Level, Limit, Stage
 from .toolset_budget import Amount, Label, Purchase, check_budget
 from .toolset_market import lookup_price
@@ -169,6 +170,11 @@ def _groups_match(skills, stage):
         if not any([g["name"] for g in group["gems"] if g["enabled"]] == names
                    and group["gems"][0]["level"] == buff["gemLevel"] for group in secondary):
             return False
+    for syn in stage.get("synergyPackage", {}).get("applied", []):
+        names = [syn["skill"], *syn["supports"]]
+        if not any([g["name"] for g in group["gems"] if g["enabled"]] == names
+                   and group["gems"][0]["level"] == syn["gemLevel"] for group in secondary):
+            return False
     return True
 
 
@@ -233,7 +239,7 @@ def _compact(stage, allocated):
                            cheapest=min(trials, key=lambda t: t.get("manaPerSecond", math.inf)))
 
 
-async def _construct(engine, route, options, basket, upgrades):
+async def _construct(engine, route, options, basket, upgrades, include_synergies=False, synergy_plan=None):
     stages, allocated = [], set()
     for checkpoint in route:
         args = {**options, **checkpoint}
@@ -246,7 +252,17 @@ async def _construct(engine, route, options, basket, upgrades):
             if offers:
                 await _offers(engine, args, stage, basket, offers)
             stage.update(name=name, floors=args["floors"], resistancePenalty=args["penalty"])
+            primary = stage["gems"]["groups"][0]
+            not_gated = (
+                args["skill"].casefold() == primary["skill"].casefold()
+                or args["skill"] == primary.get("variantId")
+            )
+            if include_synergies and not stage["failures"] and not_gated:
+                await apply_synergy_package(
+                    engine, args, stage, options["ascendancy"], options["skill"], args["level"], plan=synergy_plan
+                )
             await _verify(engine, args, stage)
+            await attach_stage_intelligence(engine, stage, options["ascendancy"], options["skill"])
             _compact(stage, allocated)
             stages.append(stage)
             if stage["failures"]:
@@ -271,6 +287,7 @@ async def generate_build(
     prior_purchases: list[Purchase] | None = None,
     target_level: Level | None = None,
     include_utilities: bool = False,
+    include_synergies: bool = False,
     progression: Annotated[list[Progression], Field(max_length=7)] | None = None,
     trial_limit: Limit = 24,
     finalist_limit: Annotated[int, Field(ge=1, le=5)] = 1,
@@ -278,10 +295,12 @@ async def generate_build(
     """Generate Acts 1-6 and Endgame in isolation. Use an exact active gem name and ascendancy.
     Stop at target_level (default 90). Each code shares that level across its linked sets. Check status,
     skillStatus and failures. Progression overrides stage budgets and floors. Set include_utilities to equip
-    recommended utilities. Trial and finalist limits apply per slot. Check sustained boss DPS separately
-    from burst. Inspect supportSearch and reservationSearch for bounded trials, modeled uptime,
-    Spirit assumptions and exclusions. Trade needs league and currency. Optional upgrades use raw
-    items with purchases from lookup_price or manual offers. Acquisition of modeled gear stays unknown.
+    recommended utilities, or include_synergies to socket verified combo enablers and Spirit buffs with
+    rollback checks. Trial and finalist limits apply per slot. Check sustained boss DPS separately
+    from burst. Inspect supportSearch, reservationSearch, synergyPlan, blindSpots and spiritAudit for
+    bounded trials, modeled uptime, Spirit/slot assumptions and exclusions. Trade needs league and currency.
+    Optional upgrades use raw items with purchases from lookup_price or manual offers. Acquisition of
+    modeled gear stays unknown.
     """
     if budget_mode != "league_start" and (not league or not currency):
         raise ToolError("Supply league and currency for trade.")
@@ -290,14 +309,20 @@ async def generate_build(
                    trialLimit=trial_limit, finalistLimit=finalist_limit, budgetMode=budget_mode)
     basket = Basket(budget_mode, league or "unspecified", currency or "unspecified", cap, prior_purchases)
     budget = await basket.check()
-    stages, failures = [], []
+    stages, failures, synergy_plan = [], [], None
     if budget["status"] in _VALID_BUDGETS:
         engine = PobEngine(engines.get().pob_root)
         try:
-            stages, failures = await _construct(engine, route, options, basket, upgrades)
+            synergy_plan = await build_synergy_plan(ascendancy, skill, engine)
+            stages, failures = await _construct(
+                engine, route, options, basket, upgrades,
+                include_synergies=include_synergies, synergy_plan=synergy_plan,
+            )
         finally:
             engine.shutdown()
         budget = await basket.check()
+    if synergy_plan is None:
+        synergy_plan = await build_synergy_plan(ascendancy, skill, None)
     if budget["status"] not in _VALID_BUDGETS:
         failures = [*failures, f"Purchase budget: {budget['status']}"]
         for stage in stages:
@@ -306,7 +331,7 @@ async def generate_build(
     else:
         status = "complete" if not failures else "partial" if any(s["verified"] for s in stages) else "blocked"
     return to_text(dict(status=status, ascendancy=ascendancy, skill=skill, stages=stages, failures=failures,
-                        budget=budget, upgrades=basket.decisions,
+                        synergyPlan=synergy_plan, budget=budget, upgrades=basket.decisions,
                         purchases=[p.model_dump(mode="json") for p in basket.purchases],
                         acquisition="unknown", fallback="Use vendor or dropped bases. Recheck floors and skill gates "
                         "after each substitution. Budget covers accepted and prior purchases only."))

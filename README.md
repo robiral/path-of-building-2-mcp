@@ -81,8 +81,12 @@ Read each stage's search results in order.
   availability are unverified. Inspect `combat.states[0].sources` for effects
   already included in PoB and exclusions such as Mana Tempest.
 - The generator reloads each code and checks all socket groups, including
-  secondary gems and their enabled state. Use `inspect_loadout` and
-  `combat_report` after import to review the result.
+  secondary gems and their enabled state. Pass `include_synergies=true` to
+  socket verified combo enablers and Spirit buffs with snapshot/rollback checks
+  (always `includeInFullDPS=false`, skipping minion active skills that mark
+  sustain unknown). Inspect top-level `synergyPlan` plus per-stage
+  `synergyPackage`, `blindSpots`, and `spiritAudit`, then use `inspect_loadout`
+  and `combat_report` after import to review the result.
 
 The catalog includes granted and hidden skills. A compatible support list
 alone cannot establish that a skill meets attribute, weapon or Spirit gates,
@@ -137,7 +141,33 @@ With approval, reload its code via `load_build(source=...)` and verify `get_stat
 
 Read the resource index at `pob://guides`. The bundled guides cover
 the Deadeye starter and endgame transitions (`pob://guides/progression`),
-damage and skill feel (`pob://guides/combat`) and pricing (`pob://guides/economy`).
+cross-skill combo mechanics (`pob://guides/synergies`), damage and skill feel
+(`pob://guides/combat`), and pricing (`pob://guides/economy`).
+
+## Cross-skill synergies and blind spots
+
+- `inspect_skill(skill, gem_level, include_level_curve)` inspects any PoE2
+  active or support gem (including untiered, Lineage, and item/tree-granted
+  skills) for stat sets, quality, level curve, mechanical producer/consumer
+  tags, and PoB2 v0.26.0 blind spots.
+- `find_synergies(skill, ascendancy, tag, include_active_build)` combines
+  curated PoE2 1.0 combo packages across all 27 ascendancies with live PoB2
+  producer-consumer chains, protected non-DPS-bar enabler supports, Spirit
+  stacks, companion/unique kits, and weapon-swap hints.
+- `audit_spirit_and_slots(target_level, enemy_level)` checks Spirit budget
+  and ascendancy modifiers, the 9-slot active skill cap (excluding
+  `fromItem`/`fromTree` skills), the 1-per-name Lineage support cap, low-level
+  20% quality utility gem recommendations, the Level 18 target-level cap floor
+  for Curses / `Frost Bomb` / `Thunderstorm`, and max-level Spirit scaling for
+  persistent Skeletal Minions.
+- `suggest_weapon_swap(archetype, verify_sets)` plans Weapon Set 1/2/3 roles
+  and verifies live weapon sets for attribute-brick and Spirit-drop traps.
+- `gems_supports` accepts `role` (e.g. `pin_enabler`, `charge_enabler`) and
+  `include_lineage=true` to surface Lineage supports alongside enabler tags.
+- PoB2 v0.26.0 `blindSpots` (empty `baseFlags={}`, unmapped passives, item
+  mods, and `SkillStatMap` stats, plus multi-statSet skills) are surfaced
+  directly in `inspect_skill`, `find_synergies`, `damage_audit`,
+  `combat_report`, and `generate_build`. See `pob://guides/synergies`.
 
 ## Build and calculation tools
 
@@ -147,9 +177,13 @@ damage and skill feel (`pob://guides/combat`) and pricing (`pob://guides/economy
 Use `item_slots` to find empty slots and read equipped item text. Use
 `skill_stats(group=2, stats=["CombinedDPS", "ManaCost"])` to inspect an enabled
 group from `inspect_loadout`. Select it with `set_main_skill(group=2)`.
-An `assemble_build` gem edit replaces the main group. Supplying `groups`,
-even an empty list, replaces all ordinary groups. A failed batch preserves
-the current build and undo history.
+An `assemble_build` gem edit replaces the main group by default. Pass
+`preserveSecondary=true` or use `addGroups` to keep or upsert secondary enabler
+groups, with per-group `gemLevel`, `quality`, `weaponSets`, and `label`.
+Supplying `groups` without `preserveSecondary=true` replaces all ordinary
+groups. Pass `weaponSet` on `passives` (0–3) or `equipment` (1–3) to edit
+weapon-set passives and swap slots. A failed batch preserves the current build
+and undo history.
 
 `get_config` lists supported inputs. `set_config` patches named values only.
 For example, use `changes={"conditionShockEffect": null}` to clear an override.
@@ -157,7 +191,8 @@ Check the enemy and calculation mode in `context` when comparing `get_stats`
 (MAIN) with `calc_sections` (CALCS). Use `explain_stat` for breakdowns and
 read `check.by` to see whether PoB's displayed total was matched or the
 components were recomputed. Trace modifiers with `mod_sources` and `parse_mod`.
-`what_if` accepts `set_character` only and reverts by default.
+`what_if` accepts `set_character`, `set_config` (including `null` overrides to
+clear config entries), and `assemble_build`, and reverts by default.
 
 ## Reading boss damage
 
