@@ -19,6 +19,7 @@ from . import (
     toolset_market,
     toolset_optimize,
     toolset_pools,
+    toolset_synergy,
     toolset_upgrades,
 )
 from .app import engines, run_text, server
@@ -38,6 +39,7 @@ TOOLSETS = (
     toolset_crafting,
     toolset_cost,
     toolset_optimize,
+    toolset_synergy,
 )
 
 

@@ -328,17 +328,24 @@ function M.calc_parse_mod(args)
 	return { results = results, columns = { "Value", "Stat", "Skill types", "Notes", "Source", "Source Name" } }
 end
 
-local WHAT_IF_METHODS = { build_set_character = true }
+local WHAT_IF_METHODS = { build_set_character = true, config_set = true, assembly_apply = true }
 
--- Applies a list of mutations, reports the combined stat changes, then restores the build unless keep=true.
+local function stripNulls(value)
+	if type(value) ~= "table" then return value end
+	for k, v in pairs(value) do
+		if v == U.null then value[k] = nil else stripNulls(v) end
+	end
+	return value
+end
+
 function M.calc_what_if(args)
 	local ops = args.operations
 	if type(ops) ~= "table" or #ops == 0 then
 		U.fail("Provide 'operations': a list of {method, args} using mutating tool names (e.g. build_set_character)")
 	end
-	local xml = U.saveXML()
-	local savedHistory = { unpack(U.history) }
-	local before = U.statSnapshot()
+	local keep = args.keep == true
+	local limit = (args.limit == nil or args.limit == U.null) and 60 or args.limit
+	local xml, savedHistory, before = U.saveXML(), { unpack(U.history) }, U.statSnapshot()
 	local results, changes, sidebar = {}
 	local ok, err = pcall(function()
 		for i, op in ipairs(ops) do
@@ -346,7 +353,9 @@ function M.calc_what_if(args)
 			if not WHAT_IF_METHODS[method] then
 				U.fail("Operation %d: '%s' is not an allowed what-if method", i, tostring(method))
 			end
-			local okOp, result = pcall(POBMCP.handlers[method], op.args or {})
+			local opArgs = type(op.args) == "table" and op.args or {}
+			if method ~= "config_set" then stripNulls(opArgs) end
+			local okOp, result = pcall(POBMCP.handlers[method], opArgs)
 			if not okOp then
 				local message = type(result) == "table" and result.message or tostring(result)
 				U.fail("Operation %d (%s) failed: %s", i, method, message)
@@ -354,18 +363,16 @@ function M.calc_what_if(args)
 			result.statChanges = nil
 			table.insert(results, { method = method, result = result })
 		end
-		changes = U.statDiff(before, U.statSnapshot(), args.limit or 60)
+		changes = U.statDiff(before, U.statSnapshot(), limit)
 		sidebar = U.sidebar()
 	end)
-	if not ok or args.keep ~= true then
+	if not ok or not keep then
 		U.loadXML(xml, U.build().buildName)
 		U.recalc()
 		U.history = savedHistory
 	end
-	if not ok then
-		error(err, 0)
-	end
-	return { kept = args.keep == true, operations = results, statChanges = changes, sidebarAfter = sidebar }
+	if not ok then error(err, 0) end
+	return { kept = keep, operations = results, statChanges = changes, sidebarAfter = sidebar }
 end
 
 U.serializeSections = serializeSections

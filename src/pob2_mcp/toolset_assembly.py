@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StrictBool, model_validator
 
 from .app import run_text, server
 from .toolset_budget import Label
@@ -34,6 +34,7 @@ class Equipment(Edit):
     skill: Label | None = None
     level: Level | None = None
     stage: Stage | None = None
+    weaponSet: Literal[1, 2, 3] | None = None
 
 
 class Group(Edit):
@@ -42,12 +43,25 @@ class Group(Edit):
     count: int = Field(default=1, ge=1)
     includeInFullDPS: bool | None = None
     auto: bool = False
+    gemLevel: Level | None = None
+    quality: Annotated[int, Field(ge=0, le=23)] = 0
+    weaponSets: list[Annotated[int, Field(ge=1, le=3)]] | None = None
+    label: Label | None = None
 
 
 class Gems(Group):
+    skill: Label | None = None
     level: Level | None = None
     stage: Stage | None = None
     groups: list[Group] | None = None
+    preserveSecondary: bool = False
+    addGroups: list[Group] | None = None
+
+    @model_validator(mode="after")
+    def _require_skill_or_add_groups(self) -> "Gems":
+        if self.skill is None and not self.addGroups:
+            raise ValueError("Specify 'skill' or non-empty 'addGroups'")
+        return self
 
 
 class Passives(Edit):
@@ -60,6 +74,7 @@ class Passives(Edit):
     stage: Stage | None = None
     points: int | None = None
     ascendancyPoints: int | None = None
+    weaponSet: Literal[0, 1, 2, 3] = 0
 
 
 class Combat(Edit):
@@ -82,10 +97,27 @@ async def equipment_candidates(slot: Label, query: str = "", limit: Limit = 20, 
 
 @server.tool()
 async def gems_supports(
-    skill: Label, query: str = "", limit: Limit = 100, level: Level | None = None, stage: Stage | None = None
+    skill: Label,
+    query: str = "",
+    limit: Limit = 100,
+    level: Level | None = None,
+    stage: Stage | None = None,
+    role: str | None = None,
+    include_lineage: bool = False,
 ) -> str:
-    """Find compatible supports for a skill at the current character level and estimated stage tier."""
-    return await run_text("gems_supports", skill=skill, query=query, limit=limit, level=level, stage=stage)
+    """Find compatible supports for a skill at the current character level and estimated stage tier.
+    Filter by enabler role or set include_lineage=true to include Lineage supports (capped at 1 per name).
+    """
+    return await run_text(
+        "gems_supports",
+        skill=skill,
+        query=query,
+        limit=limit,
+        level=level,
+        stage=stage,
+        role=role,
+        includeLineage=include_lineage,
+    )
 
 
 @server.tool()
@@ -132,8 +164,9 @@ async def assemble_build(
 ) -> str:
     """Apply one or more edits to the current build in argument order with one undo.
     Use stage 1-6 for acts or 7 for endgame. For automatic choices supply auto and skill per edit.
-    Passives refund before allocation. Equipment accepts slot/raw items or hypothetical auto gear.
-    Gems replace the main group. Supplying groups replaces all ordinary groups with main plus extras.
+    Passives refund before allocation and accept weaponSet 0-3. Equipment accepts slot/raw items,
+    auto gear and weaponSet 1-3. Gems replace the main group (use preserveSecondary=true or addGroups
+    to keep/add secondary enabler groups, and gemLevel/quality/weaponSets per group).
     Combat replaces supported conditions. Check returned stats and warnings before exporting.
     """
     changes = dict(passives=passives, equipment=equipment, gems=gems, combat=combat)

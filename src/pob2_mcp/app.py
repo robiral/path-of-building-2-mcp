@@ -49,6 +49,10 @@ Use get_implicits and get_mod_pool, validate_item then craft_item. Use optimize_
 single-slot search. Check floors and tradeoffs. Use estimate_crafting_cost for conditional costs.
 PoE2DB weights require opt-in. Never infer odds from binary eligibility or treat modeled gear as free.
 With approval apply only the agreed changes in assemble_build.
+For multi-skill combos and gem mechanics read pob://guides/synergies and call inspect_skill, find_synergies,
+audit_spirit_and_slots and suggest_weapon_swap. Never strip non-DPS-bar enabler supports or secondary utility links;
+use preserveSecondary=true or addGroups in assemble_build, and check blindSpots from inspect_skill, damage_audit
+and combat_report before trusting 0-DPS or unmapped PoB2 v0.26.0 calculations.
 Recheck combat_report, requirements and survival. Distinguish sustained Boss DPS from hypothetical burst.
 export_build returns the share code; undo reverts mutations; snapshot/compare_snapshot measure changes.
 """

@@ -1,9 +1,14 @@
 """Read-only planning for new routes and scoped upgrades."""
 
+import asyncio
 from typing import Literal
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from . import knowledge
-from .app import run, server, to_text
+from .app import engines, run, server, to_text
+from .engine import PobError
+from .synergy.graph import query_synergies
 from .toolset_budget import Amount
 
 _FOCUS = {
@@ -198,15 +203,33 @@ async def build_advice(
     skills, focus, starter_tag, exact, tags = await _skills(archetype or "")
     evidence = {"skills": skills}
     calls = []
+    syn_skill = exact["name"] if exact else (archetype or None)
+    syn_asc = ascendancy if ascendancy and ascendancy != "None" else None
+    engine = engines.get()
+    try:
+        evidence["synergies"] = await asyncio.to_thread(
+            query_synergies,
+            engine.call,
+            skill=syn_skill,
+            ascendancy=syn_asc,
+            tag=starter_tag,
+            include_active_build=bool(current),
+        )
+    except PobError as exc:
+        raise ToolError(str(exc)) from exc
     if current:
         evidence["loadout"] = await run("catalog_loadout")
         calls.append({"tool": "combat_report", "args": {"enemy": "boss"}})
+        calls.append({"tool": "audit_spirit_and_slots", "args": {}})
+        calls.append({"tool": "suggest_weapon_swap", "args": {}})
     else:
         evidence["route"] = await _route(ascendancy, archetype, exact, tags, budget_mode, focus)
         calls.append({"tool": "search_skills", "args": {"max_tier": 1, "tag": starter_tag}})
+    syn_args = {k: v for k, v in (("skill", syn_skill), ("ascendancy", syn_asc)) if v}
+    calls.append({"tool": "find_synergies", "args": syn_args})
     if ascendancy and ascendancy != "None":
         calls.append({"tool": "ascendancy_nodes", "args": {"ascendancy": ascendancy}})
-    guides = {topic: knowledge.read(topic) for topic in ("combat", "economy")}
+    guides = {topic: knowledge.read(topic) for topic in ("combat", "economy", "synergies")}
     if not current:
         guides["stages"] = knowledge.read("stages")
     if not current and ascendancy == "Deadeye" and archetype.casefold() == "lightning arrow":

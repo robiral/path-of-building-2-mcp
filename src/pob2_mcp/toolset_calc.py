@@ -14,6 +14,8 @@ Actor = Annotated[str, Field(description="'player' or 'minion'")]
 
 WHAT_IF_TOOLS = {
     "set_character": "build_set_character",
+    "set_config": "config_set",
+    "assemble_build": "assembly_apply",
 }
 
 
@@ -90,7 +92,7 @@ async def parse_mod(text: Annotated[str, Field(description="One or more modifier
 async def what_if(
     operations: Annotated[
         list[dict[str, Any]],
-        Field(description="Ordered list of {'tool': <mutating tool name>, 'args': {...same args as that tool}}, e.g. [{'tool':'set_character','args':{'level':90}}]"),
+        Field(description="Ordered list of {'tool': 'set_character'|'set_config'|'assemble_build', 'args': {...}}, e.g. [{'tool':'set_config','args':{'changes':{'conditionEnemyShocked':true}}}]"),
     ],
     keep: Annotated[bool, Field(description="Keep the changes instead of reverting")] = False,
     limit: Annotated[int, Field(ge=1, le=300)] = 60,
