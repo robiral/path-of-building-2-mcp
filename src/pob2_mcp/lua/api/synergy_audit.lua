@@ -83,8 +83,10 @@ function M.audit_spirit_slots()
 	local tab, data, helpers = build.itemsTab, build.data, POBMCP.skillInspectHelpers
 	local wsCount, activeByGroup = tab:GetWeaponSetCount(), {}
 	for _, skill in ipairs(env.player.activeSkillList or {}) do
-		activeByGroup[skill.socketGroup] = activeByGroup[skill.socketGroup] or {}
-		table.insert(activeByGroup[skill.socketGroup], skill)
+		if skill.socketGroup then
+			activeByGroup[skill.socketGroup] = activeByGroup[skill.socketGroup] or {}
+			table.insert(activeByGroup[skill.socketGroup], skill)
+		end
 	end
 	local usedSlots, excludedFromCap, lineageMap, groups = 0, {}, {}, {}
 	for index, group in ipairs(build.skillsTab.socketGroupList or {}) do
@@ -180,8 +182,8 @@ function M.calc_weapon_sets()
 			for _, skill in ipairs(env.weaponSetValidationSkillList or env.player.activeSkillList or {}) do
 				local grp, ss = skill.socketGroup, skill.activeEffect and skill.activeEffect.statSet
 				if not (grp and grp.source == "Default Attack" and grp["set" .. s] == false) and ss and ss.skillFlags and ss.skillFlags.disable then
-					local name = skill.activeEffect.grantedEffect.name
-					if not disMap[name] then disMap[name] = true table.insert(disabledSkills, name) end
+					local name = skill.activeEffect.grantedEffect and skill.activeEffect.grantedEffect.name
+					if name and not disMap[name] then disMap[name] = true table.insert(disabledSkills, name) end
 				end
 			end
 			table.sort(disabledSkills)

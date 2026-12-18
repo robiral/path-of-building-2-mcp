@@ -129,6 +129,12 @@ def test_curves_caps_minions_and_lineage(engine):
 
 def test_audit_spirit_slots_and_lineage_caps(engine):
     engine.call("build_new", className="Witch", ascendancy="Infernalist", level=90)
+    empty_audit = engine.call("audit_spirit_slots")
+    assert empty_audit["slots"]["used"] == 0 and empty_audit["slots"]["max"] == 9
+    assert empty_audit["groups"] == []
+    empty_sets = engine.call("calc_weapon_sets")
+    assert empty_sets["weaponSetCount"] == 2 and len(empty_sets["sets"]) == 2
+
     root = ET.fromstring(engine.call("build_export")["xml"])
     sceptre = ET.SubElement(root.find("Items"), "Item", id="1")
     sceptre.text = (
