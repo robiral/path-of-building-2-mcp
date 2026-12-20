@@ -764,3 +764,26 @@ Independent cold review audited Section 9 against `src/pob2_mcp/lua/api/*`, `tes
 6. **[B6 Resolved]** Corrected Abyssal Lich XML `<Spec nodes="...">` IDs to base Lich IDs (`26085`, `2877`, `23352`, `2516`) and explicitly banned option IDs (`41162`, `36863`, `390`, `11705`).
 7. **[B7 Resolved]** Added `src/pob2_mcp/lua/api/gem_compat.lua` (`<= 90L`) to `CP5-A` owned files so `gems.lua` stays safely `<= 370L` under `SLOP-002`.
 8. **[A1–A5 Resolved]** Removed `tests/test_support_guard.py` from `CP5-A`'s concurrent proof command, removed unused `damage_audit.lua` from `CP5-B`, cleaned draft Q&A prose, split CP5 mutation proofs to run individually, documented `Infernal Covenant [18158]` `<VariantOverride>`, and pinned `Elemental Penetration` test surface (`gems_supports`/`gems_apply`/`damage_audit`).
+
+### 9.8 Session 5 — Checkpoint 5 (CP5) COMPLETE (Base `e05ac48`, 1 Parallel Wave / 2 Disjoint Workers `<= 8` Cap)
+- **Files delivered (9 CP5 implementation/test/defect files + `plan.md`, ALL strictly under tighter CP5 caps & `<= 400L`):**
+  - `CP5-A` (AC13): `src/pob2_mcp/lua/api/passives.lua` (`319L <= 340L`), `src/pob2_mcp/lua/api/gem_compat.lua` (`89L <= 90L`), `src/pob2_mcp/lua/api/gems.lua` (`344L <= 370L`, including `enableGlobal2 = true` in `instance()` matching PoB2 `SkillsTab.lua:767,866` so `DarkEffigyProjectilePlayer` activates), `tests/test_witch_caster_support.py` (`169L <= 280L`, LF sha256 `5c0cda078896b97b33dbb47fbe5d802b081a6ff16c9ea2583adaaa3b4fcb0797`), `.rehab/defects/witch-minion-gem-passives.json` (`22L`).
+  - `CP5-B` (AC14): `src/pob2_mcp/lua/api/gaps.lua` (`308L <= 310L`), `src/pob2_mcp/lua/api/support_guard.lua` (`248L <= 270L`), `tests/test_caster_gaps.py` (`188L <= 260L`, LF sha256 `fbc79d31738f355f2a4a3dcddb70f7cba2aabcbb732a2465613aa03cb4f690a7`), `.rehab/defects/caster-gaps-penetration.json` (`21L`).
+- **Verification gates (all green):**
+  - `python -m compileall -q src`: **PASS** (`exit 0`)
+  - Full pytest suite across ALL 71 test files (6 disjoint parallel shards): **252 passed, 0 failed, 0 skipped** (248 prior + 4 new CP5 engine tests: Shard 1 `test_gauntlet_builds.py` = 5, Shard 2 CP5/core = 49, Shard 3 = 29, Shard 4 = 41, Shard 5 = 44, Shard 6 = 84)
+  - `python tools/rehab/anti_slop_lint.py --repo . --changed-only --baseline .rehab-baseline.json`: **PASS (`0 error(s)`)**
+  - `python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json`: **PASS (`0 error(s)`)**
+  - `python -IB tools/rehab/verify_changes.py --fix --audit-defects`: **PASS (`0 failures`, both CP5 defect records valid with distinct `root_cause`, exact `paths`, and verified LF `sha256`)**
+  - `python -IB tools/rehab/check_continuity.py`: **PASS (`controls: 40, routes: 22, skills: 2`)**
+  - `vendor/PathOfBuilding-PoE2`: **clean** (`git -C vendor/PathOfBuilding-PoE2 status --porcelain` empty); `.rehab-baseline.json`: **unchanged (empty)**.
+- **Individual 1-line mutation proofs verified (all 5 faults tested & restored byte-exact individually):**
+  - `AC13a` (`passives.lua:58`, `paidCost` bypass -> `assert 1 == 0` on Blood Mage `Sanguimancy [8415]` cost; restored sha256 `fdad3d18efdaed53db592188f2e520e91bcf358666e3bd15bdd1acdbd3fbca17`)
+  - `AC13b` (`gem_compat.lua:13`, `activeEffects` single-effect fallback -> `AssertionError` missing `Controlled Destruction`/`Withering Touch`/`Heavy Projectiles I`/`Concentrated Area` on `Dark Effigy`; restored sha256 `022ee26230fbcf9975df24f93ce32f28857e63ecab8f5b20730f89e78031372f`)
+  - `AC14a-1` (`gaps.lua:260`, `phased_form_recoil` bypass -> `assert 'phased_form_recoil' in {}`; restored sha256 `70f2bef0d4037eda3331c704a57cf5ae0570717637676bed2b9a815bb93b5b1e`)
+  - `AC14a-2` (`gaps.lua:229`, `penetration_floor_caveat` bypass -> `assert 0 == 1` on `Essence Drain` + `Elemental Penetration`; restored sha256 `70f2bef0d4037eda3331c704a57cf5ae0570717637676bed2b9a815bb93b5b1e`)
+  - `AC14b` (`support_guard.lua:215`, non-elemental penetration guard bypass -> `assert None` on `Essence Drain` `Elemental Penetration` `trap`; restored sha256 `792df7106d8485d60098a5282429d28e065ed63b191bf49b23b44e5a8010d6f6`)
+- **Handoff Notes for Session 6 (CP6 Fresh Isolated Lead — Batch 3 Witch Gauntlet):**
+  - All Witch MCP blockers (`Blood Mage` free-allocate `8415`, `Abyssal Lich` `replace="Lich"` routing & `hashOverrides` search, `Dark Effigy` +107 secondary-effect supports with `enableGlobal2="true"`, `Skeletal *` `minionSkillTypes` support ranking, `Phased Form`/`Crystalline Phylactery`/`Tree:` unmapped skill stats/`penetration_floor_caveat`, and non-elemental `Elemental Penetration` guard) are now verified and green.
+  - Note for Batch 3 XML authors: `DarkEffigyProjectilePlayer` (`act_int.lua:4865`) sets `SkillType.ProjectileNoCollision` (so PoB2 legitimately excludes `Chain I`; use `Controlled Destruction`, `Withering Touch`, `Heavy Projectiles I`, `Concentrated Area`, etc.) and requires `enableGlobal2="true"` on the `Dark Effigy` gem tag in XML. (Minor non-blocking backlog item: `planner.lua:79` still sets `enableGlobal2 = false`.)
+  - Next checkpoint: **Session 6 — CP6** (`Wave 1: CP6-A..D` parallel Witch builds -> `Wave 2: CP6-E` ledger/scoreboard aggregation -> `Wave 3: CP6-F` independent clean-context Blind Evaluator).

@@ -1,6 +1,8 @@
 local U = POBMCP.util
 local guard = dofile(POBMCP_API_DIR .. "/support_guard.lua")
 POBMCP.supportGuard = guard
+local compat = dofile(POBMCP_API_DIR .. "/gem_compat.lua")
+POBMCP.gemCompat = compat
 local attrBudget = POBMCP.attributeBudget or dofile(POBMCP_API_DIR .. "/attribute_budget.lua")
 POBMCP.attributeBudget = attrBudget
 local M = {}
@@ -68,33 +70,6 @@ local function usableLevel(gem, limit, secondary)
 	return attrBudget.usableLevel(gem, limit, secondary)
 end
 
-local function compatible(active, gem, limit)
-	local effect = active.grantedEffect
-	return gem.Tier <= limit.maxTier and gem.grantedEffect.levels[1].levelRequirement <= limit.level
-		and calcLib.canGrantedEffectSupportActiveSkill(gem.grantedEffect, {
-			activeEffect = { grantedEffect = effect, gemData = active }, actor = U.env().player,
-			skillTypes = effect.skillTypes, minionSkillTypes = effect.minionSkillTypes,
-		})
-end
-
-local function priority(active, gem)
-	local matches, generic = 0, true
-	for tag in pairs(gem.tags) do
-		if tag ~= "support" then
-			generic = false
-			if active.tags[tag] then matches = matches + 1 end
-		end
-	end
-	if not generic and matches == 0 then return end
-	local stats = gem.grantedEffect.statSets[1].constantStats
-	for _, stat in ipairs(stats or {}) do
-		if stat[1]:find("cost") and stat[2] < 0 or stat[1]:find("damage") and stat[2] > 0 then
-			return matches + 4
-		end
-	end
-	return matches
-end
-
 function POBMCP.supportCandidates(selection, limit)
 	local active = resolve(selection.variantId or selection.skill, false)
 	local selected, families, candidates, excludedTraps = {}, {}, {}, {}
@@ -104,8 +79,8 @@ function POBMCP.supportCandidates(selection, limit)
 	end
 	for _, gem in pairs(U.build().data.gems) do
 		if available(gem, true) and not selected[gem.id] and not gem.tags.trigger and not gem.tags.conditional
-			and compatible(active, gem, limit) then
-			local rank = priority(active, gem)
+			and compat.compatible(active, gem, limit) then
+			local rank = compat.priority(active, gem)
 			if rank then
 				local trap = guard.trapReason(active, gem)
 				if trap then
@@ -129,7 +104,7 @@ function M.gems_supports(args)
 	local active, limit = resolve(args.skill, false), bounds(args)
 	local matches = {}
 	for _, gem in pairs(U.build().data.gems) do
-		if available(gem, true) and compatible(active, gem, limit)
+		if available(gem, true) and compat.compatible(active, gem, limit)
 			and U.lower(gem.name):find(U.lower(args.query), 1, true) then
 			table.insert(matches, {
 				name = gem.name, variantId = gem.variantId, tier = gem.Tier,
@@ -151,7 +126,7 @@ local function instance(gem, level)
 	return {
 		gemId = gem.id, level = level, quality = 0, enabled = true, enableGlobal1 = true,
 		corruptLevel = 0, corrupted = false,
-		enableGlobal2 = false, count = 1, statSet = { index = 1 }, statSetCalcs = { index = 1 },
+		enableGlobal2 = true, count = 1, statSet = { index = 1 }, statSetCalcs = { index = 1 },
 	}
 end
 
@@ -202,7 +177,7 @@ local function prepare(args, limit, warnings, secondary)
 	for _, name in ipairs(args.supports or {}) do
 		local support = resolve(name, true)
 		local family = support.gemFamily or support.id
-		if families[family] or #group.gemList > limit.slots or not compatible(gem, support, limit) then
+		if families[family] or #group.gemList > limit.slots or not compat.compatible(gem, support, limit) then
 			U.fail("Incompatible, duplicate or gated support %s for %s", name, gem.name)
 		end
 		local trap = guard.trapReason(gem, support)
@@ -220,20 +195,12 @@ local function refresh(group)
 	return U.output().CombinedDPS or 0
 end
 
-local function applied(skill, gem)
-	for _, effect in ipairs(skill.effectList) do
-		if effect.grantedEffect == gem.grantedEffect then
-			return true
-		end
-	end
-end
-
 local function optimise(group, limit)
 	local active = group.gemList[1].gemData
 	local choices, used = {}, {}
 	for _, name in ipairs(pool) do
 		local gem = resolve(name, true, true)
-		if gem and compatible(active, gem, limit) and not guard.trapReason(active, gem) then
+		if gem and compat.compatible(active, gem, limit) and not guard.trapReason(active, gem) then
 			table.insert(choices, gem)
 		end
 	end
@@ -244,7 +211,7 @@ local function optimise(group, limit)
 			if not used[gem.gemFamily or gem.id] and attrBudget.fitsSupport(U.build(), gem, U.output()) then
 				table.insert(group.gemList, instance(gem, 1))
 				local value = refresh(group)
-				if value > score and applied(U.env().player.mainSkill, gem) and U.output().SpiritUnreserved >= 0
+				if value > score and compat.supportsApplied(group, active, gem) and U.output().SpiritUnreserved >= 0
 					and attrBudget.meetsAttrs(U.output()) then
 					best, score = gem, value
 				end
@@ -272,22 +239,27 @@ local function describe(group)
 		requirements = { level = first.reqLevel, Str = first.reqStr, Dex = first.reqDex, Int = first.reqInt },
 		count = group.groupCount, includeInFullDPS = group.includeInFullDPS, supports = {},
 	}
-	for _, skill in ipairs(U.env().player.activeSkillList) do
-		if skill.socketGroup == group and skill.activeEffect.grantedEffect == first.gemData.grantedEffect then
-			if skill.activeEffect.statSet.skillFlags.disable then
-				U.fail("Disabled %s: %s", result.skill, skill.disableReason or "check weapon requirements")
-			end
-			for i = 2, #group.gemList do
-				local support = group.gemList[i].gemData
-				if not applied(skill, support) then
-					U.fail("Inactive support %s for %s", support.name, result.skill)
-				end
-				table.insert(result.supports, support.name)
-			end
-			return result
+	local skills, primary = compat.groupSkills(group, first.gemData), nil
+	for _, skill in ipairs(skills) do
+		if skill.activeEffect.grantedEffect == first.gemData.grantedEffect then
+			primary = skill
+			break
 		end
 	end
-	U.fail("PoB did not enable %s. Check weapon and spirit requirements", result.skill)
+	if not primary then
+		U.fail("PoB did not enable %s. Check weapon and spirit requirements", result.skill)
+	end
+	if primary.activeEffect.statSet.skillFlags.disable then
+		U.fail("Disabled %s: %s", result.skill, primary.disableReason or "check weapon requirements")
+	end
+	for i = 2, #group.gemList do
+		local support = group.gemList[i].gemData
+		if not compat.supportsApplied(group, first.gemData, support, skills) then
+			U.fail("Inactive support %s for %s", support.name, result.skill)
+		end
+		table.insert(result.supports, support.name)
+	end
+	return result
 end
 
 local function socketGroup(build, index)

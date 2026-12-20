@@ -101,6 +101,20 @@ local function isUnmappedElementalConfluence(effect, set)
 	return not mapped
 end
 
+local function hasElementalPenetration(set)
+	for _, stat in ipairs(set and set.constantStats or {}) do
+		if stat[1] == "base_penetrate_elemental_resistances_%" and type(stat[2]) == "number" and stat[2] > 0 then
+			return true
+		end
+	end
+	return false
+end
+
+local function hasElementalTag(active)
+	local tags = active and active.tags or {}
+	return tags.fire or tags.cold or tags.lightning or tags.elemental
+end
+
 local function hasAddSkillType(effect, target)
 	local add = target and effect.addSkillTypes
 	if not add then return false end
@@ -197,6 +211,9 @@ local function checkTrap(active, support)
 	end
 	if isCooldownTrap(active) and isPureSpeedSupport(effect, set) then
 		return "Pure attack/cast speed support does not reduce trap cooldown and inflates cooldown-blind trap DPS"
+	end
+	if hasElementalPenetration(set) and not hasElementalTag(active) then
+		return "Elemental Penetration has no effect on non-elemental skill " .. (active and active.name or "active skill") .. " without elemental conversion"
 	end
 	if hasEmptyBaseFlags(active) then
 		local mask = damageFlagMask(effect, set)

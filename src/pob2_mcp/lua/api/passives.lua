@@ -44,12 +44,25 @@ end
 
 local function ordinary(node)
 	return node and (node.type == "Normal" or node.type == "Notable" or node.type == "Keystone"
-		or node.type == "Socket") and not node.isMultipleChoiceOption and not node.isFreeAllocate
+		or node.type == "Socket") and not node.isMultipleChoiceOption and not node.isGrantedPassive
+end
+
+local function sameAscendancy(spec, node)
+	return node.ascendancyName == spec.curAscendClassBaseName
+		or (spec.curAscendClass and node.ascendancyName == spec.curAscendClass.replace)
+end
+
+local function paidCost(path)
+	local cost = 0
+	for _, step in ipairs(path) do
+		if not step.isFreeAllocate then cost = cost + 1 end
+	end
+	return cost
 end
 
 local function route(spec, node)
 	if not ordinary(node) or node.alloc or not node.path or #node.path == 0
-		or node.ascendancyName and node.ascendancyName ~= spec.curAscendClassBaseName
+		or node.ascendancyName and not sameAscendancy(spec, node)
 		or #node.intuitiveLeapLikesAffecting > 0 then return end
 	if not node.pathRoot or not node.pathRoot.alloc or (node.pathRoot.allocMode or 0) ~= 0 then return end
 	for _, step in ipairs(node.path) do
@@ -76,9 +89,10 @@ function M.passives_search(args)
 		if ordinary(node) and (args.ascendancy == nil or args.ascendancy == (node.ascendancyName ~= nil))
 			and (args.allocated == nil or args.allocated == not not node.alloc) then
 			local path = node.alloc and {} or route(spec, node)
-			if path and U.matches(node.dn .. " " .. table.concat(node.sd or {}, " "), args.query) then
+			local selected = spec.hashOverrides[node.id] or node
+			if path and U.matches(selected.dn .. " " .. table.concat(selected.sd or {}, " "), args.query) then
 				local row = describe(spec, node)
-				row.path, row.cost, row.allocated = {}, #path, not not node.alloc
+				row.path, row.cost, row.allocated = {}, paidCost(path), not not node.alloc
 				for i = #path, 1, -1 do table.insert(row.path, path[i].id) end
 				table.insert(matches, row)
 			end
@@ -134,7 +148,7 @@ local function allocate(spec, node, limits, style)
 	local path = route(spec, node)
 	if not path then U.fail("Disconnected or unsupported passive %s", tostring(node and node.id)) end
 	local normal, asc = remaining(spec, limits)
-	if #path > (node.ascendancyName and asc or normal) then U.fail("Passive path exceeds point budget") end
+	if paidCost(path) > (node.ascendancyName and asc or normal) then U.fail("Passive path exceeds point budget") end
 	local attribute = style.attribute or deficit(U.output()) or style.primary
 	local mode, index = spec.allocMode, spec.attributeIndex
 	spec.allocMode = 0
@@ -171,14 +185,18 @@ POBMCP.passiveRelevance = { profile = profile, score = relevance }
 local function candidates(spec, style, asc, available)
 	local list, need = {}, deficit(U.output())
 	for _, node in pairs(spec.nodes) do
-		if (node.ascendancyName ~= nil) == asc and node.pathDist and node.pathDist <= math.min(available, 7)
-			and (node.type == "Normal" or node.type == "Notable") and route(spec, node) then
-			local score = 0
-			for _, step in ipairs(node.path) do
-				if step.type == "Keystone" or step.type == "Socket" then score = -math.huge break end
-				score = score + relevance(step, style, need)
+		if (node.ascendancyName ~= nil) == asc and node.pathDist and node.pathDist <= math.min(available + 1, 8)
+			and (node.type == "Normal" or node.type == "Notable") then
+			local path = route(spec, node)
+			local cost = path and paidCost(path)
+			if path and cost <= math.min(available, 7) then
+				local score = 0
+				for _, step in ipairs(path) do
+					if step.type == "Keystone" or step.type == "Socket" then score = -math.huge break end
+					score = score + relevance(step, style, need)
+				end
+				table.insert(list, { node = node, score = score / #path, id = node.id, cost = cost })
 			end
-			table.insert(list, { node = node, score = score / #node.path, id = node.id, cost = #node.path })
 		end
 	end
 	table.sort(list, function(a, b)
@@ -226,7 +244,7 @@ local function bestPath(build, style, asc, available, limits, floors)
 			if base.CombinedDPS <= 0 then offence = 0 end
 		end
 		if offence then
-			local score = (offence + defence * 3) / candidate.cost + candidate.score * 0.01
+			local score = (offence + defence * 3) / math.max(candidate.cost, 1) + candidate.score * 0.01
 			if score > high then best, high = candidate.node, score end
 		end
 	end
