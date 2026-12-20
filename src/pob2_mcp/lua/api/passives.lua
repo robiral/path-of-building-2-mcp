@@ -64,14 +64,6 @@ local function sameAscendancy(spec, node)
 		or (spec.curAscendClass and node.ascendancyName == spec.curAscendClass.replace)
 end
 
-local function paidCost(path)
-	local cost = 0
-	for _, step in ipairs(path) do
-		if not step.isFreeAllocate then cost = cost + 1 end
-	end
-	return cost
-end
-
 local function route(spec, node, ws)
 	ws = ws or 0
 	if not ordinary(node) or node.alloc or #node.intuitiveLeapLikesAffecting > 0 then return end
@@ -124,7 +116,7 @@ function M.passives_search(args)
 			local selected = spec.hashOverrides[node.id] or node
 			if path and U.matches(selected.dn .. " " .. table.concat(selected.sd or {}, " "), args.query) then
 				local row = describe(spec, node)
-				row.path, row.cost, row.allocated = {}, paidCost(path), not not node.alloc
+				row.path, row.cost, row.allocated = {}, V.paidCost(path), not not node.alloc
 				for i = #path, 1, -1 do table.insert(row.path, path[i].id) end
 				table.insert(matches, row)
 			end
@@ -187,11 +179,11 @@ local function allocate(spec, node, limits, style, ws)
 	if not path then U.fail("Disconnected or unsupported passive %s", tostring(node and node.id)) end
 	local normal, asc, wsCounts, wsMax = remaining(spec, limits)
 	if ws > 0 then
-		local newWs = wsCounts[ws] + paidCost(path)
+		local newWs = wsCounts[ws] + V.paidCost(path)
 		local cap = wsBudget(U.build())
 		if newWs > cap then U.fail("Weapon set %d passives exceed budget (%d)", ws, cap) end
 		if math.max(0, newWs - wsMax) > normal then U.fail("Passive path exceeds point budget") end
-	elseif paidCost(path) > (node.ascendancyName and asc or normal) then
+	elseif V.paidCost(path) > (node.ascendancyName and asc or normal) then
 		U.fail("Passive path exceeds point budget")
 	end
 	local attribute = style.attribute or deficit(U.output()) or style.primary
@@ -265,7 +257,7 @@ local function candidates(spec, style, asc, available)
 		if (node.ascendancyName ~= nil) == asc and node.pathDist and node.pathDist <= math.min(available + 1, 8)
 			and (node.type == "Normal" or node.type == "Notable") then
 			local path = route(spec, node)
-			local cost = path and paidCost(path)
+			local cost = path and V.paidCost(path)
 			if path and cost <= math.min(available, 7) then
 				local priority, kind = 0
 				for _, step in ipairs(path) do
@@ -281,29 +273,6 @@ local function candidates(spec, style, asc, available)
 		end
 	end
 	return shortlist(list, available, asc)
-end
-
-local function additions(spec, path, attribute)
-	local added = {}
-	for _, step in ipairs(path) do
-		local node = step
-		if step.isAttribute then
-			local previous = spec.hashOverrides[step.id]
-			spec:SwitchAttributeNode(step.id, spec:GetAttributeIndexForNodeId(step.id, attribute))
-			node = spec.hashOverrides[step.id] or step
-			spec.hashOverrides[step.id] = previous
-		end
-		added[node] = true
-	end
-	return added
-end
-
-local function value(before, after, candidate, style)
-	local score, reason, defence = V.score(before, after, math.max(candidate.cost, 1), style.goal, style.floors)
-	if reason == "Inconclusive sustained Boss DPS" and not before.sustainedDPS then
-		if defence > 0 or candidate.kind == "attribute" then return defence / math.max(candidate.cost, 1) end
-	end
-	return score
 end
 
 local function choose(build, style, asc, available, limits, measure)
@@ -322,10 +291,10 @@ local function choose(build, style, asc, available, limits, measure)
 			spec:RestoreUndoState(state)
 			U.recalc()
 		else
-			local added = additions(spec, candidate.path, style.attribute or need or style.primary)
+			local added = V.additions(spec, candidate.path, style.attribute or need or style.primary)
 			after = V.snapshot(measure(calculate({ addNodes = added }, true)))
 		end
-		candidate.score = value(before, after, candidate, style)
+		candidate.score = V.candidateValue(before, after, candidate, style)
 		if candidate.score and candidate.score >= 0 then
 			candidate.repair = need and candidate.kind == "attribute" or false
 			table.insert(ranked, candidate)
@@ -338,7 +307,7 @@ local function choose(build, style, asc, available, limits, measure)
 	end)
 	for _, candidate in ipairs(ranked) do
 		allocate(spec, candidate.node, limits, style)
-		local score = value(before, V.snapshot(measure(U.output())), candidate, style)
+		local score = V.candidateValue(before, V.snapshot(measure(U.output())), candidate, style)
 		if score and score >= 0 then return true end
 		spec:RestoreUndoState(state)
 		U.recalc()

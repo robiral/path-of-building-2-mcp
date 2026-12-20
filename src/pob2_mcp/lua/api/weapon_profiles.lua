@@ -206,4 +206,25 @@ function M.resolve(data, skill, className, ascendancyName)
 	return out
 end
 
+function M.matchesKind(base, kind)
+	if kind == "Quarterstaff" then return base.tags.warstaff == true end
+	if kind == "Staff" then return base.type == "Staff" and base.tags.staff == true end
+	return base.type == kind
+end
+
+function M.defScore(base, defences)
+	if not base.armour or not defences or #defences == 0 then return 0 end
+	local want, matched, present = {}, 0, 0
+	for _, key in ipairs(defences) do want[key] = true end
+	for _, key in ipairs(DEF_ORDER) do
+		if (base.armour[key] or 0) > 0 then
+			present = present + 1
+			if want[key] then matched = matched + 1 end
+		end
+	end
+	if matched == #defences and present == #defences then return 8 end
+	if matched > 0 then return 2 * matched / math.max(1, present) end
+	return 0
+end
+
 return M

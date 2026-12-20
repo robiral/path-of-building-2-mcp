@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .hints import PROTECTED_HINTS as _PROTECTED_HINTS
+from .hints import enabler_hint
 
 
 def enabler(skill: str, supports: tuple[str, ...] | list[str] = (), role: str = "enabler", note: str = "") -> dict[str, Any]:
@@ -117,18 +117,6 @@ _NEGATIVE_STAT_GUARD: tuple[tuple[str, str], ...] = (
     ("cannot_cause_stun_but_allow_stun_buildup", "heavy_stun"),
 )
 _DAMAGE_TYPES = frozenset(("fire", "cold", "lightning", "chaos", "physical"))
-
-_SUPPORT_HINTS = {
-    "ancestral crescendo": "Ancestrally boosts the Final Strike of a supported combination. Check the Ancestrally Boosted hit separately.",
-    "breaking pin": "Breaks Armour on hitting targets Pinned by the supported skill.",
-    "eroding sands": "Sand Disks from supported skills break Armour on hit.",
-    "rending apex": "Final Strike hits break Armour.",
-    "blinding potency": "Increases Blind effect. Requires a Blind source.",
-    "surprise attack": "Inflicts Blind on hit against targets on full Life.",
-    "blindside": "Improves critical hits against Blinded targets. Cannot inflict Blind.",
-    **{f"armour demolisher{tier}": "Increases Armour Break from the supported skill." for tier in ("", " i", " ii")},
-}
-
 
 _SCALE_TAGS = (
     "attack", "spell", "melee", "projectile", "area", "slam", "strike", "physical", "fire", "cold",
@@ -321,17 +309,7 @@ def classify_skill_mechanics(raw_inspect: dict[str, Any]) -> dict[str, Any]:
     evidence = _state_evidence(raw_inspect, types, corpus)
     role = _classify_role(raw_inspect, tags, types, list(evidence["productionEvidence"] or evidence["supportEvidence"]), list(evidence["useEvidence"]), triggers, mech_scales)
 
-    name_low = (raw_inspect.get("name") or "").lower()
-    enabler_reason = _SUPPORT_HINTS.get(name_low) or _PROTECTED_HINTS.get(name_low)
-    empty_flags = bool((raw_inspect.get("blindSpots") or {}).get("emptyBaseFlags"))
-    protected_flag = enabler_reason is not None or role in {"enabler", "curse_mark", "warcry", "aura_buff", "support_enabler"}
-    if protected_flag and enabler_reason is None:
-        if raw_inspect.get("support"):
-            enabler_reason = "Check support compatibility and activation conditions"
-        elif empty_flags:
-            enabler_reason = "Has empty PoB2 baseFlags; utility/enabler value is hidden from single-skill DPS"
-        else:
-            enabler_reason = f"Review {role.replace('_', ' ')} activation and requirements"
+    protected_flag, enabler_reason = enabler_hint(raw_inspect, role)
 
     return {
         "empowerTarget": _empower_target(raw_inspect, types),

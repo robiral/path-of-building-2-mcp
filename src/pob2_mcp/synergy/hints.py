@@ -1,5 +1,7 @@
 """Conditional skill and support advice shared by live inspection and build packages."""
 
+from typing import Any
+
 EXPLOIT = (
     "Consumes Fully Broken Armour for more damage. The supported hit cannot break armour "
     "and the skill must not already consume Broken Armour."
@@ -54,3 +56,30 @@ PROTECTED_HINTS = {
     "war banner": "Attack to build maximum Glory, then plant for Attack damage, Attack speed and Accuracy.",
     "withering presence": "While active, periodically Withers enemies in your Presence.",
 }
+
+_SUPPORT_HINTS = {
+    "ancestral crescendo": "Ancestrally boosts the Final Strike of a supported combination. Check the Ancestrally Boosted hit separately.",
+    "breaking pin": "Breaks Armour on hitting targets Pinned by the supported skill.",
+    "eroding sands": "Sand Disks from supported skills break Armour on hit.",
+    "rending apex": "Final Strike hits break Armour.",
+    "blinding potency": "Increases Blind effect. Requires a Blind source.",
+    "surprise attack": "Inflicts Blind on hit against targets on full Life.",
+    "blindside": "Improves critical hits against Blinded targets. Cannot inflict Blind.",
+    **{f"armour demolisher{tier}": "Increases Armour Break from the supported skill." for tier in ("", " i", " ii")},
+}
+
+
+def enabler_hint(raw_inspect: dict[str, Any], role: str) -> tuple[bool, str | None]:
+    """Return protection status and the most specific available activation advice."""
+    name_low = (raw_inspect.get("name") or "").lower()
+    enabler_reason = _SUPPORT_HINTS.get(name_low) or PROTECTED_HINTS.get(name_low)
+    empty_flags = bool((raw_inspect.get("blindSpots") or {}).get("emptyBaseFlags"))
+    protected_flag = enabler_reason is not None or role in {"enabler", "curse_mark", "warcry", "aura_buff", "support_enabler"}
+    if protected_flag and enabler_reason is None:
+        if raw_inspect.get("support"):
+            enabler_reason = "Check support compatibility and activation conditions"
+        elif empty_flags:
+            enabler_reason = "Has empty PoB2 baseFlags; utility/enabler value is hidden from single-skill DPS"
+        else:
+            enabler_reason = f"Review {role.replace('_', ' ')} activation and requirements"
+    return protected_flag, enabler_reason

@@ -16,6 +16,14 @@ function V.counts(spec)
 		effective = shared + math.max(unpack(modes)) }
 end
 
+function V.paidCost(path)
+	local cost = 0
+	for _, step in ipairs(path) do
+		if not step.isFreeAllocate then cost = cost + 1 end
+	end
+	return cost
+end
+
 local function affected(spec)
 	local node = spec.nodes[58815]
 	for _, id in ipairs(node and node.linkedId or {}) do
@@ -106,6 +114,29 @@ function V.score(a, b, cost, goal, floors)
 		mixed = 0.5 * damage + 0.30 * movement + 0.20 * defence,
 		defence = defence, mapping = 0.5 * damage + 0.25 * defence + 0.25 * movement }
 	return values[goal or "mixed"] / cost, nil, defence, movement
+end
+
+function V.additions(spec, path, attribute)
+	local added = {}
+	for _, step in ipairs(path) do
+		local node = step
+		if step.isAttribute then
+			local previous = spec.hashOverrides[step.id]
+			spec:SwitchAttributeNode(step.id, spec:GetAttributeIndexForNodeId(step.id, attribute))
+			node = spec.hashOverrides[step.id] or step
+			spec.hashOverrides[step.id] = previous
+		end
+		added[node] = true
+	end
+	return added
+end
+
+function V.candidateValue(before, after, candidate, style)
+	local score, reason, defence = V.score(before, after, math.max(candidate.cost, 1), style.goal, style.floors)
+	if reason == "Inconclusive sustained Boss DPS" and not before.sustainedDPS then
+		if defence > 0 or candidate.kind == "attribute" then return defence / math.max(candidate.cost, 1) end
+	end
+	return score
 end
 
 local function review(node, warnings)

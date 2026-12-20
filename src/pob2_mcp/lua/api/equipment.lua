@@ -173,37 +173,16 @@ local function available(base, level)
 		and not base.variantList and meets(base.req, level)
 end
 
-local function matchesKind(base, kind)
-	if kind == "Quarterstaff" then return base.tags.warstaff == true end
-	if kind == "Staff" then return base.type == "Staff" and base.tags.staff == true end
-	return base.type == kind
-end
-
-local function defScore(base, defences)
-	if not base.armour or not defences or #defences == 0 then return 0 end
-	local want, matched, present = {}, 0, 0
-	for _, key in ipairs(defences) do want[key] = true end
-	for _, key in ipairs({ "Armour", "Evasion", "EnergyShield" }) do
-		if (base.armour[key] or 0) > 0 then
-			present = present + 1
-			if want[key] then matched = matched + 1 end
-		end
-	end
-	if matched == #defences and present == #defences then return 8 end
-	if matched > 0 then return 2 * matched / math.max(1, present) end
-	return 0
-end
-
 local function choose(ctx, kind, index, tag, notTag, minReqLevel)
 	local preferred = { Intelligence = "Lapis Amulet", Strength = "Amber Amulet", Dexterity = "Jade Amulet" }
 	local favorite = not minReqLevel and ({ [7] = preferred[ctx.attribute], [8] = "Ruby Ring", [9] = "Sapphire Ring", [10] = "Rawhide Belt", [11] = "Topaz Ring" })[index] or nil
 	local choices = {}
 	for _, base in pairs(ctx.data.itemBases) do
 		local reqLv = base.req.level or 1
-		if matchesKind(base, kind) and (base.id:find("/Four") or base.type == "Talisman")
+		if weaponProfiles.matchesKind(base, kind) and (base.id:find("/Four") or base.type == "Talisman")
 			and (not tag or base.tags[tag]) and (not notTag or not base.tags[notTag])
 			and (not minReqLevel or reqLv > minReqLevel) and available(base, ctx.level) then
-			local rank = (base.name == favorite and 1000 or reqLv) + defScore(base, ctx.defences)
+			local rank = (base.name == favorite and 1000 or reqLv) + weaponProfiles.defScore(base, ctx.defences)
 			table.insert(choices, { base = base, rank = rank })
 		end
 	end

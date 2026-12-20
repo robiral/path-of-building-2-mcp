@@ -1,0 +1,26 @@
+{
+  "root_cause": "Combining independent changes in the merge pushed four modules above the 400-line SLOP-002 limit.",
+  "prevention": "Keep shared helpers in combat_skills, weapon_profiles, path_value and hints. Run the existing full repository lint against the unchanged baseline after merging.",
+  "scope": "Full repository lint against the existing baseline, followed by focused engine and synergy regression tests.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "src/pob2_mcp/lua/api/combat.lua",
+    "src/pob2_mcp/lua/api/combat_skills.lua",
+    "src/pob2_mcp/lua/api/equipment.lua",
+    "src/pob2_mcp/lua/api/passives.lua",
+    "src/pob2_mcp/lua/api/path_value.lua",
+    "src/pob2_mcp/lua/api/weapon_profiles.lua",
+    "src/pob2_mcp/synergy/hints.py",
+    "src/pob2_mcp/synergy/mechanics.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_weapon_profiles.py",
+    "command": "python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json && python -m pytest -q tests/test_weapon_profiles.py",
+    "failure": "Full lint reported four SLOP-002 errors at 249bd05.",
+    "success": "Full lint passed with zero errors and both weapon profile tests passed with the engine.",
+    "mutation": "The original merged modules at 249bd05 triggered the 400-line gate at 404, 416, 425 and 413 lines. Helper extraction reduced these counts to 392, 395, 394 and 391.",
+    "sha256": "02bb8af23cbf0c8be66879268d593c65e68e2fd43940d47a87a260063730e4ba"
+  }
+}

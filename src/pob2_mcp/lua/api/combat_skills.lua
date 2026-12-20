@@ -93,4 +93,16 @@ function M.showAverageFallback(skill, flags, output)
 	return { dps = output.TotalDPS + dot, dot = dot, metric = "TotalDPS" }
 end
 
+function M.uncertain(player, output, companion)
+	if output.Minion then return "Minion survival and revival uptime unknown." end
+	for _, skill in ipairs(player.activeSkillList) do
+		local included = skill.socketGroup and skill.socketGroup.includeInFullDPS
+		if skill == player.mainSkill or (included and skill ~= companion) then
+			if skill.activeEffect.grantedEffect.skillTypes[SkillType.Herald] then return "Herald damage rate unknown." end
+			if skill.triggeredBy or skill.skillData.triggered then return "Trigger rate and costs unknown." end
+			if skill ~= player.mainSkill then return "Secondary Full DPS costs and uptime unknown." end
+		end
+	end
+end
+
 return M
