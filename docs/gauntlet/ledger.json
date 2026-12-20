@@ -6,6 +6,7 @@
   "cp3Commit": "424dc04",
   "cp5Commit": "a8543c6",
   "cp7aCommit": "7e65095",
+  "cp8aCommit": "3b07232",
   "gradeAxes": [
     "leveling_curve",
     "map_clear_qol",
@@ -182,7 +183,7 @@
         "Ritualist",
         "Spirit Walker"
       ],
-      "status": "pending",
+      "status": "completed",
       "focus": "Accuracy-to-Crit Spear/Bow, Elemental Surge, Buckler Parry, 3-Ring/Amulet & Charm scaling, Primal Companions/Tamed Beast"
     },
     {
@@ -3713,27 +3714,733 @@
       "batch": 5,
       "className": "Huntress",
       "ascendancy": "Amazon",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "lightning_spear_accuracy_crit_amazon",
+          "name": "Lightning Spear Accuracy-Crit & Stalking Panther Amazon",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/huntress/amazon/lightning_spear_accuracy_crit_amazon.xml",
+          "reportPath": "docs/gauntlet/builds/huntress/amazon/lightning_spear_accuracy_crit_amazon_report.md",
+          "primarySkill": "Lightning Spear",
+          "weaponSetup": "1H Spear (Spiked Spear) + Buckler (Desert Buckler)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Amazon",
+            "https://poe2db.tw/us/Critical_Strike",
+            "https://poe2db.tw/us/Penetrate",
+            "https://poe2db.tw/us/Stalking_Panther",
+            "https://poe2db.tw/us/Mystic_Harvest",
+            "https://poe2db.tw/us/Lightning_Spear",
+            "https://poe2db.tw/us/Storm_Lance",
+            "https://maxroll.gg/poe2/build-guides/lightning-spear-amazon",
+            "https://www.youtube.com/watch?v=tvTnTHMBb9E",
+            "https://mobalytics.gg/poe-2/huntress-builds",
+            "https://mobalytics.gg/poe-2/profile/fubgun",
+            "https://poe.ninja/poe2/builds"
+          ],
+          "engineGaps": [
+            "defence_or_companion_caveat: Deflection"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.4,
+                "sustained_boss_dps": 3.2,
+                "survivability_recovery": 3.8,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 6.4,
+                "overall": 5.1
+              },
+              "sustainedDps": 2068.8,
+              "burstDps": 12218.3,
+              "life": 2562,
+              "es": 0,
+              "maxHits": {
+                "phys": 2651,
+                "fire": 9150,
+                "cold": 7117,
+                "lightning": 7117,
+                "chaos": 2562
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 67,
+                "lightning": 67,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.9,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.2,
+                "budget_progression": 7.1,
+                "pob2_accuracy": 8.0,
+                "overall": 7.43
+              },
+              "sustainedDps": 60615.6,
+              "burstDps": 60615.6,
+              "life": 2270,
+              "es": 2289,
+              "maxHits": {
+                "phys": 4729,
+                "fire": 16282,
+                "cold": 16282,
+                "lightning": 16282,
+                "chaos": 13658
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 8.2,
+                "sustained_boss_dps": 7.3,
+                "survivability_recovery": 7.5,
+                "budget_progression": 6.7,
+                "pob2_accuracy": 8.5,
+                "overall": 7.62
+              },
+              "sustainedDps": 80665.7,
+              "burstDps": 80665.7,
+              "life": 2293,
+              "es": 2415,
+              "maxHits": {
+                "phys": 4892,
+                "fire": 19617,
+                "cold": 19617,
+                "lightning": 19617,
+                "chaos": 14002
+              },
+              "resists": {
+                "fire": 79,
+                "cold": 79,
+                "lightning": 79,
+                "chaos": 75
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        },
+        {
+          "slug": "ice_shot_penetrate_crit_amazon",
+          "name": "Ice Shot & Freezing Salvo Penetrate Crit Bow Amazon",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/huntress/amazon/ice_shot_penetrate_crit_amazon.xml",
+          "reportPath": "docs/gauntlet/builds/huntress/amazon/ice_shot_penetrate_crit_amazon_report.md",
+          "primarySkill": "Ice Shot",
+          "weaponSetup": "2H Bow (Fanatic Bow) + Quiver (Visceral Quiver)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Amazon",
+            "https://poe2db.tw/us/Critical_Strike",
+            "https://poe2db.tw/us/Penetrate",
+            "https://poe2db.tw/us/Stalking_Panther",
+            "https://poe2db.tw/us/Predatory_Instinct",
+            "https://poe2db.tw/us/Ice_Shot",
+            "https://poe2db.tw/us/Freezing_Salvo",
+            "https://poe2db.tw/us/Herald_of_Ice",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/huntress-builds",
+            "https://mobalytics.gg/poe-2/profile/fubgun",
+            "https://www.youtube.com/@Fubgun",
+            "https://poe.ninja/poe2/builds"
+          ],
+          "engineGaps": [
+            "unparsed_passive: Predatory Instinct",
+            "defence_or_companion_caveat: Deflection"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.5,
+                "sustained_boss_dps": 3.5,
+                "survivability_recovery": 3.5,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 6.1,
+                "overall": 5.07
+              },
+              "sustainedDps": 2888.5,
+              "burstDps": 16790.1,
+              "life": 2489,
+              "es": 0,
+              "maxHits": {
+                "phys": 2561,
+                "fire": 4080,
+                "cold": 6914,
+                "lightning": 6914,
+                "chaos": 2489
+              },
+              "resists": {
+                "fire": 42,
+                "cold": 67,
+                "lightning": 67,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.1,
+                "map_clear_qol": 8.0,
+                "sustained_boss_dps": 7.6,
+                "survivability_recovery": 6.9,
+                "budget_progression": 7.1,
+                "pob2_accuracy": 7.6,
+                "overall": 7.38
+              },
+              "sustainedDps": 137319.8,
+              "burstDps": 137319.8,
+              "life": 2343,
+              "es": 2015,
+              "maxHits": {
+                "phys": 4358,
+                "fire": 15564,
+                "cold": 15564,
+                "lightning": 15564,
+                "chaos": 13402
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.3,
+                "map_clear_qol": 8.3,
+                "sustained_boss_dps": 8.0,
+                "survivability_recovery": 7.1,
+                "budget_progression": 6.7,
+                "pob2_accuracy": 8.0,
+                "overall": 7.57
+              },
+              "sustainedDps": 202757.3,
+              "burstDps": 202757.3,
+              "life": 2382,
+              "es": 2134,
+              "maxHits": {
+                "phys": 4516,
+                "fire": 17369,
+                "cold": 17369,
+                "lightning": 17369,
+                "chaos": 13796
+              },
+              "resists": {
+                "fire": 77,
+                "cold": 77,
+                "lightning": 77,
+                "chaos": 75
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "huntress/ritualist",
       "batch": 5,
       "className": "Huntress",
       "ascendancy": "Ritualist",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "rake_wildwood_bleed_ritualist",
+          "name": "3-Ring Wildwood Elemental Bleed Rake & Herald of Blood Ritualist",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/huntress/ritualist/rake_wildwood_bleed_ritualist.xml",
+          "reportPath": "docs/gauntlet/builds/huntress/ritualist/rake_wildwood_bleed_ritualist_report.md",
+          "primarySkill": "Rake",
+          "weaponSetup": "1H Spear (Spiked Spear) + Buckler (Desert Buckler) + 3 Rings",
+          "researchLinks": [
+            "https://poe2db.tw/us/Ritualist",
+            "https://poe2db.tw/us/Unfurled_Finger",
+            "https://poe2db.tw/us/Mystic_Attunement",
+            "https://poe2db.tw/us/Intricate_Sigils",
+            "https://poe2db.tw/us/Wildwood_Persistence",
+            "https://poe2db.tw/us/Rake",
+            "https://poe2db.tw/us/Herald_of_Blood",
+            "https://poe2db.tw/us/Crimson_Assault",
+            "https://mobalytics.gg/poe-2/huntress-builds",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://www.poe-vault.com/poe2/guides",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+ritualist+rake+bleed+herald+of+blood"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Rake",
+            "unparsed_passive: Wildwood Persistence",
+            "defence_or_companion_caveat: Deflection"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.2,
+                "sustained_boss_dps": 2.5,
+                "survivability_recovery": 4.0,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 7.5,
+                "overall": 5.17
+              },
+              "sustainedDps": 723.0,
+              "burstDps": 3246.9,
+              "life": 3321,
+              "es": 0,
+              "maxHits": {
+                "phys": 3321,
+                "fire": 11861,
+                "cold": 7220,
+                "lightning": 4204,
+                "chaos": 3321
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 57,
+                "lightning": 24,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.3,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.5,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 7.6,
+                "overall": 7.3
+              },
+              "sustainedDps": 62941.3,
+              "burstDps": 62941.3,
+              "life": 2875,
+              "es": 2607,
+              "maxHits": {
+                "phys": 5685,
+                "fire": 19579,
+                "cold": 19579,
+                "lightning": 19579,
+                "chaos": 16714
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.4,
+                "map_clear_qol": 7.5,
+                "sustained_boss_dps": 7.8,
+                "survivability_recovery": 7.6,
+                "budget_progression": 6.5,
+                "pob2_accuracy": 7.6,
+                "overall": 7.4
+              },
+              "sustainedDps": 158827.6,
+              "burstDps": 158827.6,
+              "life": 2852,
+              "es": 2873,
+              "maxHits": {
+                "phys": 5944,
+                "fire": 22019,
+                "cold": 22019,
+                "lightning": 22019,
+                "chaos": 17154
+              },
+              "resists": {
+                "fire": 77,
+                "cold": 77,
+                "lightning": 77,
+                "chaos": 75
+              },
+              "budget": "High Endgame (~40-55 Div)"
+            }
+          }
+        },
+        {
+          "slug": "ice_shot_three_ring_crit_ritualist",
+          "name": "3-Ring Cold Crit Ice Shot & Herald of Ice Bow Ritualist",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/huntress/ritualist/ice_shot_three_ring_crit_ritualist.xml",
+          "reportPath": "docs/gauntlet/builds/huntress/ritualist/ice_shot_three_ring_crit_ritualist_report.md",
+          "primarySkill": "Ice Shot",
+          "weaponSetup": "2H Bow (Fanatic Bow) + Quiver (Visceral Quiver) + 3 Rings",
+          "researchLinks": [
+            "https://poe2db.tw/us/Ritualist",
+            "https://poe2db.tw/us/Unfurled_Finger",
+            "https://poe2db.tw/us/Mystic_Attunement",
+            "https://poe2db.tw/us/Intricate_Sigils",
+            "https://poe2db.tw/us/As_the_Whispers_Demand",
+            "https://poe2db.tw/us/Ice_Shot",
+            "https://poe2db.tw/us/Herald_of_Ice",
+            "https://poe2db.tw/us/Freezing_Salvo",
+            "https://mobalytics.gg/poe-2/huntress-builds",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+cold+bow+ritualist+ice+shot"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Ritual Sacrifice",
+            "defence_or_companion_caveat: Deflection"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.5,
+                "sustained_boss_dps": 3.2,
+                "survivability_recovery": 3.8,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 7.4,
+                "overall": 5.28
+              },
+              "sustainedDps": 3169.1,
+              "burstDps": 10926.7,
+              "life": 2767,
+              "es": 0,
+              "maxHits": {
+                "phys": 2767,
+                "fire": 9882,
+                "cold": 5765,
+                "lightning": 5765,
+                "chaos": 2767
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 55,
+                "lightning": 55,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.7,
+                "sustained_boss_dps": 7.5,
+                "survivability_recovery": 7.3,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 7.8,
+                "overall": 7.42
+              },
+              "sustainedDps": 100026.4,
+              "burstDps": 100026.4,
+              "life": 3063,
+              "es": 2816,
+              "maxHits": {
+                "phys": 5879,
+                "fire": 20996,
+                "cold": 20996,
+                "lightning": 20996,
+                "chaos": 17884
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 8.1,
+                "sustained_boss_dps": 8.0,
+                "survivability_recovery": 7.4,
+                "budget_progression": 6.5,
+                "pob2_accuracy": 7.8,
+                "overall": 7.55
+              },
+              "sustainedDps": 214828.0,
+              "burstDps": 214828.0,
+              "life": 2501,
+              "es": 3163,
+              "maxHits": {
+                "phys": 5664,
+                "fire": 20978,
+                "cold": 20978,
+                "lightning": 20978,
+                "chaos": 17010
+              },
+              "resists": {
+                "fire": 76,
+                "cold": 76,
+                "lightning": 76,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~40-55 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "huntress/spirit_walker",
       "batch": 5,
       "className": "Huntress",
       "ascendancy": "Spirit Walker",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "primal_strikes_idolatry_buckler_spirit_walker",
+          "name": "Primal Strikes & Wild Protector Idolatry Spear-Buckler Spirit Walker",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/huntress/spirit_walker/primal_strikes_idolatry_buckler_spirit_walker.xml",
+          "reportPath": "docs/gauntlet/builds/huntress/spirit_walker/primal_strikes_idolatry_buckler_spirit_walker_report.md",
+          "primarySkill": "Primal Strikes",
+          "weaponSetup": "1H Temple Spear + Desert Buckler (6-Idol Idolatry)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Spirit_Walker",
+            "https://poe2db.tw/us/Wild_Protector",
+            "https://poe2db.tw/us/The_M%C3%B3rrigan%27s_Balance",
+            "https://poe2db.tw/us/Idolatry",
+            "https://poe2db.tw/us/Primal_Strikes",
+            "https://poe2db.tw/us/Lightning_Spear",
+            "https://poe2db.tw/us/Wolf_Pack",
+            "https://poe2db.tw/us/Loyalty",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe2/builds/huntress/spirit-walker",
+            "https://poe.ninja/poe2/builds"
+          ],
+          "engineGaps": [],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.2,
+                "map_clear_qol": 5.4,
+                "sustained_boss_dps": 4.2,
+                "survivability_recovery": 4.0,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 7.0,
+                "overall": 5.43
+              },
+              "sustainedDps": 11834.2,
+              "burstDps": 11834.2,
+              "life": 2780,
+              "es": 961,
+              "maxHits": {
+                "phys": 3884,
+                "fire": 13856,
+                "cold": 13856,
+                "lightning": 13856,
+                "chaos": 3261
+              },
+              "resists": {
+                "fire": 76,
+                "cold": 76,
+                "lightning": 76,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.4,
+                "sustained_boss_dps": 7.3,
+                "survivability_recovery": 6.3,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 8.6,
+                "overall": 7.3
+              },
+              "sustainedDps": 81444.6,
+              "burstDps": 81444.6,
+              "life": 2624,
+              "es": 2653,
+              "maxHits": {
+                "phys": 6049,
+                "fire": 13326,
+                "cold": 13326,
+                "lightning": 20940,
+                "chaos": 18289
+              },
+              "resists": {
+                "fire": 59,
+                "cold": 59,
+                "lightning": 75,
+                "chaos": 76
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 7.5,
+                "sustained_boss_dps": 7.6,
+                "survivability_recovery": 7.5,
+                "budget_progression": 6.6,
+                "pob2_accuracy": 8.7,
+                "overall": 7.57
+              },
+              "sustainedDps": 107088.6,
+              "burstDps": 107088.6,
+              "life": 2686,
+              "es": 2840,
+              "maxHits": {
+                "phys": 6374,
+                "fire": 23615,
+                "cold": 23615,
+                "lightning": 23615,
+                "chaos": 18249
+              },
+              "resists": {
+                "fire": 77,
+                "cold": 77,
+                "lightning": 77,
+                "chaos": 75
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        },
+        {
+          "slug": "wild_protector_wolf_pack_army_spirit_walker",
+          "name": "Wild Protector & Wolf Pack Sacred Unity Companion Army Spirit Walker",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/huntress/spirit_walker/wild_protector_wolf_pack_army_spirit_walker.xml",
+          "reportPath": "docs/gauntlet/builds/huntress/spirit_walker/wild_protector_wolf_pack_army_spirit_walker_report.md",
+          "primarySkill": "Wild Protector",
+          "weaponSetup": "1H Grand Spear + Stoic Sceptre (Discipline + Primate Idol)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Spirit_Walker",
+            "https://poe2db.tw/us/Wild_Protector",
+            "https://poe2db.tw/us/The_M%C3%B3rrigan%27s_Balance",
+            "https://poe2db.tw/us/Sacred_Unity",
+            "https://poe2db.tw/us/Vivid_Stampede",
+            "https://poe2db.tw/us/Primal_Bounty",
+            "https://poe2db.tw/us/Wolf_Pack",
+            "https://poe2db.tw/us/Loyalty",
+            "https://poe2db.tw/us/Stoic_Sceptre",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/builds/huntress/spirit-walker",
+            "https://poe.ninja/poe2/builds"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Primal Bounty",
+            "unmapped_skill_stat: Vivid Stampede",
+            "unparsed_passive: Sacred Unity",
+            "unparsed_passive: Vivid Stampede",
+            "unparsed_passive: Primal Bounty"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.3,
+                "map_clear_qol": 5.1,
+                "sustained_boss_dps": 4.5,
+                "survivability_recovery": 4.6,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 6.1,
+                "overall": 5.43
+              },
+              "sustainedDps": 17674.5,
+              "burstDps": 17674.5,
+              "life": 2516,
+              "es": 4267,
+              "maxHits": {
+                "phys": 6783,
+                "fire": 24225,
+                "cold": 24225,
+                "lightning": 24225,
+                "chaos": 4650
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.1,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.4,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 6.8,
+                "overall": 7.12
+              },
+              "sustainedDps": 122300.7,
+              "burstDps": 122300.7,
+              "life": 2167,
+              "es": 6122,
+              "maxHits": {
+                "phys": 9877,
+                "fire": 34828,
+                "cold": 34828,
+                "lightning": 34828,
+                "chaos": 24602
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.4,
+                "map_clear_qol": 7.3,
+                "sustained_boss_dps": 7.5,
+                "survivability_recovery": 7.7,
+                "budget_progression": 6.7,
+                "pob2_accuracy": 6.8,
+                "overall": 7.23
+              },
+              "sustainedDps": 208476.5,
+              "burstDps": 208476.5,
+              "life": 1935,
+              "es": 7995,
+              "maxHits": {
+                "phys": 11802,
+                "fire": 41723,
+                "cold": 41723,
+                "lightning": 41723,
+                "chaos": 27918
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "mercenary/witchhunter",
