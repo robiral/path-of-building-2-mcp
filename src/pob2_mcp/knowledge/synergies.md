@@ -110,6 +110,24 @@ because single-skill sheet DPS does not rise. When updating skills via `assemble
 
 ## PoB2 v0.26.0 Calculation Blind Spots
 
+Use `bleed_report(group=1, weapon_set=2, applications=[1, 4], hits_per_cycle=2, cycle_seconds=10)`
+to compare the imported main skill with Perforate Drill. Choose the actual group and weapon set.
+`nativeDrill` preserves the imported count override. `automatic` assumes continuous contact at
+the gem's hit frequency. The isolated comparison follows upstream PoB fe64d19f for the attack,
+melee and area flags, two-handed area bonus and Readied quality. Drill already has 400% more
+bleed magnitude. Its hits do not receive the separate Final Strike's Ancestral Crescendo bonus.
+
+The estimate assumes each specified hit applies bleed. It weights PoB's strongest bleed by time
+at each live application count, including gaps. Use `landed_interval` instead for regular applications.
+Check hit chance, bleed chance, contact and resources separately. Set `uses_per_cycle` for mana cost.
+Only set `blood_stance_within_8s` after entering Blood Stance within eight seconds with Champion
+of Theopolis allocated. This models the [Champion buff](https://poe2db.tw/us/Champion_of_Theopolis)
+for the entire comparison. Ready alone does not establish that buff.
+For a snapshot within [Master of the Arena](https://poe2db.tw/us/Master_of_the_Arena)'s
+20 seconds, set `master_of_the_arena` alone with both Champion nodes and Master allocated.
+Its 15% faster bleeds, 15% increased skill speed and 30% increased Armour and Evasion replace
+both Champions. The report does not predict buff uptime.
+
 Always inspect `blindSpots` from `inspect_skill`, `find_synergies`, `damage_audit` and `combat_report`:
 - **Empty `baseFlags = {}`**: Skills such as `Perforate`, `Bloodied Blade`, `Rending Dash`, `Sandblast`,
   `Summon Squire`, `War Banner`, `Mana Tempest`, `Cast on Elemental Ailment`, `Pain Offering`,
