@@ -63,17 +63,42 @@ local function isBuffGem(gem)
 	return first and (first.spiritReservationFlat or 0) > 0 or false
 end
 
-function M.capBuffLevel(gem, limit, output, isSecondary, overhead)
+local function resolveModDB(modDB)
+	if modDB ~= nil then return modDB end
+	local env = U.env and U.env()
+	return env and env.player and env.player.modDB or nil
+end
+
+local function highestSatisfies(modDB)
+	return modDB and modDB:Flag(nil, "GemAttributeRequirementsSatisfiedByHighestAttribute") or false
+end
+
+function M.gemReqMet(inst, output, modDB)
 	output = output or U.output()
-	local capOffAttr = isSecondary == true and isBuffGem(gem)
+	local anyHighest = highestSatisfies(resolveModDB(modDB))
+	local mult = output.GlobalGemAttributeRequirements or 1
+	local maxAttr = math.max(output.Str or 0, output.Dex or 0, output.Int or 0)
+	for _, attr in ipairs(ATTRS) do
+		local need = math.floor((inst["req" .. attr] or 0) * mult)
+		local have = anyHighest and maxAttr or (output[attr] or 0)
+		if need > have then return false, attr end
+	end
+	return true
+end
+
+function M.capBuffLevel(gem, limit, output, isSecondary, overhead, modDB)
+	output = output or U.output()
+	local anyHighest = highestSatisfies(resolveModDB(modDB))
+	local mult = output.GlobalGemAttributeRequirements or 1
+	local capOffAttr = isSecondary == true and isBuffGem(gem) and not anyHighest
 	local maxAttr = math.max(output.Str or 0, output.Dex or 0, output.Int or 0)
 	local minStats = gem.grantedEffect.levels[gem.Tier]
 	local minReqLv = minStats and minStats.levelRequirement or 1
 	local caps = {}
 	for _, attr in ipairs(ATTRS) do
-		local avail = output[attr] or 0
+		local avail = anyHighest and maxAttr or (output[attr] or 0)
 		if capOffAttr and (gem["req" .. attr] or 0) > 0 and avail < maxAttr * 0.75 then
-			local minReq = calcLib.getGemStatRequirement(minReqLv, gem["req" .. attr], false)
+			local minReq = math.floor(calcLib.getGemStatRequirement(minReqLv, gem["req" .. attr], false) * mult)
 			local existing = math.max(output["Req" .. attr] or 0, overhead and overhead[attr] or 0)
 			caps[attr] = math.min(avail, math.max(minReq, existing))
 		else
@@ -86,7 +111,7 @@ function M.capBuffLevel(gem, limit, output, isSecondary, overhead)
 		if req and req <= limit.level then
 			local ok = true
 			for _, attr in ipairs(ATTRS) do
-				if calcLib.getGemStatRequirement(req, gem["req" .. attr], false) > caps[attr] then
+				if math.floor(calcLib.getGemStatRequirement(req, gem["req" .. attr], false) * mult) > caps[attr] then
 					ok = false
 					break
 				end
@@ -97,9 +122,9 @@ function M.capBuffLevel(gem, limit, output, isSecondary, overhead)
 	return nil
 end
 
-function M.usableLevel(gem, limit, isSecondary)
+function M.usableLevel(gem, limit, isSecondary, modDB)
 	local build = U.build()
-	return M.capBuffLevel(gem, limit, U.output(), isSecondary == true, M.supportAttrOverhead(build))
+	return M.capBuffLevel(gem, limit, U.output(), isSecondary == true, M.supportAttrOverhead(build), resolveModDB(modDB))
 end
 
 local function computeDeficits(output)

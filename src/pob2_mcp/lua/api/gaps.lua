@@ -1,4 +1,5 @@
 local U = POBMCP.util
+local extra = dofile(POBMCP_API_DIR .. "/gaps_extra.lua")
 local M = {}
 
 local FLAG_CHECKS = {
@@ -333,6 +334,7 @@ function M.inspect(build, env)
 	checkTreeSkills(skill, env, globalMap, gaps)
 	checkUnparsedPassives(build, gaps)
 	checkDefenceAndCompanion(build, env, gaps)
+	extra.inspect(build, env, gaps)
 	return gaps
 end
 

@@ -229,10 +229,9 @@ end
 
 local function describe(group)
 	local first = group.gemList[1]
-	for _, attr in ipairs({ "Str", "Dex", "Int" }) do
-		if first["req"..attr] > U.output()[attr] then
-			U.fail("Insufficient %s for %s after recalculation", attr, first.nameSpec)
-		end
+	local ok, miss = attrBudget.gemReqMet(first, U.output(), U.env().player.modDB)
+	if not ok then
+		U.fail("Insufficient %s for %s after recalculation", miss, first.nameSpec)
 	end
 	local result = {
 		skill = first.nameSpec, variantId = first.gemData.variantId, gemLevel = first.level,

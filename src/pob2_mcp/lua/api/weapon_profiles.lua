@@ -117,8 +117,14 @@ local RANGED_TYPES = { Bow = true, Crossbow = true }
 local function clone(spec)
 	return {
 		main = spec.main, off = spec.off, attr = spec.attr,
+		mainTag = spec.mainTag, mainNotTag = spec.mainNotTag,
 		offTag = spec.offTag, offNotTag = spec.offNotTag, unarmed = spec.unarmed or false,
 	}
+end
+
+local function hollowPalm()
+	local build = U and U.build and U.build()
+	return build and build.spec and build.spec.allocNodes and build.spec.allocNodes[64601] ~= nil or false
 end
 
 local function gemRank(gem)
@@ -166,7 +172,9 @@ end
 
 function M.fromRequirement(req, className, tags, ascendancyName)
 	tags = tags or {}
-	className = className or (ascendancyName and ASCENDANCY_CLASS[ascendancyName]) or className
+	local base = M.classProfile(className, ascendancyName)
+	local resolvedClass = (base and base.className) or className
+	className = resolvedClass or className
 	local out
 	if not req or req == "" then
 		if tags.minion then
@@ -178,6 +186,10 @@ function M.fromRequirement(req, className, tags, ascendancyName)
 		else
 			out = { main = "Wand", off = "Focus", attr = "Intelligence", unarmed = false }
 		end
+	elseif req == "Quarterstaff" and hollowPalm() then
+		out = { attr = "Dexterity", unarmed = true }
+	elseif (req == "Spear, Bow" or req == "Spear, Bow, Crossbow") and resolvedClass == "Ranger" then
+		out = clone(EXACT["Bow"])
 	elseif EXACT[req] then
 		out = clone(EXACT[req])
 	elseif req == "One Hand Sword" or req == "One Hand Sword, Two Hand Sword" then
@@ -191,6 +203,9 @@ function M.fromRequirement(req, className, tags, ascendancyName)
 		out = martialForClass(className, req:find("Melee", 1, true) ~= nil, req:find("non-Talisman", 1, true) ~= nil)
 	else
 		out = martialForClass(className, false, false)
+	end
+	if out.main == "Crossbow" and (tags.ammunition or (not tags.grenade and not tags.totem)) then
+		out.mainNotTag = "cannon"
 	end
 	return applyProfile(out, className, ascendancyName, nil)
 end

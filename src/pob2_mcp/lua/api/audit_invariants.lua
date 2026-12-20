@@ -13,7 +13,8 @@ local LINE_RULES = {
 	{ mech = "blind", deny = { "cannot be blinded" }, any = { "blind effect", "blinded enem", "blinded by you", "per blinded", "against blinded", "vs blinded" } },
 	{ mech = "armour_break", deny = { "armour break taken" }, any = { "broken armour", "armour break" } },
 	{ mech = "ignite", deny = { "ignite on you", "cannot be ignited" }, any = { "when your hit ignites", "on ignite", "if you've ignited", "ignited by you", "ignite magnitude", "ignite duration", "flammability" } },
-	{ mech = "shield", any = { "block chance", "when you block", "damage blocked", "you've blocked", "holding a shield", "equipped shield" } },
+	{ mech = "shield", any = { "holding a shield", "equipped shield" } },
+	{ mech = "block", any = { "block chance", "when you block", "damage blocked", "you've blocked" } },
 	{ mech = "parry", any = { "parr" } },
 }
 
@@ -123,16 +124,16 @@ local function scanTextLines(lines, prod)
 end
 
 local function scanProducers(build, env, ws)
-	local prod = { sand_stance = false, blind = false, armour_break = false, ignite = false, shield = false, parry = false }
+	local prod = { sand_stance = false, blind = false, armour_break = false, ignite = false, shield = false, block = false, parry = false }
 	local player = env and env.player
 	local db, out = player and player.modDB, player and player.output
-	if out and (out.BlockChance or 0) > 0 then prod.shield = true end
+	if out and (out.BlockChance or 0) > 0 then prod.block = true end
 	local suffix, tab = ws == 1 and "" or (ws == 2 and " Swap" or (" Set " .. ws)), build and build.itemsTab
 	if tab and tab.slots and tab.items then
 		local off = tab.slots["Weapon 2" .. suffix]
 		local offItem = off and tab.items[off.selItemId]
 		if offItem and offItem.base and offItem.base.type == "Shield" then
-			prod.shield = true
+			prod.shield, prod.block = true, true
 			if offItem.base.tags and offItem.base.tags.buckler then prod.parry = true end
 		end
 		for slotName, slot in pairs(tab.slots) do
@@ -188,8 +189,8 @@ local function checkOrphaned(build, env, ws, prod, out)
 		local node = nodes[id]
 		local dn = node and node.dn or tostring(id)
 		if node and node.type ~= "ClassStart" and node.type ~= "AscendClassStart" and not EXEMPT_NODES[id] and not EXEMPT_NAMES[dn] then
-			if (id == 24736 or dn == "Knight of Chitus") and not prod.shield and not prod.parry then
-				emit(out, "orphaned_mechanic", "medium", dn, dn .. " invests in Block/Parry without Shield, Buckler, or Parry", { kind = "passive", nodeId = id, mechanic = "shield_or_parry" })
+			if (id == 24736 or dn == "Knight of Chitus") and not prod.block and not prod.parry then
+				emit(out, "orphaned_mechanic", "medium", dn, dn .. " invests in Block/Parry without Block, Shield, Buckler, or Parry", { kind = "passive", nodeId = id, mechanic = "shield_or_parry" })
 			elseif (id == 27513 or dn == "Material Solidification") and not prod.armour_break then
 				emit(out, "orphaned_mechanic", "medium", dn, dn .. " invests in Fully Broken Armour without an Armour Break producer", { kind = "passive", nodeId = id, mechanic = "armour_break" })
 			else
@@ -287,11 +288,31 @@ local function checkCharms(build, env, out)
 	end
 end
 
+local function checkUnresolvedGems(build, out)
+	for idx, grp in ipairs(build and build.skillsTab and build.skillsTab.socketGroupList or {}) do
+		if grp.enabled ~= false then
+			local label = (grp.displayLabel and grp.displayLabel ~= "" and grp.displayLabel)
+				or (grp.label and grp.label ~= "" and grp.label)
+				or ("Socket Group " .. idx)
+			for slotIdx, gem in ipairs(grp.gemList or {}) do
+				if gem.enabled ~= false and gemEffect(build, gem) == nil then
+					local spec, sid = tostring(gem.nameSpec or ""), gem.skillId
+					emit(out, "unresolved_gem_slot", "high", label,
+						string.format("Enabled gem slot %d in group %d (%s) could not be resolved (nameSpec=%q, skillId=%s).",
+							slotIdx, idx, label, spec, tostring(sid or "nil")),
+						{ groupIndex = idx, groupLabel = label, slotIndex = slotIdx, nameSpec = spec, skillId = sid, gemId = gem.gemId })
+				end
+			end
+		end
+	end
+end
+
 function M.inspect(build, env)
 	local findings = {}
 	local ws = (build and build.itemsTab and build.itemsTab.activeItemSet and build.itemsTab.activeItemSet.weaponSet) or 1
 	local prod = scanProducers(build, env, ws)
 	checkUnlockConstraints(build, findings)
+	checkUnresolvedGems(build, findings)
 	checkOrphaned(build, env, ws, prod, findings)
 	checkMetaAndDefaults(build, env, ws, findings)
 	checkCharms(build, env, findings)

@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StrictBool, StrictStr
 
 from .app import run_text, server
 from .toolset_budget import Label
@@ -16,7 +16,7 @@ Floor = Literal[
     "Armour", "Evasion", "PhysicalDamageReduction", "BlockChance", "PhysicalMaximumHitTaken",
     "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken",
 ]
-Config = dict[str, StrictBool | FiniteFloat]
+Config = dict[str, StrictBool | FiniteFloat | StrictStr]
 
 
 class Edit(BaseModel):
@@ -53,6 +53,7 @@ class Gems(Group):
 class Passives(Edit):
     nodes: list[int] | None = None
     refund: list[int] | None = None
+    variants: dict[int, int | str] | None = None
     attribute: Literal["Strength", "Dexterity", "Intelligence"] | None = None
     auto: bool = False
     skill: Label | None = None

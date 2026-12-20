@@ -77,12 +77,32 @@ local function byId(a, b)
 	return a.id < b.id
 end
 
-local function describeNode(id, node)
+local function variantOptions(node)
+	local options = {}
+	for _, opt in ipairs(node.options or {}) do
+		local stats = {}
+		for _, line in ipairs(opt.stats or opt.sd or {}) do
+			table.insert(stats, U.clean(line))
+		end
+		table.insert(options, { effectId = opt.effectId, name = U.clean(opt.dn or opt.name), stats = stats })
+	end
+	return options
+end
+POBMCP.variantOptions = variantOptions
+
+local function describeNode(id, node, override)
+	local active = override or node
 	local stats = {}
-	for _, line in ipairs(node.sd or {}) do
+	for _, line in ipairs(active.sd or {}) do
 		table.insert(stats, U.clean(line))
 	end
-	return { id = id, name = node.dn, type = node.type, stats = stats }
+	local row = { id = id, name = active.dn, type = node.type, stats = stats }
+	if node.isMultipleChoiceVariant then
+		row.isMultipleChoiceVariant = true
+		row.variantEffectId = active.variantEffectId
+		row.options = variantOptions(node)
+	end
+	return row
 end
 
 function M.catalog_nodes(args)
@@ -128,7 +148,7 @@ function M.catalog_loadout()
 	local build = U.build()
 	local passives, skills = {}, {}
 	for id, node in pairs(build.spec.allocNodes) do
-		table.insert(passives, describeNode(id, node))
+		table.insert(passives, describeNode(id, node, build.spec.hashOverrides[id]))
 	end
 	table.sort(passives, byId)
 	for index, group in ipairs(build.skillsTab.socketGroupList) do
