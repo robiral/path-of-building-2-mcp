@@ -112,8 +112,9 @@ def test_programmatic_fallback_and_skill_enrichment(engine):
     perf_raw = engine.call("skill_inspect", skill="Perforate")
     enriched = enrich_skill_inspect(perf_raw)
     assert enriched["name"] == "Perforate"
-    assert {"bleed", "blood_stance", "ready_stance", "sand_stance"} <= set(enriched["mechanics"]["produces"])
-    assert {"blood_stance", "ready_stance"} <= set(enriched["mechanics"]["consumes"])
+    assert {"bleed", "sand_disk"} <= set(enriched["mechanics"]["produces"])
+    assert not ({"blood_stance", "ready_stance", "sand_stance"} & set(enriched["mechanics"]["produces"]))
+    assert {"blood_stance", "ready_stance", "sand_stance"} <= set(enriched["mechanics"]["consumes"])
     kinds = {note["kind"] for note in enriched["blindSpotNotes"]}
     assert kinds == {"empty_base_flags", "unmapped_skill_stats", "multi_stat_set"}
 
