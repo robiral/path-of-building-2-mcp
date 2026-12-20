@@ -266,6 +266,27 @@ local function checkMetaAndDefaults(build, env, ws, out)
 	end
 end
 
+local function checkCharms(build, env, out)
+	local tab = build and build.itemsTab
+	if not (tab and tab.slots and tab.items) then return end
+	local db = env and env.player and env.player.modDB
+	local limit = db and math.max(0, math.min(3, db:Override(nil, "CharmLimit") or db:Sum("BASE", nil, "CharmLimit"))) or 0
+	local slots, maxSlot = {}, 0
+	for i = 1, 3 do
+		local name = "Charm " .. i
+		local slot = tab.slots[name]
+		if slot and slot.selItemId and slot.selItemId > 0 and tab.items[slot.selItemId] then
+			slots[#slots + 1] = name
+			maxSlot = i
+		end
+	end
+	if #slots > limit or maxSlot > limit then
+		emit(out, "charm_slot_overflow", "high", "Charms",
+			string.format("Equipped %d charm(s) (max slot Charm %d) exceeds belt CharmLimit %d.", #slots, maxSlot, limit),
+			{ charmLimit = limit, equippedCount = #slots, maxSlot = maxSlot, slots = slots })
+	end
+end
+
 function M.inspect(build, env)
 	local findings = {}
 	local ws = (build and build.itemsTab and build.itemsTab.activeItemSet and build.itemsTab.activeItemSet.weaponSet) or 1
@@ -273,6 +294,7 @@ function M.inspect(build, env)
 	checkUnlockConstraints(build, findings)
 	checkOrphaned(build, env, ws, prod, findings)
 	checkMetaAndDefaults(build, env, ws, findings)
+	checkCharms(build, env, findings)
 	return findings
 end
 

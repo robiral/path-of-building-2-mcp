@@ -1589,7 +1589,7 @@ Implicits: 1
 			Rarity: RARE
 Serpent Cord
 Fine Belt
-Charm Slots: 2
+Charm Slots: 3
 Crafted: true
 Prefix: {range:0.5}IncreasedLife10
 Prefix: {range:0.5}IncreasedMana9
@@ -1601,14 +1601,14 @@ Item Level: 75
 Quality: 0
 LevelReq: 62
 Implicits: 2
-Has 2 Charm Slot
+Has 3 Charm Slot
 Flasks gain 0.28 charges per Second
 {tags:resource,life}{prefix}+170 to maximum Life
 {tags:resource,mana}{prefix}+115 to maximum Mana
 {tags:elemental_resistance,fire_resistance,elemental,fire,resistance}{suffix}+38% to Fire Resistance
 {tags:cold_resistance,elemental_resistance,elemental,cold,resistance}{suffix}+38% to Cold Resistance
 {tags:elemental_resistance,lightning_resistance,elemental,lightning,resistance}{suffix}+38% to Lightning Resistance
-			<ModRange id="1" range="0.5" />
+			<ModRange id="1" range="1" />
 			<ModRange id="2" range="0.5" />
 			<ModRange id="3" range="0.5" />
 			<ModRange id="4" range="0.5" />
@@ -2054,7 +2054,7 @@ Implicits: 1
 			Rarity: RARE
 Serpent Cord
 Fine Belt
-Charm Slots: 2
+Charm Slots: 3
 Crafted: true
 Prefix: {range:0.5}IncreasedLife10
 Prefix: {range:0.5}IncreasedMana9
@@ -2066,14 +2066,14 @@ Item Level: 75
 Quality: 0
 LevelReq: 62
 Implicits: 2
-Has 2 Charm Slot
+Has 3 Charm Slot
 Flasks gain 0.28 charges per Second
 {tags:resource,life}{prefix}+170 to maximum Life
 {tags:resource,mana}{prefix}+115 to maximum Mana
 {tags:elemental_resistance,fire_resistance,elemental,fire,resistance}{suffix}+38% to Fire Resistance
 {tags:cold_resistance,elemental_resistance,elemental,cold,resistance}{suffix}+38% to Cold Resistance
 {tags:elemental_resistance,lightning_resistance,elemental,lightning,resistance}{suffix}+38% to Lightning Resistance
-			<ModRange id="1" range="0.5" />
+			<ModRange id="1" range="1" />
 			<ModRange id="2" range="0.5" />
 			<ModRange id="3" range="0.5" />
 			<ModRange id="4" range="0.5" />
@@ -2523,7 +2523,7 @@ Implicits: 1
 			Rarity: RARE
 Plague Cord
 Fine Belt
-Charm Slots: 2
+Charm Slots: 3
 Crafted: true
 Prefix: {range:0.5}IncreasedLife9
 Prefix: {range:0.5}IncreasedMana9
@@ -2535,14 +2535,14 @@ Item Level: 82
 Quality: 0
 LevelReq: 65
 Implicits: 2
-Has 2 Charm Slot
+Has 3 Charm Slot
 Flasks gain 0.28 charges per Second
 {tags:resource,life}{prefix}+150 to maximum Life
 {tags:resource,mana}{prefix}+115 to maximum Mana
 {tags:elemental_resistance,fire_resistance,elemental,fire,resistance}{suffix}+43% to Fire Resistance
 {tags:elemental_resistance,lightning_resistance,elemental,lightning,resistance}{suffix}+43% to Lightning Resistance
 {tags:chaos_resistance,chaos,resistance}{suffix}+26% to Chaos Resistance
-			<ModRange id="1" range="0.5" />
+			<ModRange id="1" range="1" />
 			<ModRange id="2" range="0.5" />
 			<ModRange id="3" range="0.5" />
 			<ModRange id="4" range="0.5" />

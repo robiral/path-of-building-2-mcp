@@ -2736,7 +2736,7 @@ Implicits: 0
 			<Slot itemId="0" itemPbURL="" name="Ring 3" />
 			<Slot itemId="55" itemPbURL="" name="Belt" />
 			<Slot itemId="58" itemPbURL="" name="Charm 1" />
-			<Slot itemId="56" itemPbURL="" name="Charm 2" />
+			<Slot itemId="0" itemPbURL="" name="Charm 2" />
 			<Slot itemId="0" itemPbURL="" name="Charm 3" />
 			<Slot itemId="57" itemPbURL="" name="Flask 1" />
 			<Slot itemId="59" itemPbURL="" name="Flask 2" />
@@ -2771,7 +2771,7 @@ Implicits: 0
 			<Slot itemId="0" itemPbURL="" name="Ring 3" />
 			<Slot itemId="70" itemPbURL="" name="Belt" />
 			<Slot itemId="73" itemPbURL="" name="Charm 1" />
-			<Slot itemId="71" itemPbURL="" name="Charm 2" />
+			<Slot itemId="0" itemPbURL="" name="Charm 2" />
 			<Slot itemId="0" itemPbURL="" name="Charm 3" />
 			<Slot itemId="72" itemPbURL="" name="Flask 1" />
 			<Slot itemId="74" itemPbURL="" name="Flask 2" />
@@ -2806,7 +2806,7 @@ Implicits: 0
 			<Slot itemId="0" itemPbURL="" name="Ring 3" />
 			<Slot itemId="86" itemPbURL="" name="Belt" />
 			<Slot itemId="89" itemPbURL="" name="Charm 1" />
-			<Slot itemId="87" itemPbURL="" name="Charm 2" />
+			<Slot itemId="0" itemPbURL="" name="Charm 2" />
 			<Slot itemId="0" itemPbURL="" name="Charm 3" />
 			<Slot itemId="88" itemPbURL="" name="Flask 1" />
 			<Slot itemId="90" itemPbURL="" name="Flask 2" />

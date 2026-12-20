@@ -256,3 +256,58 @@ def test_support_guard_triggers_and_traps(engine):
     warned = engine.call("gems_apply", skill="Earthquake", supports=["Armour Implosion"], stage=6)
     assert warned["groups"][0]["supports"] == ["Armour Implosion"]
     assert any("Armour Implosion" in w for w in warned["warnings"])
+
+
+def test_charm_slot_overflow_invariant(engine):
+    """Audit invariants flag charm count or slot index above belt CharmLimit and export POBMCP.auditInvariants."""
+    charm_a = "Rarity: NORMAL\nThawing Charm\n"
+    charm_b = "Rarity: NORMAL\nStaunching Charm\n"
+    charm_c = "Rarity: NORMAL\nAmethyst Charm\n"
+    belt_2 = "Rarity: NORMAL\nFine Belt\nCharm Slots: 2\nImplicits: 2\nHas 2 Charm Slot\nFlasks gain 0.28 charges per Second\n"
+    belt_1 = "Rarity: NORMAL\nInvoking Belt\nCharm Slots: 1\nImplicits: 2\n10% increased Cast Speed\nHas 1 Charm Slot\n"
+
+    _load_custom(
+        engine, "Witch", None, groups=[(["SparkPlayer"], True)],
+        items={"Belt": belt_2, "Charm 1": charm_a, "Charm 2": charm_b, "Charm 3": charm_c},
+    )
+    over_2 = _invariants(engine, "charm_slot_overflow")
+    assert len(over_2) == 1 and over_2[0]["severity"] == "high" and over_2[0]["subject"] == "Charms"
+    assert over_2[0]["detail"] == {
+        "charmLimit": 2, "equippedCount": 3, "maxSlot": 3, "slots": ["Charm 1", "Charm 2", "Charm 3"],
+    }
+    direct = json.loads(lua_exec(
+        engine,
+        "return require('dkjson').encode(POBMCP.auditInvariants.inspect(POBMCP.util.build(), POBMCP.util.env()))",
+    ))
+    assert [r for r in direct if r["code"] == "charm_slot_overflow"] == over_2
+
+    _load_custom(
+        engine, "Witch", None, groups=[(["SparkPlayer"], True)],
+        items={"Belt": belt_1, "Charm 1": charm_a, "Charm 2": charm_b},
+    )
+    over_1 = _invariants(engine, "charm_slot_overflow")
+    assert len(over_1) == 1
+    assert over_1[0]["detail"] == {"charmLimit": 1, "equippedCount": 2, "maxSlot": 2, "slots": ["Charm 1", "Charm 2"]}
+
+    _load_custom(
+        engine, "Witch", None, groups=[(["SparkPlayer"], True)],
+        items={"Belt": belt_1, "Charm 3": charm_c},
+    )
+    over_gap = _invariants(engine, "charm_slot_overflow")
+    assert len(over_gap) == 1
+    assert over_gap[0]["detail"] == {"charmLimit": 1, "equippedCount": 1, "maxSlot": 3, "slots": ["Charm 3"]}
+
+    _load_custom(engine, "Witch", None, groups=[(["SparkPlayer"], True)])
+    assert _invariants(engine, "charm_slot_overflow") == []
+
+    _load_custom(engine, "Witch", None, groups=[(["SparkPlayer"], True)], items={"Belt": belt_1, "Charm 1": charm_a})
+    assert _invariants(engine, "charm_slot_overflow") == []
+
+    engine.call("build_load_xml", xml=_VIPER_STRIKE_XML.read_text(encoding="utf-8"))
+    engine.call("loadout_select", name="L90 Endgame")
+    assert _invariants(engine, "charm_slot_overflow") == []
+    direct_clean = json.loads(lua_exec(
+        engine,
+        "return require('dkjson').encode(POBMCP.auditInvariants.inspect(POBMCP.util.build(), POBMCP.util.env()))",
+    ))
+    assert [r for r in direct_clean if r["code"] == "charm_slot_overflow"] == []

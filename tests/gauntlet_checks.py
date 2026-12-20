@@ -22,8 +22,9 @@ ATTR_CHECKS = (("Str", "ReqStr"), ("Dex", "ReqDex"), ("Int", "ReqInt"))
 LEVEL_PREFIX_RE = re.compile(r"^L(\d+)\b")
 TRAILING_WS_RE = re.compile(r"[ \t]+$")
 FORBIDDEN_REDIRECT_HOST = "vertexaisearch.cloud.google.com"
-ALWAYS_FAIL_INVARIANTS = frozenset({"unlock_constraint_violation", "meta_socket_limit_exceeded"})
+ALWAYS_FAIL_INVARIANTS = frozenset({"unlock_constraint_violation", "meta_socket_limit_exceeded", "charm_slot_overflow"})
 STRICT_AUDIT_INVARIANTS = frozenset({"orphaned_mechanic", "unsupported_default_attack"})
+_INSPECT_INVARIANTS_LUA = "return require('dkjson').encode(POBMCP.auditInvariants.inspect(POBMCP.util.build(), POBMCP.util.env()))"
 _UNLOCK_CONSTRAINT_PATH = (8693, 53405, 27373, 16725, 36629, 44659, 54232, 16168, 25374, 45969, 28510, 61438, 42350, 59779)
 
 _BFS_NODES_LUA = """
@@ -202,6 +203,7 @@ def validate_gauntlet_xml(engine, xml_text: str, label: str, *, strict_audit: bo
         if warnings := engine.call("build_info").get("warnings") or []:
             errors.append(f"{label} [{endgame_init['name']} direct] weapon set {ws}: PoB2 warnings {warnings}")
     measured: list[tuple[str, int]] = []
+    charm_reported: set[tuple[str, int]] = set()
     for loadout in loadouts:
         name = loadout["name"]
         shared_level = int(engine.call("loadout_select", name=name).get("sharedLevel") or 0)
@@ -212,6 +214,12 @@ def validate_gauntlet_xml(engine, xml_text: str, label: str, *, strict_audit: bo
             engine.call("loadout_select", name=name, weaponSet=ws)
             if warnings := engine.call("build_info").get("warnings") or []:
                 errors.append(f"{label} [{name}] weapon set {ws}: PoB2 warnings {warnings}")
+            if "charm_slot_overflow" in ALWAYS_FAIL_INVARIANTS:
+                invs = json.loads(lua_exec(engine, _INSPECT_INVARIANTS_LUA))
+                for inv in invs if isinstance(invs, list) else ():
+                    if inv.get("code") == "charm_slot_overflow":
+                        charm_reported.add((name, ws))
+                        errors.append(f"{label} [{name}] weapon set {ws}: auditInvariant {inv['code']} ({inv.get('subject', '?')}): {inv.get('summary', '')}")
         engine.call("loadout_select", name=name, weaponSet=1)
     if (endgame_name := _select_endgame_loadout(measured)) is None:
         return [*errors, f"{label}: missing Endgame loadout (name containing 'endgame' or level >= 85)"]
@@ -235,7 +243,11 @@ def validate_gauntlet_xml(engine, xml_text: str, label: str, *, strict_audit: bo
         errors.append(f"{label} [{endgame_name}]: damage_audit missing auditInvariants list")
     else:
         blocked = ALWAYS_FAIL_INVARIANTS | (STRICT_AUDIT_INVARIANTS if strict_audit else frozenset())
-        errors.extend(f"{label} [{endgame_name}]: auditInvariant {inv['code']} ({inv.get('subject', '?')}): {inv.get('summary', '')}" for inv in invariants if inv.get("code") in blocked)
+        errors.extend(
+            f"{label} [{endgame_name}]: auditInvariant {inv['code']} ({inv.get('subject', '?')}): {inv.get('summary', '')}"
+            for inv in invariants
+            if inv.get("code") in blocked and not (inv.get("code") == "charm_slot_overflow" and (endgame_name, 1) in charm_reported)
+        )
     return errors
 
 
@@ -339,9 +351,18 @@ def _build_synthetic_xml(
         fixture_items["7"] = belt_raw.replace("+115 to maximum Mana", "+140 to maximum Mana")
     elif bad_affix == "2socket_1h_dagger":
         fixture_items["9"] = craft("Glass Shank", [("LocalIncreasedPhysicalDamagePercent3", 0.5)]).replace("Quality: 0\n", "Quality: 20\nSockets: S S\nRune: Greater Iron Rune\nRune: Greater Iron Rune\n", 1)
+    if audit_defect == "charm_overflow":
+        for cid, cname in (("10", "Thawing Charm"), ("11", "Staunching Charm"), ("12", "Amethyst Charm")):
+            fixture_items[cid] = f"Rarity: NORMAL\n{cname}\n"
+    elif audit_defect == "charm_overflow_campaign":
+        fixture_items["10"] = "Rarity: NORMAL\nThawing Charm\n"
     for item_id, text in fixture_items.items():
         ET.SubElement(items, "Item", id=item_id).text = text
     slots = [("Weapon 1", "1"), ("Weapon 1 Swap", "6" if bad_swap else "2"), ("Amulet", "8")] + ([("Body Armour", "3"), ("Helmet", "4"), ("Ring 1", "5"), ("Belt", "7")] if cap_resists else [])
+    if audit_defect == "charm_overflow":
+        slots.extend([("Charm 1", "10"), ("Charm 2", "11"), ("Charm 3", "12")])
     for slot, item_id in slots:
-        end_is.find(f"Slot[@name='{slot}']").set("itemId", item_id)
+        (el if (el := end_is.find(f"Slot[@name='{slot}']")) is not None else ET.SubElement(end_is, "Slot", name=slot)).set("itemId", item_id)
+    if audit_defect == "charm_overflow_campaign":
+        (el if (el := base_is.find("Slot[@name='Charm 1']")) is not None else ET.SubElement(base_is, "Slot", name="Charm 1")).set("itemId", "10")
     return "\n".join(ln.rstrip(" \t") for ln in ET.tostring(root, encoding="unicode").splitlines())

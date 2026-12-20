@@ -165,16 +165,24 @@ local function sustain(output, warnings)
 		spiritUnreserved = output.SpiritUnreserved }
 	for _, pool in ipairs(pools) do
 		local key = pool == "EnergyShield" and "ES" or pool
-		local cost = output[key .. "Cost"] or 0
-		local rate = output[key .. "PerSecondCost"] or 0
 		local available = output[key .. "CostPayablePool"] or output[pool .. "Unreserved"] or output[pool]
+		local basePool = output[pool] or available
+		local rawPctCost, rawPctRate = output[key .. "PercentCost"], output[key .. "PercentPerSecondCost"]
+		local pctCost = rawPctCost and basePool and rawPctCost * basePool / 100 or 0
+		local pctRate = rawPctRate and basePool and rawPctRate * basePool / 100 or 0
+		local cost = (output[key .. "Cost"] or 0) + pctCost
+		local rate = (output[key .. "PerSecondCost"] or 0) + pctRate
+		local pctUnknown = (((rawPctCost or 0) > 0 or (rawPctRate or 0) > 0) and not basePool)
+			or (output[key .. "PercentHasCost"] and not rawPctCost)
+			or (output[key .. "PercentPerSecondHasCost"] and not rawPctRate)
 		local regen = output[pool .. "RegenRecovery"] or output[pool .. "Regen"]
 		local recovery = output["Net" .. pool .. "Regen"] or regen
 		local net = recovery and math.max(0, recovery)
-		if rate > 0 or cost > 0 or pool == "Mana" or output[key .. "HasCost"] or output[key .. "PerSecondHasCost"] then
+		if rate > 0 or cost > 0 or pool == "Mana" or output[key .. "HasCost"] or output[key .. "PerSecondHasCost"]
+			or output[key .. "PercentHasCost"] or output[key .. "PercentPerSecondHasCost"] or pctUnknown then
 			local fraction = 1
 			if (cost > 0 and not available) or output[key .. "HasCost"] and not output[key .. "Cost"]
-				or output[key .. "PerSecondHasCost"] and not output[key .. "PerSecondCost"] then
+				or output[key .. "PerSecondHasCost"] and not output[key .. "PerSecondCost"] or pctUnknown then
 				result.unknown = true
 				table.insert(warnings, pool .. " cost or payable pool unknown.")
 			elseif cost > 0 and cost > available then

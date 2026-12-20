@@ -1239,7 +1239,7 @@ Implicits: 2
 			Rarity: RARE
 Act6 Belt
 Heavy Belt
-Charm Slots: 2
+Charm Slots: 3
 Crafted: true
 Prefix: {range:0.7}IncreasedLife9
 Prefix: {range:0.68}IncreasedMana9
@@ -1251,14 +1251,14 @@ Item Level: 65
 Quality: 0
 LevelReq: 50
 Implicits: 2
-Has 2 Charm Slot
+Has 3 Charm Slot
 25% increased Stun Threshold
 {tags:resource,life}{prefix}+153 to maximum Life
 {tags:resource,mana}{prefix}+118 to maximum Mana
 {tags:elemental_resistance,fire_resistance,elemental,fire,resistance}{suffix}+35% to Fire Resistance
 {tags:chaos_resistance,chaos,resistance}{suffix}+19% to Chaos Resistance
 {tags:flat_life_regen,resource,life}{suffix}21.9 Life Regeneration per second
-			<ModRange id="1" range="0.5" />
+			<ModRange id="1" range="1" />
 			<ModRange id="2" range="0.5" />
 			<ModRange id="3" range="0.5" />
 			<ModRange id="4" range="0.5" />
@@ -1633,7 +1633,7 @@ Implicits: 2
 			Rarity: RARE
 Maps Belt
 Heavy Belt
-Charm Slots: 2
+Charm Slots: 3
 Crafted: true
 Prefix: {range:0.76}IncreasedLife10
 Prefix: {range:0.74}IncreasedMana9
@@ -1645,14 +1645,14 @@ Item Level: 75
 Quality: 0
 LevelReq: 56
 Implicits: 2
-Has 2 Charm Slot
+Has 3 Charm Slot
 25% increased Stun Threshold
 {tags:resource,life}{prefix}+174 to maximum Life
 {tags:resource,mana}{prefix}+119 to maximum Mana
 {tags:cold_resistance,elemental_resistance,elemental,cold,resistance}{suffix}+40% to Cold Resistance
 {tags:chaos_resistance,chaos,resistance}{suffix}+23% to Chaos Resistance
 {tags:flat_life_regen,resource,life}{suffix}27.9 Life Regeneration per second
-			<ModRange id="1" range="0.5" />
+			<ModRange id="1" range="1" />
 			<ModRange id="2" range="0.5" />
 			<ModRange id="3" range="0.5" />
 			<ModRange id="4" range="0.5" />
@@ -2025,7 +2025,7 @@ Implicits: 2
 			Rarity: RARE
 MidMap Belt
 Heavy Belt
-Charm Slots: 2
+Charm Slots: 3
 Crafted: true
 Prefix: {range:0.8}IncreasedLife10
 Prefix: {range:0.78}IncreasedMana9
@@ -2037,14 +2037,14 @@ Item Level: 80
 Quality: 0
 LevelReq: 56
 Implicits: 2
-Has 2 Charm Slot
+Has 3 Charm Slot
 25% increased Stun Threshold
 {tags:resource,life}{prefix}+175 to maximum Life
 {tags:resource,mana}{prefix}+120 to maximum Mana
 {tags:cold_resistance,elemental_resistance,elemental,cold,resistance}{suffix}+40% to Cold Resistance
 {tags:chaos_resistance,chaos,resistance}{suffix}+23% to Chaos Resistance
 {tags:flat_life_regen,resource,life}{suffix}28.1 Life Regeneration per second
-			<ModRange id="1" range="0.5" />
+			<ModRange id="1" range="1" />
 			<ModRange id="2" range="0.5" />
 			<ModRange id="3" range="0.5" />
 			<ModRange id="4" range="0.5" />
@@ -2417,7 +2417,7 @@ Implicits: 2
 			Rarity: RARE
 Sanguine Sash
 Heavy Belt
-Charm Slots: 2
+Charm Slots: 3
 Crafted: true
 Prefix: {range:0.86}IncreasedLife10
 Prefix: {range:0.84}IncreasedMana9
@@ -2429,14 +2429,14 @@ Item Level: 82
 Quality: 0
 LevelReq: 65
 Implicits: 2
-Has 2 Charm Slot
+Has 3 Charm Slot
 25% increased Stun Threshold
 {tags:resource,life}{prefix}+176 to maximum Life
 {tags:resource,mana}{prefix}+121 to maximum Mana
 {tags:elemental_resistance,fire_resistance,elemental,fire,resistance}{suffix}+44% to Fire Resistance
 {tags:chaos_resistance,chaos,resistance}{suffix}+27% to Chaos Resistance
 {tags:flat_life_regen,resource,life}{suffix}28.4 Life Regeneration per second
-			<ModRange id="1" range="0.5" />
+			<ModRange id="1" range="1" />
 			<ModRange id="2" range="0.5" />
 			<ModRange id="3" range="0.5" />
 			<ModRange id="4" range="0.5" />

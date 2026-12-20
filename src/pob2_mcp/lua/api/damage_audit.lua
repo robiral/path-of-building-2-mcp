@@ -1,6 +1,7 @@
 local U, H = POBMCP.util, POBMCP.handlers
 local gaps = dofile(POBMCP_API_DIR .. "/gaps.lua")
 local invariants = dofile(POBMCP_API_DIR .. "/audit_invariants.lua")
+POBMCP.auditInvariants = invariants
 local M = {}
 
 local function groups(build)
