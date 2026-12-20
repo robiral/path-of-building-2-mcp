@@ -1,5 +1,6 @@
 local U, H = POBMCP.util, POBMCP.handlers
 local gaps = dofile(POBMCP_API_DIR .. "/gaps.lua")
+local invariants = dofile(POBMCP_API_DIR .. "/audit_invariants.lua")
 local M = {}
 
 local function groups(build)
@@ -83,7 +84,9 @@ end
 
 local function compare(report)
 	H.build_load_xml(H.build_export())
-	local tab = U.build().configTab
+	local clone = U.build()
+	if clone.skillsTab then clone.skillsTab:UpdateGlobalGemCountAssignments() end
+	local tab = clone.configTab
 	local set = tab.configSets[tab.activeConfigSetId]
 	set.customModsList, tab.input.customMods = {}, nil
 	report.withoutCustomMods = recalculate(tab, report.configured, { "customMods", "customModsList" })
@@ -114,8 +117,12 @@ function M.damage_audit()
 			customModsList = set.customModsList or {} },
 	}
 	report.engineGaps = gaps.inspect(build, U.env())
+	report.auditInvariants = invariants.inspect(build, U.env())
 	local ok, err = pcall(compare, report)
 	U.main().modes.BUILD, U.history = build, history
+	if build.itemsTab then build.itemsTab:PopulateSlots() end
+	if build.skillsTab then build.skillsTab:UpdateGlobalGemCountAssignments() end
+	U.recalc()
 	if not ok then error(err, 0) end
 	return report
 end

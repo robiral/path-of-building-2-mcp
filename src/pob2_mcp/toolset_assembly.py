@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StrictBool
 from .app import run_text, server
 from .toolset_budget import Label
 
-Stage = Annotated[int, Field(ge=1, le=7)]
+Stage = Annotated[int, Field(ge=1, le=10)]
 Level = Annotated[int, Field(ge=1, le=100)]
 Limit = Annotated[int, Field(ge=1, le=100)]
 Enemy = Literal["mapping", "boss", "pinnacle"]
@@ -60,6 +60,7 @@ class Passives(Edit):
     stage: Stage | None = None
     points: int | None = None
     ascendancyPoints: int | None = None
+    includeQuestPoints: bool = False
 
 
 class Combat(Edit):
@@ -131,7 +132,7 @@ async def assemble_build(
     combat: Combat | None = None,
 ) -> str:
     """Apply one or more edits to the current build in argument order with one undo.
-    Use stage 1-6 for acts or 7 for endgame. For automatic choices supply auto and skill per edit.
+    Use stage 1-6 for acts or 7-10 for endgame. For automatic choices supply auto and skill per edit.
     Passives refund before allocation. Equipment accepts slot/raw items or hypothetical auto gear.
     Gems replace the main group. Supplying groups replaces all ordinary groups with main plus extras.
     Combat replaces supported conditions. Check returned stats and warnings before exporting.

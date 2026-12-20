@@ -2,11 +2,82 @@ local U = POBMCP.util
 local M = {}
 
 local DEX_CLASSES = { Shadow = true, Ranger = true, Huntress = true }
-local CLASS_ATTR = {
-	Warrior = "Strength", Duelist = "Strength", Mercenary = "Strength", Druid = "Strength",
-	Ranger = "Dexterity", Huntress = "Dexterity", Shadow = "Dexterity", Monk = "Dexterity",
-	Witch = "Intelligence", Sorceress = "Intelligence",
+local ATTR_DEF = { Strength = "Armour", Dexterity = "Evasion", Intelligence = "EnergyShield" }
+local DEF_ORDER = { "Armour", "Evasion", "EnergyShield" }
+
+local CLASS_PROFILE = {
+	Warrior = { attr = "Strength", defences = { "Armour" } },
+	Ranger = { attr = "Dexterity", defences = { "Evasion" } },
+	Huntress = { attr = "Dexterity", defences = { "Evasion" } },
+	Witch = { attr = "Intelligence", defences = { "EnergyShield" } },
+	Sorceress = { attr = "Intelligence", defences = { "EnergyShield" } },
+	Duelist = { attr = "Strength", secondaryAttr = "Dexterity", defences = { "Armour", "Evasion" } },
+	Mercenary = { attr = "Strength", secondaryAttr = "Dexterity", defences = { "Armour", "Evasion" } },
+	Shadow = { attr = "Dexterity", secondaryAttr = "Intelligence", defences = { "Evasion", "EnergyShield" } },
+	Monk = { attr = "Dexterity", secondaryAttr = "Intelligence", defences = { "Evasion", "EnergyShield" } },
+	Druid = { attr = "Strength", secondaryAttr = "Intelligence", defences = { "Armour", "EnergyShield" } },
 }
+
+local ASCENDANCY_CLASS = {
+	["Titan"] = "Warrior", ["Warbringer"] = "Warrior", ["Smith of Kitava"] = "Warrior",
+	["Deadeye"] = "Ranger", ["Pathfinder"] = "Ranger",
+	["Amazon"] = "Huntress", ["Ritualist"] = "Huntress", ["Spirit Walker"] = "Huntress",
+	["Infernalist"] = "Witch", ["Blood Mage"] = "Witch", ["Lich"] = "Witch", ["Abyssal Lich"] = "Witch",
+	["Stormweaver"] = "Sorceress", ["Chronomancer"] = "Sorceress", ["Disciple of Varashta"] = "Sorceress",
+	["Knight"] = "Duelist", ["Master at Arms"] = "Duelist",
+	["Witchhunter"] = "Mercenary", ["Gemling Legionnaire"] = "Mercenary", ["Tactician"] = "Mercenary",
+	["Assassin"] = "Shadow", ["Infiltrator"] = "Shadow",
+	["Invoker"] = "Monk", ["Acolyte of Chayula"] = "Monk", ["Martial Artist"] = "Monk",
+	["Oracle"] = "Druid", ["Shaman"] = "Druid",
+}
+
+local function classAttr(className, ascendancyName)
+	local base = M.classProfile(className, ascendancyName)
+	return base and base.attr or "Dexterity"
+end
+
+function M.classProfile(className, ascendancyName)
+	local asc = type(ascendancyName) == "string" and ascendancyName ~= "" and ascendancyName ~= "None" and ascendancyName or nil
+	local resolvedClass = (asc and ASCENDANCY_CLASS[asc]) or className
+	local base = CLASS_PROFILE[resolvedClass]
+	if not base then return nil end
+	local defs = {}
+	for i, d in ipairs(base.defences) do defs[i] = d end
+	return { attr = base.attr, secondaryAttr = base.secondaryAttr, defences = defs, className = resolvedClass }
+end
+
+local function secondaryFromGem(gem, primary)
+	if not gem then return nil end
+	local bestAttr, bestReq = nil, 0
+	for _, pair in ipairs({ { "Strength", gem.reqStr or 0 }, { "Dexterity", gem.reqDex or 0 }, { "Intelligence", gem.reqInt or 0 } }) do
+		if pair[1] ~= primary and pair[2] > bestReq then
+			bestAttr, bestReq = pair[1], pair[2]
+		end
+	end
+	return bestAttr
+end
+
+local function applyProfile(spec, className, ascendancyName, gem)
+	local base = M.classProfile(className, ascendancyName)
+	local secondary = secondaryFromGem(gem, spec.attr)
+	if not secondary and base then
+		if base.secondaryAttr and base.secondaryAttr ~= spec.attr then
+			secondary = base.secondaryAttr
+		elseif base.attr and base.attr ~= spec.attr then
+			secondary = base.attr
+		end
+	end
+	spec.secondaryAttr = secondary
+	local want = {}
+	if ATTR_DEF[spec.attr] then want[ATTR_DEF[spec.attr]] = true end
+	if secondary and ATTR_DEF[secondary] then want[ATTR_DEF[secondary]] = true end
+	local defences = {}
+	for _, key in ipairs(DEF_ORDER) do
+		if want[key] then table.insert(defences, key) end
+	end
+	spec.defences = defences
+	return spec
+end
 
 local EXACT = {
 	["Dual Swords"] = { main = "One Hand Sword", off = "One Hand Sword", attr = "Dexterity" },
@@ -93,45 +164,44 @@ local function martialForClass(className, meleeOnly, nonTalisman)
 	return clone(spec)
 end
 
-function M.fromRequirement(req, className, tags)
+function M.fromRequirement(req, className, tags, ascendancyName)
 	tags = tags or {}
+	className = className or (ascendancyName and ASCENDANCY_CLASS[ascendancyName]) or className
+	local out
 	if not req or req == "" then
 		if tags.minion then
-			return { main = "Sceptre", off = "Focus", attr = "Intelligence", unarmed = false }
+			out = { main = "Sceptre", off = "Focus", attr = "Intelligence", unarmed = false }
+		elseif tags.trap then
+			out = { main = "Trap", attr = "Intelligence", unarmed = false }
+		elseif tags.attack then
+			out = martialForClass(className, false, false)
+		else
+			out = { main = "Wand", off = "Focus", attr = "Intelligence", unarmed = false }
 		end
-		if tags.trap then
-			return { main = "Trap", attr = "Intelligence", unarmed = false }
-		end
-		if tags.attack then
-			return martialForClass(className, false, false)
-		end
-		return { main = "Wand", off = "Focus", attr = "Intelligence", unarmed = false }
-	end
-	local exact = EXACT[req]
-	if exact then
-		return clone(exact)
-	end
-	if req == "One Hand Sword" or req == "One Hand Sword, Two Hand Sword" then
-		return {
+	elseif EXACT[req] then
+		out = clone(EXACT[req])
+	elseif req == "One Hand Sword" or req == "One Hand Sword, Two Hand Sword" then
+		out = {
 			main = "One Hand Sword", off = "Shield",
 			attr = DEX_CLASSES[className] and "Dexterity" or "Strength", unarmed = false,
 		}
+	elseif req == "Unarmed" then
+		out = { attr = classAttr(className, ascendancyName), unarmed = true }
+	elseif req:match("^Any ") then
+		out = martialForClass(className, req:find("Melee", 1, true) ~= nil, req:find("non-Talisman", 1, true) ~= nil)
+	else
+		out = martialForClass(className, false, false)
 	end
-	if req == "Unarmed" then
-		return { attr = CLASS_ATTR[className] or "Dexterity", unarmed = true }
-	end
-	if req:match("^Any ") then
-		return martialForClass(className, req:find("Melee", 1, true) ~= nil, req:find("non-Talisman", 1, true) ~= nil)
-	end
-	return martialForClass(className, false, false)
+	return applyProfile(out, className, ascendancyName, nil)
 end
 
-function M.resolve(data, skill, className)
+function M.resolve(data, skill, className, ascendancyName)
 	local gem = M.findGem(data, skill)
 	if not gem then
 		U.fail("Unknown equipment skill '%s'", tostring(skill))
 	end
-	local out = M.fromRequirement(gem.weaponRequirements, className, gem.tags)
+	local out = M.fromRequirement(gem.weaponRequirements, className, gem.tags, ascendancyName)
+	applyProfile(out, className, ascendancyName, gem)
 	out.req = gem.weaponRequirements
 	return out
 end

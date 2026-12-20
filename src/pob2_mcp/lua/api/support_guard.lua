@@ -48,6 +48,59 @@ local DAMAGE_FLAGS = {
 }
 local DAMAGE_MASK = bit.bor(ModFlag.Melee, ModFlag.Area, ModFlag.Projectile, ModFlag.Spell)
 
+local TRIGGERED_SUBSKILL_TRAPS = {
+	TriggeredArmourImplosionPlayer = true,
+	TriggeredArmourExplosionPlayer = true,
+	TriggeredSupportDismemberPlayer = true,
+	TriggeredDeadlyResolvePlayer = true,
+	TriggeredLivingLightningAttackPlayer = true,
+	TriggeredLivingLightningAttackPlayerTwo = true,
+}
+
+local PURE_SPEED_STATS = {
+	["attack_speed_+%"] = true,
+	["base_cast_speed_+%"] = true,
+}
+
+local function triggeredSubskillTrap(support)
+	local addId = support and support.additionalGrantedEffectId1
+	if not (addId and TRIGGERED_SUBSKILL_TRAPS[addId]) then return nil end
+	local build = U.build()
+	local addSkill = build and build.data and build.data.skills and build.data.skills[addId]
+	local st = addSkill and addSkill.skillTypes
+	if st and (st[SkillType.SkillGrantedBySupport] or st[SkillType.Triggered]) then
+		return "Grants triggered sub-skill (" .. (addSkill.name or addId) .. ") that pads FullDPS or zeroes combat_report"
+	end
+	return nil
+end
+
+local function isCooldownTrap(active)
+	local age = active and active.grantedEffect
+	local st = age and age.skillTypes
+	if not (st and (st[SkillType.ThrowsTrap] or st[SkillType.TriggeredByTrap])) then return false end
+	local cd = age.levels and age.levels[1] and age.levels[1].cooldown or 0
+	return type(cd) == "number" and cd > 0
+end
+
+local function isPureSpeedSupport(effect, set)
+	local consts = set and set.constantStats
+	if not (consts and #consts > 0) then return false end
+	if #(set.stats or {}) > 0 or #(set.baseMods or {}) > 0 or #(effect.baseMods or {}) > 0 then return false end
+	for _, entry in ipairs(consts) do
+		if not PURE_SPEED_STATS[entry[1]] or (type(entry[2]) == "number" and entry[2] <= 0) then return false end
+	end
+	return true
+end
+
+local function isUnmappedElementalConfluence(effect, set)
+	if effect.id ~= "SupportElementalArmamentPlayerThree" then return false end
+	local build = U.build()
+	local globalMap = build and build.data and build.data.skillStatMap
+	local key = "support_attack_skills_elemental_damage_+%_final"
+	local mapped = (set and set.statMap and rawget(set.statMap, key) ~= nil) or (globalMap and globalMap[key] ~= nil)
+	return not mapped
+end
+
 local function hasAddSkillType(effect, target)
 	local add = target and effect.addSkillTypes
 	if not add then return false end
@@ -136,6 +189,14 @@ local function checkTrap(active, support)
 	local level = effect.levels and effect.levels[1]
 	if level and type(level.cooldown) == "number" and level.cooldown >= 5 then
 		return "Imposes a long cooldown lockout on supported skill"
+	end
+	local triggered = triggeredSubskillTrap(support)
+	if triggered then return triggered end
+	if isUnmappedElementalConfluence(effect, set) then
+		return "Unmapped Elemental Confluence damage stats in PoB2 v0.26.0 (disables elemental ailments with +0% modeled damage)"
+	end
+	if isCooldownTrap(active) and isPureSpeedSupport(effect, set) then
+		return "Pure attack/cast speed support does not reduce trap cooldown and inflates cooldown-blind trap DPS"
 	end
 	if hasEmptyBaseFlags(active) then
 		local mask = damageFlagMask(effect, set)

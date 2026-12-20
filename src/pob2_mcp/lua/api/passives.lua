@@ -1,6 +1,6 @@
 local U = POBMCP.util
 local M = {}
-local trials = { 0, 0, 2, 4, 4, 6, 8 }
+local trials = { 0, 0, 2, 4, 4, 6, 8, 8, 8, 8 }
 local attributes = { Str = "Strength", Dex = "Dexterity", Int = "Intelligence" }
 
 local function integer(value, min, max, label)
@@ -10,9 +10,19 @@ local function integer(value, min, max, label)
 	return value
 end
 
+local function questPoints(build, stage, level)
+	local total = 0
+	for _, quest in ipairs(build.data and build.data.questRewards or {}) do
+		if quest.questPoints and quest.Act <= (stage or 7) and level >= quest.AreaLevel then
+			total = total + quest.questPoints
+		end
+	end
+	return total
+end
+
 local function budget(args, build)
 	local level = integer(args.level or build.characterLevel, 1, build.characterLevel, "level")
-	local stage = args.stage and integer(args.stage, 1, 7, "stage")
+	local stage = args.stage and integer(args.stage, 1, 10, "stage")
 	local earned = 0
 	for index, threshold in ipairs({ 12, 25, 38, 50, 60, 65, 90 }) do
 		if level >= threshold then earned = trials[index] end
@@ -20,8 +30,9 @@ local function budget(args, build)
 	local _, asc, secondary = build.spec:CountAllocNodes()
 	local cap = math.min(earned, stage and trials[stage] or 8)
 	if build.spec.curAscendClassId == 0 then cap = 0 end
+	local maxPoints = level - 1 + (args.includeQuestPoints == true and questPoints(build, stage, level) or 0)
 	return {
-		points = integer(args.points or level - 1, 0, level - 1, "points"),
+		points = integer(args.points or maxPoints, 0, maxPoints, "points"),
 		ascendancyPoints = integer(args.ascendancyPoints or (stage and cap or asc + secondary), 0, cap, "ascendancyPoints"),
 	}
 end

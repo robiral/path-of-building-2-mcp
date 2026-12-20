@@ -1,0 +1,24 @@
+{
+  "root_cause": "weapon_profiles.lua only returned a single primary attribute without secondaryAttr or hybrid defence profiling across PoE2 1.0 classes and ascendancies, equipment.lua lacked stages 8-10, itemLevel propagation, hybrid armour ranking, secondary jewellery attribute fallback, stale-gear reset on auto re-equip, and post-passive base upgrading, gems.lua lacked stages 8-10, maxSockets, aggregated +5 support attribute budgeting, and off-attribute secondary buff capping, no live SwitchAttributeNode+ReplaceNode travel-node rebalancer or WS1/WS2 validator existed, and optimize.lua did not reject over-level or unparsed mod.extra implicit bases.",
+  "prevention": "Added full 10-class and 27-ascendancy attribute/defence profiling in weapon_profiles.lua, centralized cumulative +5 support overhead, live SwitchAttributeNode+ReplaceNode travel-node rebalancing with rollback, WS1/WS2 validation, and off-attribute buff capping in attribute_budget.lua, wired stages 1-10, itemLevel, hybrid armour/jewellery selection, and transactional POBMCP.upgradeBases in equipment.lua, wired stages 1-10, maxSockets, and attribute budgeting in gems.lua, and added base req.level and mod.extra implicit screening (exempting Charm triggers) in optimize.lua, verified by tests/test_attribute_realism.py.",
+  "scope": "Audited weapon_profiles.lua, equipment.lua, gems.lua, optimize.lua, and read-only PoB2 v0.26.0 CalcSetup.lua (support +5 color counting), CalcPerform.lua (requirementsTable), ImportTab.lua (SwitchAttributeNode+ReplaceNode), PassiveSpec.lua, and Data/Bases/*.lua across all 10 classes, 27 ascendancies, hybrid armour combos, Charm implicits, and weapon sets while preserving all existing locked suites.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/lua/api/weapon_profiles.lua",
+    "src/pob2_mcp/lua/api/attribute_budget.lua",
+    "src/pob2_mcp/lua/api/equipment.lua",
+    "src/pob2_mcp/lua/api/gems.lua",
+    "src/pob2_mcp/lua/api/optimize.lua",
+    "tests/test_attribute_realism.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_attribute_realism.py",
+    "command": "python -m pytest -q tests/test_attribute_realism.py tests/test_weapon_profiles.py tests/test_equipment.py tests/test_gems.py tests/test_slot_search.py tests/test_support_search.py",
+    "failure": "Before repair, weapon_profiles.resolve returned no secondaryAttr or hybrid defences, no attributeBudget module existed to count +5 support overhead, flex travel nodes live with ReplaceNode, cap off-attribute secondary buff gems, or validate WS1/WS2, equipment.lua and gems.lua rejected stages 8-10 and lacked upgradeBases/itemLevel/maxSockets, and optimize.lua accepted over-level and unparsed mod.extra implicit bases.",
+    "success": "All 18 tests across test_attribute_realism.py, test_weapon_profiles.py, test_equipment.py, test_gems.py, test_slot_search.py, and test_support_search.py passed with 0 skips (plus test_support_guard.py, test_skill_matrix.py, and test_melee_progression.py green), verifying support +5 overhead, live travel-node flexing and rollback, off-attribute buff capping, post-passive upgradeBases with rollback and WS1/WS2 checks, all 10 classes and 27 ascendancies, hybrid armour selection, stages 8-10, itemLevel propagation, and optimize.lua over-level and mod.extra screening.",
+    "mutation": "In src/pob2_mcp/lua/api/attribute_budget.lua line 124 (applyNodeAttr), mutated `if spec.hashOverrides[nodeId] then` to `if false and spec.hashOverrides[nodeId] then` to bypass immediate ReplaceNode after SwitchAttributeNode. Ran `python -m pytest -q tests/test_attribute_realism.py::test_post_passive_upgrade_and_attr_budget` and observed failure at tests/test_attribute_realism.py:104 `assert flex_out[\"res1\"][\"ok\"] is True` (`AssertionError: assert False is True`, exit 1). Reversed exact 1-line edit byte-for-byte and re-ran full proof command green (18 passed, 0 skips).",
+    "sha256": "f27e2d8ee5925d1a9dc3be242e0b7fbea1cf4b9b263bfa4dd32193ef9d8b33cc"
+  }
+}

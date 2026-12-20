@@ -1,6 +1,8 @@
 local U = POBMCP.util
 local guard = dofile(POBMCP_API_DIR .. "/support_guard.lua")
 POBMCP.supportGuard = guard
+local attrBudget = POBMCP.attributeBudget or dofile(POBMCP_API_DIR .. "/attribute_budget.lua")
+POBMCP.attributeBudget = attrBudget
 local M = {}
 local stages = { 12, 25, 38, 50, 60, 65, 90 }
 local sockets = { 2, 2, 3, 3, 4, 4, 5 }
@@ -21,11 +23,15 @@ local function bounds(args)
 	while stage < 7 and level > stages[stage] do
 		stage = stage + 1
 	end
-	if args.stage and not stages[args.stage] then
-		U.fail("Expected stage 1 through 7")
+	if args.stage ~= nil and (type(args.stage) ~= "number" or args.stage % 1 ~= 0 or args.stage < 1 or args.stage > 10) then
+		U.fail("Expected stage 1 through 10")
 	end
-	stage = math.min(stage, args.stage or stage)
-	return { level = level, maxTier = math.min(stage, 5), slots = sockets[stage] }
+	stage = math.min(stage, math.min(args.stage or stage, 7))
+	local slots = args.maxSockets ~= nil and args.maxSockets or sockets[stage]
+	if type(slots) ~= "number" or slots % 1 ~= 0 or slots < 0 or slots > 5 then
+		U.fail("Expected maxSockets 0 through 5")
+	end
+	return { level = level, maxTier = math.min(stage, 5), slots = slots }
 end
 
 local function available(gem, support)
@@ -58,22 +64,8 @@ local function resolve(name, support, optional)
 	return match
 end
 
-local function usableLevel(gem, limit)
-	for level = gem.naturalMaxLevel, gem.Tier, -1 do
-		local stats = gem.grantedEffect.levels[level]
-		local req = stats and stats.levelRequirement
-		if req and req <= limit.level then
-			local valid = true
-			for _, attr in ipairs({ "Str", "Dex", "Int" }) do
-				if calcLib.getGemStatRequirement(req, gem["req"..attr], false) > U.output()[attr] then
-					valid = false
-				end
-			end
-			if valid then
-				return level
-			end
-		end
-	end
+local function usableLevel(gem, limit, secondary)
+	return attrBudget.usableLevel(gem, limit, secondary)
 end
 
 local function compatible(active, gem, limit)
@@ -183,8 +175,9 @@ local function starterFor(gem, limit)
 end
 
 local function prepare(args, limit, warnings, secondary)
+	local isSecondary = args.includeInFullDPS == false or (secondary and args.includeInFullDPS ~= true)
 	local gem = resolve(args.skill, false)
-	local level = usableLevel(gem, limit)
+	local level = usableLevel(gem, limit, isSecondary)
 	if not level and args.auto then
 		local starter = starterFor(gem, limit)
 		if not starter then
@@ -192,7 +185,7 @@ local function prepare(args, limit, warnings, secondary)
 		end
 		table.insert(warnings, gem.name .. " requires more levels or attributes. Using " .. starter.name)
 		gem = starter
-		level = usableLevel(gem, limit)
+		level = usableLevel(gem, limit, isSecondary)
 	end
 	if not level then
 		U.fail("%s requires more levels or attributes (tier %d)", gem.name, gem.Tier)
@@ -202,12 +195,9 @@ local function prepare(args, limit, warnings, secondary)
 		U.fail("Expected a positive integer skill count")
 	end
 	local group = {
-		enabled = true, includeInFullDPS = true, groupCount = count,
+		enabled = true, includeInFullDPS = not isSecondary, groupCount = count,
 		mainActiveSkill = 1, mainActiveSkillCalcs = 1, gemList = { instance(gem, level) },
 	}
-	if args.includeInFullDPS == false or secondary and args.includeInFullDPS ~= true then
-		group.includeInFullDPS = false
-	end
 	local families = {}
 	for _, name in ipairs(args.supports or {}) do
 		local support = resolve(name, true)
@@ -251,10 +241,11 @@ local function optimise(group, limit)
 	while #group.gemList <= limit.slots do
 		local best
 		for _, gem in ipairs(choices) do
-			if not used[gem.gemFamily or gem.id] then
+			if not used[gem.gemFamily or gem.id] and attrBudget.fitsSupport(U.build(), gem, U.output()) then
 				table.insert(group.gemList, instance(gem, 1))
 				local value = refresh(group)
-				if value > score and applied(U.env().player.mainSkill, gem) and U.output().SpiritUnreserved >= 0 then
+				if value > score and applied(U.env().player.mainSkill, gem) and U.output().SpiritUnreserved >= 0
+					and attrBudget.meetsAttrs(U.output()) then
 					best, score = gem, value
 				end
 				table.remove(group.gemList)

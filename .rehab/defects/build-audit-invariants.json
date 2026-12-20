@@ -1,0 +1,24 @@
+{
+  "root_cause": "damage_audit did not validate passive unlockConstraint prerequisites, orphaned mechanic investments, Meta socket 5-gem limits, or unsupported weapon default attacks, and its temporary XML load polluted PoB2's global GlobalGemAssignments table so subsequent weapon-set switches emitted false gem-group-count warnings; meanwhile support_guard missed triggered FullDPS-padding supports, unmapped Elemental Confluence, and cooldown-blind trap speed supports, and combat_report zeroed or mis-scaled paired ThrowsTrap/TriggeredByTrap skills (whose identical names collide on cacheSkillUUID) and non-channel showAverage skills like Viper Strike.",
+  "prevention": "Added read-only audit_invariants.lua attached as report.auditInvariants in damage_audit.lua (leaving engineGaps intact) plus unconditional PopulateSlots, UpdateGlobalGemCountAssignments, and recalc sync on damage_audit restore; extended support_guard.lua to flag confirmed FullDPS-padding triggered sub-skill supports (preserving Bursting Plague), unmapped Elemental Confluence, and pure speed supports on cooldown-gated traps (exempting Weaver's Trap); and added combat_skills.lua wired into combat.lua for cooldown-gated paired trap DPS/sustain via collision-safe CALCULATOR pass and non-channel non-stage showAverage DPS fallback (preserving Flameblast and MetaCastOnCrit).",
+  "scope": "Audited damage_audit.lua, support_guard.lua, combat.lua, gaps.lua, pinned PoB2 v0.26.0 Calcs.lua, CalcPerform.lua, CalcOffence.lua, CalcSetup.lua, Common.lua, SkillsTab.lua, PassiveSpec.lua, Gems.lua, SkillStatMap.lua, and all eight Batch 1 gauntlet XMLs across all four invariant classes, triggered/unmapped/trap-speed supports, and paired trap / showAverage combat behaviors.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "src/pob2_mcp/lua/api/audit_invariants.lua",
+    "src/pob2_mcp/lua/api/damage_audit.lua",
+    "src/pob2_mcp/lua/api/support_guard.lua",
+    "src/pob2_mcp/lua/api/combat_skills.lua",
+    "src/pob2_mcp/lua/api/combat.lua",
+    "tests/test_audit_invariants.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_audit_invariants.py",
+    "command": "python -m pytest -q tests/test_audit_invariants.py tests/test_damage_audit.py tests/test_parity_a.py tests/test_engine_gaps.py tests/test_support_guard.py",
+    "failure": "Before repair, damage_audit returned no auditInvariants and left GlobalGemAssignments polluted causing false 9-group warnings on loadout_weapon_set(2); support_guard admitted Elemental Confluence and Rapid Attacks II on Fire Trap and left Armour Implosion/Dismember/Living Lightning/Deadly Resolve unflagged; combat_report returned sustainedDPS=0 for Fire Trap and Viper Strike.",
+    "success": "All 19 tests across tests/test_audit_invariants.py, tests/test_damage_audit.py, tests/test_parity_a.py, tests/test_engine_gaps.py, and tests/test_support_guard.py passed with 0 skips (plus all 3 locked tests in test_support_search.py and test_optimizer_stdio.py passed).",
+    "mutation": "Mutation 1 changed `if #missing > 0 or (reqAsc ~= nil and reqAsc ~= curAsc) then` to `if false then` at src/pob2_mcp/lua/api/audit_invariants.lua:176; test_audit_invariants_and_trap_combat failed at `assert \"Master of the Arena\" in uc` (`in {}`, exit 1); restored byte-exact (sha256 0ba712d7a6eb620e93eb568dd5a2f71f6858cd0d89030b03f4396c522d556666). Mutation 2 changed `if effCD <= 0 then return nil end` to `if true then return nil end` at src/pob2_mcp/lua/api/combat_skills.lua:60; test_audit_invariants_and_trap_combat failed on Fire Trap cooldown-gated DPS at `eff_cd = ft_row[\"cooldown\"]` (`KeyError: 'cooldown'`, exit 1); restored byte-exact (sha256 323b67574ec5a26fd78484e272df6c5f8c5b13d3314e48c8b0623cdb06cff35d) and re-ran full 19-test proof suite green.",
+    "sha256": "8056f10b2e08556e1fbbae1b77baca2dd62d33790be716ec6f5a8cb31156c58f"
+  }
+}
