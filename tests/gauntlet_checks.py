@@ -178,7 +178,7 @@ def validate_report_text(report_text: str, label: str) -> list[str]:
     return [f"{label}: report must not contain {FORBIDDEN_REDIRECT_HOST} redirect URLs"] if FORBIDDEN_REDIRECT_HOST in report_text.lower() else []
 
 
-def validate_gauntlet_xml(engine, xml_text: str, label: str, *, strict_audit: bool = False) -> list[str]:
+def validate_gauntlet_xml(engine, xml_text: str, label: str, *, strict_audit: bool = True) -> list[str]:
     """Validate a consolidated multi-loadout PoB2 XML build against gauntlet invariants."""
     errors: list[str] = []
     if bad_ws := [idx for idx, ln in enumerate(xml_text.splitlines(), 1) if TRAILING_WS_RE.search(ln)]:
@@ -276,7 +276,7 @@ def validate_ledger_build_entry(entry: dict[str, Any], grade_axes: list[str], re
 def _build_synthetic_xml(
     engine, *, auto_mode: bool = True, cap_resists: bool = True, bad_swap: bool = False,
     bad_affix: str | None = None, endgame_boss: str | None = None, stale_skills: bool = False,
-    audit_defect: str | None = None, support_default: bool = False,
+    audit_defect: str | None = None, support_default: bool = True,
 ) -> str:
     engine.call("build_new", className="Duelist", ascendancy="Knight", level=90)
     seed_ids = ",".join(str(i) for i in (_UNLOCK_CONSTRAINT_PATH if audit_defect == "unlock_constraint" else ()))

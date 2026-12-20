@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <PathOfBuilding2>
 	<Build ascendClassName="Assassin" characterLevelAutoMode="true" className="Shadow" level="90" mainSocketGroup="1" targetVersion="0_1" viewMode="TREE">
 		<PlayerStat stat="AverageDamage" value="8453.6412694854" />
@@ -3197,6 +3196,12 @@ Implicits: 0
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
 			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks I" quality="0" skillId="SupportRapidAttacksPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempo" variantId="RapidAttacksSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
 		</SkillSet>
 		<SkillSet id="2" title="L25 Act 2">
 			<Skill enabled="true" groupCount="1" includeInFullDPS="false" label="Blade of Night (Act 2)" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">
@@ -3231,6 +3236,16 @@ Implicits: 0
 			</Skill>
 			<Skill enabled="true" groupCount="1" includeInFullDPS="false" label="Wind Dancer" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">
 				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" gemId="Metadata/Items/Gem/SkillGemWindDancer" level="7" nameSpec="Wind Dancer" quality="0" skillId="WindDancerPlayer" statSetIndex="1" statSetIndexCalcs="1" variantId="WindDancer">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks I" quality="0" skillId="SupportRapidAttacksPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempo" variantId="RapidAttacksSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
 					<StatSetIndex grantedEffect="index" index="1" />
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
@@ -3291,6 +3306,16 @@ Implicits: 0
 			</Skill>
 			<Skill enabled="true" groupCount="1" includeInFullDPS="false" label="Wind Dancer" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">
 				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" gemId="Metadata/Items/Gem/SkillGemWindDancer" level="12" nameSpec="Wind Dancer" quality="0" skillId="WindDancerPlayer" statSetIndex="1" statSetIndexCalcs="1" variantId="WindDancer">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks I" quality="0" skillId="SupportRapidAttacksPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempo" variantId="RapidAttacksSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
 					<StatSetIndex grantedEffect="index" index="1" />
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
@@ -3383,6 +3408,26 @@ Implicits: 0
 			</Skill>
 			<Skill enabled="true" groupCount="1" includeInFullDPS="false" label="Withering Presence" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">
 				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" gemId="Metadata/Items/Gem/SkillGemWitheringPresence" level="16" nameSpec="Withering Presence" quality="0" skillId="WitheringPresencePlayer" statSetIndex="1" statSetIndexCalcs="1" variantId="WitheringPresence">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="ParryDaggerPlayer" removedSlot="Weapon 2" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 2" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Mobility" quality="0" skillId="SupportMobilityPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMobility" variantId="MobilitySupport">
 					<StatSetIndex grantedEffect="index" index="1" />
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
@@ -3487,6 +3532,26 @@ Implicits: 0
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
 			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1 Swap" removedSource="Default Attack" set1="false" set2="true" set3="false" slot="Weapon 1 Swap" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
 		</SkillSet>
 		<SkillSet id="6" title="L80 Mid Maps">
 			<Skill enabled="true" groupCount="1" includeInFullDPS="false" label="Blade of Night (Mid Maps)" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">
@@ -3583,6 +3648,26 @@ Implicits: 0
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
 				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" gemId="Metadata/Items/Gems/SupportGemCannibalism" level="1" nameSpec="Cannibalism I" quality="0" skillId="SupportCannibalismPlayer" statSetIndex="1" statSetIndexCalcs="1" variantId="CannibalismSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1 Swap" removedSource="Default Attack" set1="false" set2="true" set3="false" slot="Weapon 1 Swap" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
 					<StatSetIndex grantedEffect="index" index="1" />
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
@@ -3689,6 +3774,26 @@ Implicits: 0
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
 				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" gemId="Metadata/Items/Gems/SupportGemCannibalism" level="1" nameSpec="Cannibalism I" quality="0" skillId="SupportCannibalismPlayer" statSetIndex="1" statSetIndexCalcs="1" variantId="CannibalismSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1 Swap" removedSource="Default Attack" set1="false" set2="true" set3="false" slot="Weapon 1 Swap" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
 					<StatSetIndex grantedEffect="index" index="1" />
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>

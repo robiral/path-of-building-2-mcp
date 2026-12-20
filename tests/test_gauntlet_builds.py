@@ -119,13 +119,13 @@ def test_validator_rejects_trailing_whitespace_and_audit_invariants(engine):
     assert any("meta_socket_limit_exceeded" in e for e in meta_errs), meta_errs
 
     orphan_xml = _build_synthetic_xml(engine, audit_defect="orphaned")
-    assert not any("orphaned_mechanic" in e for e in validate_gauntlet_xml(engine, orphan_xml, "synthetic-orphan-default"))
-    orphan_strict = validate_gauntlet_xml(engine, orphan_xml, "synthetic-orphan-strict", strict_audit=True)
+    assert not any("orphaned_mechanic" in e for e in validate_gauntlet_xml(engine, orphan_xml, "synthetic-orphan-optout", strict_audit=False))
+    orphan_strict = validate_gauntlet_xml(engine, orphan_xml, "synthetic-orphan-strict")
     assert any("orphaned_mechanic" in e for e in orphan_strict), orphan_strict
 
-    default_strict = validate_gauntlet_xml(engine, clean_xml, "synthetic-default-strict", strict_audit=True)
+    default_strict = validate_gauntlet_xml(engine, _build_synthetic_xml(engine, support_default=False), "synthetic-default-strict")
     assert any("unsupported_default_attack" in e for e in default_strict), default_strict
-    assert validate_gauntlet_xml(engine, _build_synthetic_xml(engine, support_default=True), "synthetic-strict-clean", strict_audit=True) == []
+    assert validate_gauntlet_xml(engine, clean_xml, "synthetic-strict-clean") == []
 
 
 def test_all_disk_gauntlet_builds_valid(engine):

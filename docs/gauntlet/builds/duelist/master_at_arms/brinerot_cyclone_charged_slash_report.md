@@ -4,7 +4,7 @@
 
 - **Class / Ascendancy:** Duelist — Master at Arms (PoE2 1.0 *Conquerors of Wraeclast*)
 - **Primary Skill:** `Cyclone` (Channelling Dual Swords / 2H Sword elemental Lightning/Cold attacker; `Bloodied Blade` + `Charged Slash` at L1 Act 1, transitioning to `Cyclone` from L25 Act 2 through L90 Endgame) linked with `Elemental Armament II`, `Lightning Attunement`, `Deliberation`, `Close Combat II`, and `Rapid Attacks II`.
-- **Secondary / Synergy Loop:** `Conduit of the Stormy Seas` (granted by Brinerot Warband — throws WS2 2H Lightning Sword to drop two electrified Conduits), `Charged Slash` (projectile burst & Strike trigger), `Blade Conduit` (`Electrocute` buildup & AoE), `Herald of Thunder` (lightning clear chains), `Wind Dancer` (`Clarity II`), `Combat Frenzy` (`Vitality II` — automated Frenzy Charges from Electrocute/Freeze), `Bloodied Blade` (`Rage II` generator).
+- **Secondary / Synergy Loop:** `Conduit of the Stormy Seas` (granted by Brinerot Warband — throws WS2 2H Lightning Sword to drop two electrified Conduits), `Charged Slash` (`Lightning Attunement`, `Rapid Attacks II`, `Close Combat II`, `Electrocute` — projectile burst, Strike trigger for `Brinerot Arc`, and `Electrocute` primer for `The Storm Lord`), `Herald of Thunder` (`Elemental Armament II`, `Magnified Area II`, `Clarity II`, `Vitality II` — lightning clear chains + passive Mana & Life sustain carrier), plus supported weapon defaults across all 3 sets (`Sword Slash` with `Culling Strike II` + `Shock` on WS1/WS3 and `Shock` on WS2; `Parry` with `Shattering Parry` on WS1/WS2/WS3), keeping total counted groups strictly within PoB2 v0.26.0's `9`-group cap (`3` player + `6` Default Attack = `9/9`) with `0` warnings and `0` `auditInvariants`. Earlier campaign loadouts (`L45..L75`) also leverage `Combat Frenzy` / `Wind Dancer` / `Blade Conduit` while fewer weapon-set defaults are active.
 - **Ascendancy Path (8 pts):**
   - `Lessons in War` (`635` -> **Brinerot: `Conduit of the Stormy Seas`**, `effectId=20051`) + all 4 Brinerot Warband notables:
     - `The Storm Lord` (`9029` — Targets you Electrocute are Shocked)
@@ -14,9 +14,9 @@
   - `Manifold Master` (`50042` via `34463` `+1 Passive Point`) -> +1 Weapon Set (3 total), 20% reduced Martial Weapon attribute requirements, 6 Weapon Set skill points, and free Weapon Mastery: **`Weapon Mastery: Pinpoint`** (`49122` — accuracy/crit precision focus).
 - **Weapon Set Layout (3 Active Sets via `Manifold Master`, 100% native `Crafted: true` legal PoB2 gear):**
   - **WS1 (Main Spin-to-Win):** Dual Lightning/Cold `Sabres` (`Tempest Sovereign` + `Brinerot Sovereign`, ilvl 82, 3P/3S each: `Adds 9 to 226 Lightning`, `Adds 79 to 120 Cold`, `97%` Elemental Damage with Attacks, `28%` Attack Speed, `+4 to Level of all Melee Skills`, `64%` Crit Chance, 20% Quality, 1x `Perfect Storm Rune` -> Gem Level 32 `Cyclone` with `+2` Bracers & `+2` Amulet at `7.97 APS`, `147.4%` Movement Speed, `100%` Hit Chance).
-  - **WS2 (Brinerot Conduit Thrower & 2H Swap):** High-Lightning 2H `Balanced Longsword` (`Tsoatha Conduit`, ilvl 82, 3P/3S: `Adds 14 to 317 Lightning`, `Adds 111 to 168 Cold`, `134%` Elemental Damage with Attacks, `28%` Attack Speed, `+4 Melee Skills`, `64%` Crit Chance, 20% Quality, 2x `Perfect Storm Rune` adding `2 to 80` Lightning). Snapshots massive 2H weapon Lightning damage into `Conduit of the Stormy Seas` for `Tsoatha's Blessing` (+30% added Lightning to all WS1 attacks) while remaining Cyclone-viable (`28.5k` Pinnacle / `29.4k` Boss DPS).
+  - **WS2 (Brinerot Conduit Thrower & 2H Swap):** High-Lightning 2H `Balanced Longsword` (`Tsoatha Conduit`, ilvl 82, 3P/3S: `Adds 14 to 317 Lightning`, `Adds 111 to 168 Cold`, `134%` Elemental Damage with Attacks, `28%` Attack Speed, `+4 Melee Skills`, `64%` Crit Chance, 20% Quality, 2x `Perfect Storm Rune` adding `2 to 80` Lightning). Snapshots massive 2H weapon Lightning damage into `Conduit of the Stormy Seas` for `Tsoatha's Blessing` (+30% added Lightning to all WS1 attacks) while remaining Cyclone-viable (`29.3k` Pinnacle / `30.2k` Boss DPS).
   - **WS3 (High-Crit Kopis Swap):** Dual Lightning/Cold `Kopis` (`Stormfang Kopis` + `Arcfang Kopis`, ilvl 82, 3P/3S, `15.1%` Crit Chance vs `9.4%` on Sabres, `+2 Melee Skills` each, 1x `Perfect Storm Rune`) for crit-focused windows while preserving `Parry` and `Cyclone` compatibility (note: `Cyclone` requires Dual Swords or 2H Sword and cannot be used with a shield).
-- **Defensive Profile & Anoint:** High Evasion + layered Deflection avoidance speedster — `3,364` Life + `12,055` Evasion (`56%` Evade Chance) + `14,104` Deflection Rating (`67%` Deflect Chance via `Knight of Chitus` + `Enduring Deflection` + Deflection cluster passives + legal `EvasionGrantsDeflection` suffixes on Chest, Helm, and Boots) + `75/75/75/75%` capped Elemental & Chaos Resistances + `147.4%` Movement Speed (`Corsair Coat` + `35%` MS `Drakeskin Boots` + `Escape Velocity` + `Afterimage` + `Freedom of Movement`) + `Solar Amulet` anointed with **`Deep Trance`** (`8%` Attack Speed, `15%` Cost Efficiency) + `Wind Dancer` + 3-slot `Fine Belt` Charms (`Grounding Charm`, `Thawing Charm`, `Amethyst Charm`).
+- **Defensive Profile & Anoint:** High Evasion + layered Deflection avoidance speedster — `3,364` Life + `12,055` Evasion (`56%` Evade Chance) + `11,934` Deflection Rating (`61%` Deflect Chance via `Enduring Deflection` + Deflection cluster passives + legal `EvasionGrantsDeflection` suffixes on Chest, Helm, and Boots) + `75/75/75/75%` capped Elemental & Chaos Resistances + `147.4%` Movement Speed (`Corsair Coat` + `35%` MS `Drakeskin Boots` + `Escape Velocity` + `Afterimage` + `Freedom of Movement`) + `Solar Amulet` anointed with **`Deep Trance`** (`8%` Attack Speed, `15%` Cost Efficiency) + `Emboldened Avatar` (`+12%` Elemental Attack Damage lead-in, `+25%` Shock Chance, `+25%` Electrocute Buildup, `+25%` Freeze Buildup — replacing orphaned Block/Parry node `Knight of Chitus` across `L75..L90`) + 3-slot `Fine Belt` Charms (`Grounding Charm`, `Thawing Charm`, `Amethyst Charm`).
 
 ---
 
@@ -41,8 +41,8 @@ Real PoE2 1.0 (*Conquerors of Wraeclast*) guides, YouTube showcases, and communi
    - `damage_audit()` caught `empty_base_flags` on `Cyclone` (`Melee`, `Area`, `Channelling` missing), eliminating `Heavy Swing` and `Concentrated Area`.
    - `damage_audit()` also flagged `unmapped_skill_stat` on `Elemental Confluence` (`SupportElementalArmamentPlayerThree`), and direct `gems_apply` benchmarking proved it gave `+0.0%` DPS while adding `+19%` Mana/s. Replacing `Elemental Confluence` with `Elemental Armament II` and replacing redundant `Elemental Penetration` with point-blank `Close Combat II` boosted `Cyclone` baseline DPS cleanly with zero trap supports.
 3. **Weapon-Set Snapshotting (`Manifold Master` + `Tsoatha's Blessing`):** Reddit/Mobalytics 1.0 tech highlighted equipping a high-Lightning 2H Sword in WS2 strictly to cast `Conduit of the Stormy Seas`, granting `+30%` of the 2H sword's flat Lightning roll as added Attack damage to fast Dual Sabres in WS1 (`7.97 APS`).
-4. **Genuine Channelling Mana Sustain on Legal 3P/3S Gear:** Dual Wield `Cross Strike` + Dexterity already capped `HitChance` at `100%`, letting us drop `Precision II` (`SpiritUnreserved = +23`). Pairing legal T1 Mana Regeneration on `Solar Amulet` + both Rings (`163.7/s` passive regen) with `Idol of Eeshta` (`15%` Cost Efficiency) and **`Deep Trance`** anoint (`15%` Cost Efficiency + `8%` AS) cleanly sustains Gem Level 32 `Cyclone` (`117.9/s` mana drain -> `sustainFrac = 1.000`, `sustainKnown = true`) even before unparsed `Perpetual Motion` (`25%` Channelling Mana Cost Efficiency).
-5. **Evasion + Legal Deflection Layering (`Knight of Chitus` + `Enduring Deflection` + Armour Suffixes):** Rather than over-relying on raw Evasion alone, legal `EvasionGrantsDeflection` suffixes on `Corsair Coat`, `Freebooter Cap`, and `Drakeskin Boots` push Deflection Rating to `14,104` (**`67%` Deflect Chance**) alongside `12,055` Evasion (`56%` Evade) and `147.4%` Movement Speed.
+4. **Genuine Channelling Mana Sustain & 9-Group Slot Discipline on Legal 3P/3S Gear:** Dual Wield `Cross Strike` + Dexterity already capped `HitChance` at `100%`, letting us drop `Precision II`. Moving `Clarity II` + `Vitality II` directly onto `Herald of Thunder` alongside `Elemental Armament II` and `Magnified Area II` consolidates the L80–L90 bar to `3` player groups + `6` supported weapon-default groups (`Sword Slash` + `Parry` across WS1/WS2/WS3 = `9/9` slots, `0` warnings, `SpiritUnreserved = +83`), while legal T1 Mana Regeneration on `Solar Amulet` + both Rings (`163.7/s` passive regen) plus `Idol of Eeshta` (`15%` Cost Efficiency) and **`Deep Trance`** anoint (`15%` Cost Efficiency + `8%` AS) cleanly sustain Gem Level 32 `Cyclone` (`117.9/s` mana drain -> `sustainFrac = 1.000`, `sustainKnown = true`) even before unparsed `Perpetual Motion` (`25%` Channelling Mana Cost Efficiency).
+5. **Evasion + Legal Deflection Layering & `Emboldened Avatar` Synergy:** Dropping the orphaned Block/Parry notable `Knight of Chitus` (plus `35623`) across `L75..L90` in favor of `Elemental Attack Damage` + `Emboldened Avatar` (`+25%` Shock Chance, `+25%` Electrocute Buildup, `+25%` Freeze Buildup) removes every `orphaned_mechanic` invariant while boosting `Cyclone` DPS (`+649` Pinnacle DPS) and Brinerot ailment reliability; legal `EvasionGrantsDeflection` suffixes on `Corsair Coat`, `Freebooter Cap`, and `Drakeskin Boots` plus `Enduring Deflection` maintain `11,934` Deflection Rating (**`61%` Deflect Chance**) alongside `12,055` Evasion (`56%` Evade) and `147.4%` Movement Speed.
 
 ---
 
@@ -59,10 +59,10 @@ Exact 9 gaps detected by `damage_audit()` on `L90 Endgame` (WS1) — **note that
 | `unparsed_passive` | `The Storm Lord` (`9029`) | High | `Targets you Electrocute are Shocked` is unparsed — omits consistent boss Shock (`+20%+` more damage taken). |
 | `unparsed_passive` | `Perpetual Motion` (`15435`) | Medium | `25% increased Mana Cost Efficiency of Channelling Skills` is unparsed — real-game Cyclone mana drain is ~20% lower than PoB2's `117.9/s`. |
 | `unparsed_passive` | `Manifold Master` (`50042`) | High | Free per-Weapon-Set Mastery text unparsed (same `PassiveSpec.lua` `allocMode` auto-level bug as Build 1; worked around cleanly by allocating only `Weapon Mastery: Pinpoint` at `allocMode=0`). |
-| `defence_or_companion_caveat` | `Deflection` (`67%`) | Medium | PoB2 v0.26.0 omits `67%` Deflect Chance (`14,104` Deflection Rating) from all Max Hit Taken numbers below 100%, understating true hit survivability on deflected hits. |
-| `defence_or_companion_caveat` | `Armour-to-Elemental` (`13%`) | Medium | Negligible on this pure-Evasion build (`11` Armour). |
+| `defence_or_companion_caveat` | `Deflection` (`61%`) | Medium | PoB2 v0.26.0 omits `61%` Deflect Chance (`11,934` Deflection Rating) from all Max Hit Taken numbers below 100%, understating true hit survivability on deflected hits. |
+| `defence_or_companion_caveat` | `Armour-to-Elemental` (`9%`) | Medium | Negligible on this pure-Evasion build (`11` Armour, `0.99` applied). |
 
-**Real-Gameplay vs. PoB2 Headline DPS:** Because PoB2 v0.26.0 parses **zero** of the 4 Brinerot Warband damage notables (`Tsoatha's Blessing`, `Lightning Strikes`, `Deadly Current`, `The Storm Lord`), the verified **`30,233.5` Pinnacle (`31,155.4` Standard Boss)** sustained Cyclone DPS represents only the bare Dual-Sabre melee spin baseline (and excludes `Herald of Thunder`, `Charged Slash`, `Blade Conduit`, and `Combat Frenzy` charges).
+**Real-Gameplay vs. PoB2 Headline DPS:** Because PoB2 v0.26.0 parses **zero** of the 4 Brinerot Warband damage notables (`Tsoatha's Blessing`, `Lightning Strikes`, `Deadly Current`, `The Storm Lord`), the verified **`30,882.7` Pinnacle (`31,825.0` Standard Boss)** sustained Cyclone DPS represents only the bare Dual-Sabre melee spin baseline (and excludes `Herald of Thunder` and `Charged Slash` procs).
 
 ---
 
@@ -73,21 +73,21 @@ V3 endgame numbers are measured directly on the 100% native `Crafted: true` lega
 | Metric (`L90 Endgame`, WS1) | V1 (Initial Draft) | V2 (Post-Audit Draft) | V3 (Legal-Gear Final) | Delta (V1 -> V3) |
 |---|---:|---:|---:|---:|
 | PoB2 Warnings / Item Validation Errors | 1 (`Str 62/75`) / — | 0 / — | **0 / 0** | Clean & verified |
-| **Pinnacle Sustained DPS (`enemy="pinnacle"`)** | — | — | **30,233.5** | Headline Pinnacle |
-| **Pinnacle Burst DPS (`enemy="pinnacle"`)** | — | — | **30,233.5** | Headline Pinnacle |
-| Standard Boss Sustained / Burst DPS (`enemy="boss"`) | 4,288.2 / 4,288.2 | 13,898.9 / 16,174.1 | **31,155.4 / 31,155.4** | +626.5% sustained |
+| **Pinnacle Sustained DPS (`enemy="pinnacle"`)** | — | — | **30,882.7** | Headline Pinnacle |
+| **Pinnacle Burst DPS (`enemy="pinnacle"`)** | — | — | **30,882.7** | Headline Pinnacle |
+| Standard Boss Sustained / Burst DPS (`enemy="boss"`) | 4,288.2 / 4,288.2 | 13,898.9 / 16,174.1 | **31,825.0 / 31,825.0** | +642.2% sustained |
 | Attack Speed (Cyclone APS) | 5.44 | 6.81 | **7.97** | +46.5% |
 | Mana Sustain Fraction (`sustainKnown`) | 1.000 (`false`) | 1.000 (`true`) | **1.000 (`true`)** | Verified infinite spin |
 | Passive Mana Regen / Cost per Sec | 47.4 / 38.2 | 81.0 / 65.6 | **163.7 / 117.9** | +45.8/s net (L32 gem) |
 | Life / ES | 2,142 / 0 | 2,515 / 0 | **3,364 / 0** | +1,222 Life |
 | Evasion (Evade%) | 7,541 (45%) | 12,903 (57%) | **12,055 (56%)** | +4,514 EV |
-| Deflection Rating (Deflect%) | 0 (0%) | 6,839 (42%) | **14,104 (67%)** | +67% Deflect layer |
+| Deflection Rating (Deflect%) | 0 (0%) | 6,839 (42%) | **11,934 (61%)** | +61% Deflect layer |
 | Movement Speed | 131.0% | 141.0% | **147.4%** | +16.4% MS |
 | Resists (Fire/Cold/Light/Chaos) | 75/75/64/75 | 75/75/75/75 | **75/75/75/75** | Capped |
-| Phys Max Hit (excl. Deflect) | 2,221 | 2,611 | **3,492** | +1,271 (+57.2%) |
+| Phys Max Hit (excl. Deflect) | 2,221 | 2,611 | **3,491** | +1,270 (+57.2%) |
 | Fire / Cold / Light Max Hit | 7,650 / 7,650 / 5,492 | 8,982 | **12,014** | +6,522 Light (+118.8%) |
 | Chaos Max Hit | 8,568 | 10,060 | **13,456** | +4,888 (+57.1%) |
-| Unreserved Spirit | 40 | 7 | **23** | Clean margin |
+| Unreserved Spirit | 40 | 7 | **83** | Clean margin |
 | Estimated Budget | ~6 Div | ~18 Div | **~65 Div** | 3x WS + 2x active 4-mod Emeralds |
 
 ### Honest Anti-Inflation Cold Grades (0.0–10.0)
@@ -98,10 +98,10 @@ Calibration: `5.0 = playable average`, `7.0 = strong endgame`, `8.5+ = meta-defi
 |---|---:|---:|---:|---|
 | `leveling_curve` | 5.0 | 6.8 | **7.3** | Smooth L1 `Bloodied Blade` + `Charged Slash` -> L25 `Cyclone` + `Herald of Thunder` -> L45 Brinerot (`1.000` Mana sustain from Act 4 onward) with 0 warnings at all 7 milestones. |
 | `map_clear_qol` | 5.8 | 7.6 | **8.1** | Very strong `147.4%` MS `7.97 APS` continuous `Cyclone` + `Herald of Thunder` + dual-Conduit `Brinerot Arc` chains; held below 8.5 because Conduit throw setup adds minor cadence friction on tanky rares. |
-| `sustained_boss_dps` | 3.0 | 5.5 | **6.5** | `30.2k` verified Pinnacle baseline sustained DPS (`31.2k` Standard Boss) at `1.000` passive Mana sustain on 100% legal gear; real DPS benefits materially from unparsed Brinerot Warband, but cold scoring reflects verifiable PoB2 output only. |
-| `survivability_recovery` | 4.0 | 5.8 | **6.4** | Strong avoidance (`56%` Evade + `67%` Deflect, `75%` all resists, `3,364` Life, `12.0k–13.5k` Ele/Chaos Max Hits, 3 Charms), but `3,492` raw un-deflected Phys Max Hit with zero Armour/Block/ES and no elemental Life Leech leaves one-shot exposure on Pinnacle slams. |
+| `sustained_boss_dps` | 3.0 | 5.5 | **6.5** | `30.9k` verified Pinnacle baseline sustained DPS (`31.8k` Standard Boss) at `1.000` passive Mana sustain on 100% legal gear; real DPS benefits materially from unparsed Brinerot Warband, but cold scoring reflects verifiable PoB2 output only. |
+| `survivability_recovery` | 4.0 | 5.8 | **6.4** | Strong avoidance (`56%` Evade + `61%` Deflect, `75%` all resists, `3,364` Life, `12.0k–13.5k` Ele/Chaos Max Hits, 3 Charms), but `3,491` raw un-deflected Phys Max Hit with zero Armour/Block/ES and no elemental Life Leech leaves one-shot exposure on Pinnacle slams. |
 | `budget_progression` | 5.4 | 6.0 | **6.1** | Fully rare-craftable campaign/early-map progression, but crafting 3 endgame weapon sets (`2x +4 Melee` T1 Ele Sabres + 2H `+4 Melee` Conduit Longsword + Dual Kopis), `Deep Trance` anoint, 2x active 4-mod Emeralds (a 3rd crafted jewel, `Storm Emerald`, sits unallocated in the L90 tree socket layout), and Perfect Runes realistically runs ~65 Div. |
-| `pob2_accuracy` | 4.4 | 4.5 | **4.6** | Zero broken supports (`affectedSupports: []`) and verified `sustainKnown=true`, but severely penalized because all 4 core Brinerot Warband ascendancy notables, `Perpetual Motion`, `Manifold Master`, and `67%` Deflection Max Hit are unparsed in PoB2 v0.26.0. |
+| `pob2_accuracy` | 4.4 | 4.5 | **4.6** | Zero warnings, zero `auditInvariants`, zero broken supports (`affectedSupports: []`), and verified `sustainKnown=true`, but severely penalized because all 4 core Brinerot Warband ascendancy notables, `Perpetual Motion`, `Manifold Master`, and `61%` Deflection Max Hit are unparsed in PoB2 v0.26.0. |
 | **`overall` (mean)** | **4.60** | **6.03** | **6.50** | Fast legal-gear PoE2 1.0 map clearer held back in cold PoB2 scoring by 4 unparsed Brinerot ascendancy notables, ~65 Div 3-weapon-set crafting cost, and evasion-class raw Phys Max Hit ceiling. |
 
 ---
@@ -115,20 +115,20 @@ Every loadout uses `<Build characterLevelAutoMode="true">`, auto-scales to its e
 | `L1 Act 1` | 1 | 0 (0) | Mapping (0) | Bloodied Blade | 1.0 | 4.0 | 74 | 81 (37%) / 0% | 10/10/10/0 | 74 / 82 / 74 | 100 | 0 |
 | `L25 Act 2` | 25 | 28 (0) | Mapping (-10) | Cyclone | 157.8 | 283.7 | 833 | 754 (48%) / 0% | 68/51/61/0 | 833 / 1,700–2,603 / 833 | 40 | 0 |
 | `L45 Act 4` | 45 | 56 (4) | Mapping (-30) | Cyclone | 1,179.2 | 1,179.2 | 1,632 | 1,950 (47%) / 0% | 75/72/75/24 | 1,632 / 5,829–6,528 / 2,147 | 13 | 0 |
-| `L65 Act 6` | 65 | 89* (6) | Mapping (-50) | Cyclone | 7,508.2 | 7,508.2 | 2,484 | 8,507 (62%) / 0% | 75/75/75/75 | 2,582 / 9,936 / 9,936 | 48 | 0 |
-| `L75 Early Maps` | 75 | 99* (8) | Boss (-60) | Cyclone | 16,518.5 | 16,518.5 | 2,976 | 10,556 (59%) / 61% | 75/75/75/75 | 3,092 / 11,904 / 11,904 | 18 | 0 |
-| `L80 Mid Maps` | 80 | 104* (8) | Boss (-60) | Cyclone | 18,198.0 | 18,198.0 | 3,145 | 11,011 (55%) / 56% | 75/75/75/75 | 3,267 / 12,580 / 12,580 | 23 | 0 |
-| `L90 Endgame` | 90 | 114* (8) | **Pinnacle (-60)** | Cyclone | **30,233.5** | **30,233.5** | **3,364** | **12,055 (56%) / 67%** | **75/75/75/75** | **3,492 / 12,014 / 13,456** | **23** | **0** |
+| `L65 Act 6` | 65 | 89* (6) | Mapping (-50) | Cyclone | 7,508.2 | 7,508.2 | 2,484 | 8,507 (62%) / 0% | 75/75/75/75 | 2,582 / 9,936 / 9,936 | 78 | 0 |
+| `L75 Early Maps` | 75 | 99* (8) | Boss (-60) | Cyclone | 16,906.4 | 16,906.4 | 2,976 | 10,556 (59%) / 53% | 75/75/75/75 | 3,092 / 11,904 / 11,904 | 48 | 0 |
+| `L80 Mid Maps` | 80 | 104* (8) | Boss (-60) | Cyclone | 18,629.0 | 18,629.0 | 3,145 | 11,011 (55%) / 48% | 75/75/75/75 | 3,267 / 12,580 / 12,580 | 83 | 0 |
+| `L90 Endgame` | 90 | 114* (8) | **Pinnacle (-60)** | Cyclone | **30,882.7** | **30,882.7** | **3,364** | **12,055 (56%) / 61%** | **75/75/75/75** | **3,491 / 12,014 / 13,456** | **83** | **0** |
 
-*\*`L65+` allocates `34463` (`Passive Points`, +1 bonus point) alongside `Manifold Master`, so normal passives are +1 (`89 / 99 / 104 / 114`) to auto-scale to exact `L65 / L75 / L80 / L90`. `L45` takes Brinerot 4-pt path first (without `34463`), using exact `56` passives. `L90 Endgame` Standard Boss (`enemy="boss"`) reference: **31,155.4** sustained / **31,155.4** burst DPS.*
+*\*`L65+` allocates `34463` (`Passive Points`, +1 bonus point) alongside `Manifold Master`, so normal passives are +1 (`89 / 99 / 104 / 114`) to auto-scale to exact `L65 / L75 / L80 / L90`. `L45` takes Brinerot 4-pt path first (without `34463`), using exact `56` passives. `L90 Endgame` Standard Boss (`enemy="boss"`) reference: **31,825.0** sustained / **31,825.0** burst DPS.*
 
 ### Endgame (`L90 Endgame`) 3-Weapon-Set Comparison (`Manifold Master`)
 
 | Weapon Set | Equipped Weapons | Role | Pinnacle DPS | Standard Boss DPS | Speed / Crit | MS | Mana/s vs Regen | Warnings |
 |---|---|---|---:|---:|---|---:|---|---:|
-| **WS1** | Dual `+4 Melee` Lightning/Cold `Sabres` | Primary Spin-to-Win Cyclone (L32) | **30,233.5** | **31,155.4** | 7.97 APS / 9.4% | **147.4%** | 117.9 vs 163.7 | 0 |
-| **WS2** | 2H `+4 Melee` `Balanced Longsword` | Conduit Thrower (`Tsoatha's Blessing`) | 28,535.6 | 29,430.3 | 8.64 APS / 8.2% | 144.5% | 90.0 vs 163.7 | 0 |
-| **WS3** | Dual `+2 Melee` Lightning/Cold `Kopis` | High-Crit Swap | 23,155.5 | 23,868.5 | 7.17 APS / **15.1%** | 147.4% | 90.0 vs 163.7 | 0 |
+| **WS1** | Dual `+4 Melee` Lightning/Cold `Sabres` | Primary Spin-to-Win Cyclone (L32) | **30,882.7** | **31,825.0** | 7.97 APS / 9.4% | **147.4%** | 117.9 vs 163.7 | 0 |
+| **WS2** | 2H `+4 Melee` `Balanced Longsword` | Conduit Thrower (`Tsoatha's Blessing`) | 29,304.4 | 30,223.3 | 8.64 APS / 8.2% | 144.5% | 90.0 vs 163.7 | 0 |
+| **WS3** | Dual `+2 Melee` Lightning/Cold `Kopis` | High-Crit Swap | 23,652.4 | 24,380.6 | 7.17 APS / **15.1%** | 147.4% | 90.0 vs 163.7 | 0 |
 
 ---
 
@@ -235,12 +235,12 @@ Every loadout uses `<Build characterLevelAutoMode="true">`, auto-scales to its e
         "pob2_accuracy": 4.6,
         "overall": 6.5
       },
-      "sustainedDps": 30233.5,
-      "burstDps": 30233.5,
+      "sustainedDps": 30882.7,
+      "burstDps": 30882.7,
       "life": 3364,
       "es": 0,
       "maxHits": {
-        "phys": 3492,
+        "phys": 3491,
         "fire": 12014,
         "cold": 12014,
         "lightning": 12014,

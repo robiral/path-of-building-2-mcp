@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <PathOfBuilding2>
 	<Build ascendClassName="Assassin" characterLevelAutoMode="true" className="Shadow" level="90" mainSocketGroup="1" targetVersion="0_1" viewMode="TREE">
 		<PlayerStat stat="AverageDamage" value="4047.0141248482" />
@@ -3176,6 +3175,18 @@ Implicits: 0
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
 			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks I" quality="0" skillId="SupportRapidAttacksPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempo" variantId="RapidAttacksSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="ParryPlayer" removedSlot="Weapon 2" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 2" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Shattering Parry" quality="0" skillId="SupportParryArmourBreakPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemShatteringParry" variantId="ParryArmourBreakSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
 		</SkillSet>
 		<SkillSet id="2" title="L25 Act 2">
 			<Skill enabled="true" groupCount="1" includeInFullDPS="false" label="Viper Strike (Act 2)" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">
@@ -3214,6 +3225,26 @@ Implicits: 0
 			</Skill>
 			<Skill enabled="true" groupCount="1" includeInFullDPS="false" label="Plague Bearer" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">
 				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" gemId="Metadata/Items/Gems/SkillGemPlagueBearer" level="7" nameSpec="Plague Bearer" quality="0" skillId="PlagueBearerPlayer" statSetIndex="1" statSetIndexCalcs="1" variantId="PlagueBearer">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks I" quality="0" skillId="SupportRapidAttacksPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempo" variantId="RapidAttacksSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="ParryPlayer" removedSlot="Weapon 2" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 2" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Shattering Parry" quality="0" skillId="SupportParryArmourBreakPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemShatteringParry" variantId="ParryArmourBreakSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
 					<StatSetIndex grantedEffect="index" index="1" />
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
@@ -3284,6 +3315,26 @@ Implicits: 0
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
 				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" gemId="Metadata/Items/Gems/SupportGemMagnifiedEffect" level="1" nameSpec="Magnified Area I" quality="0" skillId="SupportMagnifiedAreaPlayer" statSetIndex="1" statSetIndexCalcs="1" variantId="MagnifiedAreaSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks I" quality="0" skillId="SupportRapidAttacksPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempo" variantId="RapidAttacksSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="ParryPlayer" removedSlot="Weapon 2" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 2" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Shattering Parry" quality="0" skillId="SupportParryArmourBreakPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemShatteringParry" variantId="ParryArmourBreakSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
 					<StatSetIndex grantedEffect="index" index="1" />
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
@@ -3382,6 +3433,26 @@ Implicits: 0
 			</Skill>
 			<Skill enabled="true" groupCount="1" includeInFullDPS="false" label="Wind Dancer" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">
 				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" gemId="Metadata/Items/Gem/SkillGemWindDancer" level="16" nameSpec="Wind Dancer" quality="0" skillId="WindDancerPlayer" statSetIndex="1" statSetIndexCalcs="1" variantId="WindDancer">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="ParryPlayer" removedSlot="Weapon 2" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 2" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Shattering Parry" quality="0" skillId="SupportParryArmourBreakPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemShatteringParry" variantId="ParryArmourBreakSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Mobility" quality="0" skillId="SupportMobilityPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMobility" variantId="MobilitySupport">
 					<StatSetIndex grantedEffect="index" index="1" />
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
@@ -3492,6 +3563,36 @@ Implicits: 0
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
 			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="ParryPlayer" removedSlot="Weapon 2" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 2" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Shattering Parry" quality="0" skillId="SupportParryArmourBreakPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemShatteringParry" variantId="ParryArmourBreakSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Mobility" quality="0" skillId="SupportMobilityPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMobility" variantId="MobilitySupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1 Swap" removedSource="Default Attack" set1="false" set2="true" set3="false" slot="Weapon 1 Swap" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
 		</SkillSet>
 		<SkillSet id="6" title="L80 Mid Maps">
 			<Skill enabled="true" groupCount="1" includeInFullDPS="false" label="Viper Strike (Mid Maps)" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">
@@ -3594,6 +3695,36 @@ Implicits: 0
 			</Skill>
 			<Skill enabled="true" groupCount="1" includeInFullDPS="false" label="Wind Dancer" mainActiveSkill="1" mainActiveSkillCalcs="1" set1="true" set2="true" set3="true">
 				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" gemId="Metadata/Items/Gem/SkillGemWindDancer" level="19" nameSpec="Wind Dancer" quality="20" skillId="WindDancerPlayer" statSetIndex="1" statSetIndexCalcs="1" variantId="WindDancer">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="ParryPlayer" removedSlot="Weapon 2" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 2" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Shattering Parry" quality="0" skillId="SupportParryArmourBreakPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemShatteringParry" variantId="ParryArmourBreakSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Mobility" quality="0" skillId="SupportMobilityPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMobility" variantId="MobilitySupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1 Swap" removedSource="Default Attack" set1="false" set2="true" set3="false" slot="Weapon 1 Swap" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
 					<StatSetIndex grantedEffect="index" index="1" />
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
@@ -3708,6 +3839,36 @@ Implicits: 0
 					<StatSetCalcsIndex grantedEffect="index" index="1" />
 				</Gem>
 			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerPlayer" removedSlot="Weapon 1" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 1" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="ParryPlayer" removedSlot="Weapon 2" removedSource="Default Attack" set1="true" set2="false" set3="false" slot="Weapon 2" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Shattering Parry" quality="0" skillId="SupportParryArmourBreakPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemShatteringParry" variantId="ParryArmourBreakSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Mobility" quality="0" skillId="SupportMobilityPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMobility" variantId="MobilitySupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
+			<Skill enabled="true" groupCount="1" includeInFullDPS="false" mainActiveSkill="1" mainActiveSkillCalcs="1" removed="true" removedSkillId="MeleeDaggerDaggerPlayer" removedSlot="Weapon 1 Swap" removedSource="Default Attack" set1="false" set2="true" set3="false" slot="Weapon 1 Swap" source="Default Attack">
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Rapid Attacks II" quality="0" skillId="SupportRapidAttacksPlayerTwo" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMartialTempoTwo" variantId="RapidAttacksSupportTwo">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+				<Gem corruptLevel="0" corrupted="false" count="1" enableGlobal1="true" enableGlobal2="false" enabled="true" level="1" nameSpec="Maim" quality="0" skillId="SupportMaimPlayer" statSetIndex="1" statSetIndexCalcs="1" gemId="Metadata/Items/Gems/SupportGemMaim" variantId="MaimSupport">
+					<StatSetIndex grantedEffect="index" index="1" />
+					<StatSetCalcsIndex grantedEffect="index" index="1" />
+				</Gem>
+			</Skill>
 		</SkillSet>
 	</Skills>
 	<Tree activeSpec="7">
@@ -3751,10 +3912,7 @@ Implicits: 0
 				<AttributeOverride dexNodes="6772,8975,11604,13411,14658,16460,24825,26598,29479,32701,34136,44343,50469,55276,56045,60505,61196" intNodes="4203,8569,11672,14446,16387,17088,30555,31765,40783,42736,47177,47976,49046,51741,53960,57821,59538,60685" strNodes="" />
 			</Overrides>
 		</Spec>
-		<Spec ascendClassId="1" ascendancyInternalId="Shadow1" classId="4" classInternalId="4" masteryEffects="" nodes="2254,2732,3251,4203,4925,5162,5186,6772,6800,7344,8569,8975,9663,10131,10320,11312,11604,11672,12419,12799,13411,13769,14446,14548,14658,15358,16387,16460,16790,17088,18831,18913,19104,19359,19779,19808,22050,22517,23738,24825,25344,26598,26762,26931,28992,29408,29479,29582,30555,31765,31888,32438,32671,32701,32896,34136,34300,34520,35380,35987,39987,40007,40783,41886,42596,42736,42959,42999,43877,43923,44343,44373,44683,46554,47177,47895,47976,48198,48736,49046,49159,49220,49545,50469,51741,52245,52980,53960,55149,55276,56045,56063,56493,57821,58022,58182,59538,59541,59636,60505,60685,61196,61403,63074,63282,63891,64851,65393" secondaryAscendClassId="nil" title="L75 Early Maps" treeVersion="1_0">
-			<URL>
-				https://www.pathofexile.com/passive-skill-tree/AAAABgQBagjOCqwMsxBrEz0UQhp0GpAcsCF5Iw8lvyeTKFAsMC1ULZgwgzH_NGM1yThuONQ5Qjv-QANATEGWQsBJj0nhSqBLn01DTWBWIlf1XLpg-WMAZ-ZoimkzcUBy4HMnc453W3wVfJB-tn-ff72AgIVYhfyG2Io0jJOcM5xHn0-jnqZkpvCnz6f3q2Wrk603rVW12rhJuxe7aLxGvmC_lsAHwETBicUlyh3MFc700sjXbdfs2u3a_9yt4d3ipuNG6JLolej07FntDe8M79v2Yvcy-ZP9U_9xAAA=
-			</URL>
+		<Spec ascendClassId="1" ascendancyInternalId="Shadow1" classId="4" classInternalId="4" masteryEffects="" nodes="2254,2732,3251,4203,4925,5162,5186,6772,6800,7344,8569,8975,9663,10131,10320,11312,11604,11672,12419,12799,13411,13769,14446,14548,14658,15358,16387,16460,16790,17088,18913,19104,19359,19779,19808,22050,22517,23738,24825,25344,26598,26762,26931,28992,29408,29479,29582,29843,30555,31765,31888,32438,32671,32701,32896,34136,34300,34520,35380,35987,37695,39987,40007,40783,41886,42596,42736,42959,42999,43877,43923,44343,44373,44683,46554,47177,47895,47976,48198,48736,49046,49159,49220,50437,50469,51741,52245,52980,53960,55149,55276,56045,56063,56493,57821,58022,58182,59538,59541,59636,60505,60685,61196,61403,63074,63282,63891,65393" secondaryAscendClassId="nil" title="L75 Early Maps" treeVersion="1_0">
 			<Sockets>
 				<Socket itemId="71" nodeId="31683" />
 				<Socket itemId="70" nodeId="32671" />
@@ -3764,10 +3922,7 @@ Implicits: 0
 				<AttributeOverride dexNodes="6772,8975,11604,13411,14658,16460,24825,26598,29479,32701,34136,44343,50469,55276,56045,60505,61196" intNodes="3251,4203,8569,10131,11672,14446,16387,17088,30555,31765,40783,42736,46554,47177,47976,48736,49046,51741,53960,57821,59538,60685,61403" strNodes="" />
 			</Overrides>
 		</Spec>
-		<Spec ascendClassId="1" ascendancyInternalId="Shadow1" classId="4" classInternalId="4" masteryEffects="" nodes="2254,2334,2732,3209,3251,4203,4925,5162,5186,6772,6800,7344,8569,8975,9663,10131,10320,11312,11604,11672,12253,12419,12799,13411,13769,14446,14548,14658,15358,16387,16460,16790,17088,18831,18913,19104,19359,19779,22050,22517,23738,24070,24825,25344,26598,26762,26931,28992,29408,29479,29582,30555,31765,31888,32438,32671,32701,32896,34136,34300,34520,35380,35696,35987,39987,40007,40783,41886,42596,42736,42959,42999,43877,43923,44343,44373,44683,46554,47177,47895,47976,48198,48736,49046,49159,49220,49545,50469,51741,52245,52980,53960,55149,55276,56045,56063,56493,57821,58022,58182,58397,59538,59636,59720,60505,60685,61196,61403,63074,63282,63891,64851,65393" secondaryAscendClassId="nil" title="L80 Mid Maps" treeVersion="1_0">
-			<URL>
-				https://www.pathofexile.com/passive-skill-tree/AAAABgQBbwjOCR4KrAyJDLMQaxM9FEIadBqQHLAheSMPJb8nkyhQLDAtVC2YL90wgzH_NGM1yThuONQ5Qjv-QANATEGWQsBJj0nhSqBLn01DViJX9Vy6XgZg-WMAZ-ZoimkzcUBy4HMnc453W3wVfJB-tn-ff72AgIVYhfyG2Io0i3CMk5wznEefT6OepmSm8KfPp_erZauTrTetVbXauEm7F7tovEa-YL-WwAfARMGJxSXKHcwVzvTSyNdt1-za7dr_3K3h3eKm40bkHeiS6PTpSOxZ7Q3vDO_b9mL3MvmT_VP_cQAA
-			</URL>
+		<Spec ascendClassId="1" ascendancyInternalId="Shadow1" classId="4" classInternalId="4" masteryEffects="" nodes="2254,2334,2732,3209,3251,4203,4925,5162,5186,6772,6800,7344,8569,8975,9663,10131,10320,11312,11604,11672,12253,12419,12799,13411,13769,14446,14548,14658,15358,16387,16460,16790,17088,18913,19104,19359,19779,22050,22517,23738,24070,24825,25344,26598,26762,26931,28992,29408,29479,29582,29843,30555,31765,31888,32438,32671,32701,32896,34136,34300,34520,35380,35696,35987,37695,39987,40007,40783,41886,42596,42736,42959,42999,43877,43923,44343,44373,44683,46554,47177,47895,47976,48198,48736,49046,49159,49220,50437,50469,51741,52245,52980,53960,55149,55276,56045,56063,56493,57821,58022,58182,58397,59538,59636,59720,60505,60685,61196,61403,63074,63282,63891,65393" secondaryAscendClassId="nil" title="L80 Mid Maps" treeVersion="1_0">
 			<Sockets>
 				<Socket itemId="90" nodeId="31683" />
 				<Socket itemId="89" nodeId="32671" />
@@ -3777,10 +3932,7 @@ Implicits: 0
 				<AttributeOverride dexNodes="6772,8975,11604,12253,13411,14658,16460,24825,26598,29479,32701,34136,35696,44343,50469,55276,56045,60505,61196" intNodes="3251,4203,8569,10131,11672,14446,16387,17088,30555,31765,40783,42736,46554,47177,47976,48736,49046,51741,53960,57821,59538,60685,61403" strNodes="" />
 			</Overrides>
 		</Spec>
-		<Spec ascendClassId="1" ascendancyInternalId="Shadow1" classId="4" classInternalId="4" masteryEffects="" nodes="1841,2254,2582,2732,3209,3251,4203,4925,5162,5186,6772,6800,7344,8569,8975,9405,9663,10131,10320,11312,11604,11672,12253,12419,12799,13411,13769,14262,14446,14548,14658,15358,15671,16387,16460,16790,17088,18831,18913,19104,19359,19779,22050,22517,23738,24825,25344,26598,26762,26931,27705,28835,28992,29408,29479,29582,30555,31765,31888,32438,32671,32701,32896,34136,34300,34520,35380,35987,39987,40007,40783,41017,41886,42596,42736,42959,42999,43088,43877,43923,44343,44373,44683,44776,46554,47177,47895,47976,48198,48736,48773,49046,49159,49220,49545,50469,51707,51741,52245,52980,53960,55149,55276,56045,56063,56493,56847,57821,58022,58182,59538,59636,59720,60505,60685,61196,61403,63074,63282,63891,64851,65091,65393" secondaryAscendClassId="nil" title="L90 Endgame" treeVersion="1_0">
-			<URL>
-				https://www.pathofexile.com/passive-skill-tree/AAAABgQBeQcxCM4KFgqsDIkMsxBrEz0UQhp0GpAcsCF5Iw8kvSW_J5MoUCwwLVQtmC_dMIMx_zRjNck3tjhuONQ5Qjv-PTdAA0BMQZZCwEmPSeFKoEufTUNWIlf1XLpg-WMAZ-ZoimkzbDlwo3FAcuBzJ3OOd1t8FXyQfrZ_n3-9gICFWIX8htiKNIyTnDOcR59PoDmjnqZkpvCnz6f3qFCrZauTrTetVa7otdq4SbsXu2i8Rr5gvoW_lsAHwETBicUlyfvKHcwVzvTSyNdt1-za7dr_3K3eD-Hd4qbjRuiS6PTpSOxZ7Q3vDO_b9mL3MvmT_VP-Q_9xAAA=
-			</URL>
+		<Spec ascendClassId="1" ascendancyInternalId="Shadow1" classId="4" classInternalId="4" masteryEffects="" nodes="1841,2254,2582,2732,3209,3251,4203,4925,5162,5186,6772,6800,7344,8569,8975,9405,9663,10131,10320,11312,11604,11672,12253,12419,12799,13411,13769,14262,14446,14539,14548,14658,15358,15671,16387,16460,16790,17088,18913,19104,19359,19779,22050,22517,23738,24825,25344,26598,26762,26931,27705,28835,28992,29408,29479,29582,30555,31765,31888,32438,32671,32701,32896,34136,34300,34520,35380,35987,38728,39987,40007,40783,41017,41886,42596,42736,42959,42999,43088,43877,43923,44343,44373,44683,44776,46554,47177,47895,47976,48198,48736,48773,49046,49159,49220,50469,51707,51741,52245,52980,53272,53960,55149,55276,56045,56063,56493,56847,57821,58022,58182,59538,59636,59720,60505,60685,61196,61403,63074,63282,63891,65091,65393" secondaryAscendClassId="nil" title="L90 Endgame" treeVersion="1_0">
 			<Sockets>
 				<Socket itemId="109" nodeId="31683" />
 				<Socket itemId="108" nodeId="32671" />
