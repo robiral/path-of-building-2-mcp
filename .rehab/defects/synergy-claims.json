@@ -1,0 +1,21 @@
+{
+  "root_cause": "Curated packages treated skill names and possible triggers as sufficient evidence for support compatibility, guaranteed effects and boss uptime.",
+  "prevention": "Share conditional support descriptions and check charge, stance, bleed, armour and companion prerequisites across all curated package lists in pytest.",
+  "scope": "Searched source, knowledge and tests for support names and equivalent claims. Compared pinned Skills and StatDescriptions with nine martial packages, three caster packages, three cross-tag packages and one knowledge guide. Counts are affected packages plus guide.",
+  "found": 16,
+  "fixed": 16,
+  "paths": [
+    "src/pob2_mcp/synergy/rules_martial.py",
+    "src/pob2_mcp/synergy/rules_caster.py",
+    "src/pob2_mcp/knowledge/synergies.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_synergy_claims.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_synergy_claims.py",
+    "failure": "test_knight_claims failed on Doubles Frenzy Charge generation at 0 extra Spirit, missing chance.",
+    "success": "test_knight_claims passed with conditional charge and support requirements.",
+    "mutation": "Replaced the shared chance line with guarantees double charge generation. The chance assertion failed with exit 1 and passed after exact byte restoration.",
+    "sha256": "7c14141c34a086c0a15db10170dc17451684ce12bfa8428ee997b7bd1bf290c5"
+  }
+}

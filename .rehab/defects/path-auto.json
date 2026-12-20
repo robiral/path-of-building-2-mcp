@@ -1,0 +1,20 @@
+{
+  "root_cause": "Ordinary automatic allocation used a separate CombinedDPS and keyword score that bypassed floor checks and passive resource pacing.",
+  "prevention": "Run native trials in normalized Boss conditions and use the comparison scorer for automatic routes. Recheck each selected route after allocation. Regression tests cover Energy Shield loss, mana recovery, mixed area gain and per-point travel.",
+  "scope": "Searched src and tests for passives_apply, GetMiscCalculator, CalculateCombinedOffDefStat, pacedGain and floors. One ordinary scoring branch affected both assembly and generation. Ascendancy already checked pacing and now shares the same guard.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/passives.lua",
+    "src/pob2_mcp/lua/api/combat.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_path_auto.py",
+    "command": "python -m pytest -q tests/test_path_auto.py tests/test_passives.py",
+    "failure": "Bypassing floors selected 7353 despite Energy Shield loss. Ranking by active DPS selected 4739 instead of mana recovery at 13769.",
+    "success": "Seven tests passed with no skips. Automatic choices protected Energy Shield with 15618, used 13769 for mana pacing and preferred 60269 for mixed Ice Nova.",
+    "mutation": "Loaded one altered Lua handler at a time and restored it after each test. False floor guard selected 7353, boss default selected 4739, active DPS selected 4739, and unit cost selected 22691 and 61027. All four tests failed as expected.",
+    "sha256": "0d41556879fee70804c93beeaa74df111a2a8ae05e053c9de00a02a41aff27e1"
+  }
+}

@@ -2,7 +2,23 @@
 
 from __future__ import annotations
 
+from .hints import EXPLOIT, ROMIRA, SQUIRE
 from .mechanics import enabler, pkg, protected, spirit_item
+
+FRENZY = (
+    "Combat Frenzy grants a charge on Pin, Freeze or Electrocute, subject to its cooldown. "
+    "Charge Profusion II adds a chance for an extra charge and a chance for a random charge."
+)
+PIN = "Physical hits build Pin. The supported skill cannot cause Stun buildup."
+STANCE = "Hold Bloodied Blade for Ready Stance. Blood Stance requires spending a Frenzy Charge or consuming Parried."
+FINAL = (
+    "From Ready Stance, Perforate goes straight to its Ancestrally Boosted Final Strike. "
+    "In Blood Stance the first drill hit per enemy releases a Blood Nova."
+)
+CRYSTALS = (
+    "At maximum Glory, use Sandblast yourself. Its Sand Disk can trigger Haemocrystals on a Bleeding target "
+    "but the supported attack cannot inflict Bleeding. Supply it with Perforate."
+)
 
 MARTIAL_PACKAGES: list[dict] = [
     pkg(
@@ -10,37 +26,49 @@ MARTIAL_PACKAGES: list[dict] = [
         skills=["Perforate", "Bloodied Blade", "Rending Dash", "Sandblast", "Charged Slash", "Parry", "Summon Squire"],
         tags=["sword", "melee", "bleed", "physical", "stance", "parry", "companion", "banner", "pin"],
         title="Duelist Knight — Bleed Stance, Pin-Frenzy, Parry & Summon Squire",
-        clear_loop=["Rending Dash (Pin) pins packs -> Combat Frenzy (L10-12 20q + Charge Profusion II) -> Bloodied Blade Blood/Ready Stance -> Perforate (Ancestral Crescendo) + Sandblast (Haemocrystals) -> Master of the Arena"],
-        boss_loop=["Parry (Shattering Parry) -> Exploit Weakness + Bloodied Blade -> Perforate (Ancestral Crescendo) + Sandblast (Haemocrystals) + Berserk (Bloodthirst) + War Banner + Summon Squire"],
+        clear_loop=[
+            "Mapping: Rending Dash grants Frenzy Charges on kill. Physical hits with Pin can also feed Combat Frenzy.",
+            STANCE, FINAL, CRYSTALS,
+        ],
+        boss_loop=[
+            "Against an isolated boss, exclude kill charges. Parry a suitable hit, then hit the Parried target "
+            "with Bloodied Blade and hold. Without Parried or a charge, use Ready Stance.",
+            "Use Perforate for Bleeding. Only count Exploit Weakness after a full break. "
+            "Check Glory separately before Sandblast or War Banner.",
+        ],
         parallel_enablers=[
-            enabler("Rending Dash", ("Pin",), "pin_enabler", "Triggers Combat Frenzy and maintains Ready Stance"),
-            enabler("Bloodied Blade", (), "stance_enabler", "Enters Blood/Ready Stance and consumes Parried"),
-            enabler("Sandblast", ("Haemocrystals",), "detonator", "Consumes Bleed via Haemocrystals crystals"),
-            enabler("Parry", ("Shattering Parry",), "parry_enabler", "Sets up Parried + Exploit Weakness burst"),
-            enabler("Summon Squire", ("Uruk's Smelting", "Open Wound II", "Romira's Requital"), "companion", "0-Spirit aura/debuff carrier"),
+            enabler("Rending Dash", ("Pin",), "pin_enabler", PIN),
+            enabler("Bloodied Blade", (), "stance_enabler", STANCE),
+            enabler("Sandblast", ("Haemocrystals",), "trigger", CRYSTALS),
+            enabler("Parry", ("Shattering Parry",), "parry_enabler", "Retaliate to apply Parried."),
+            enabler("Summon Squire", ("Romira's Requital",), "companion", SQUIRE),
         ],
         protected_supports=[
-            protected("Pin", "Rending Dash", "Feeds Combat Frenzy without sheet DPS"),
-            protected("Charge Profusion II", "Combat Frenzy", "Doubles Frenzy Charge generation at 0 extra Spirit"),
-            protected("Ancestral Crescendo", "Perforate", "Repeats Final Strike sequence (unmapped in PoB2)"),
-            protected("Haemocrystals", "Sandblast", "Triggers Bleed-consuming crystals (unmapped in PoB2)"),
-            protected("Shattering Parry", "Parry", "Converts Parry into Exploit Weakness burst setup"),
-            protected("Exploit Weakness", "Perforate", "Consumes Broken Armour / Stun for boss burst"),
-            protected("Bloodthirst", "Berserk", "Generates Rage vs Bleeding enemies (unmapped in PoB2)"),
-            protected("Uruk's Smelting", "Summon Squire", "Applies Armour Break + permanent increased Physical damage taken"),
-            protected("Open Wound II", "Summon Squire", "Adds +15% Physical damage taken against Bleeding enemies"),
-            protected("Romira's Requital", "Summon Squire", "Redirects hits and recoups Life via Squire presence"),
+            protected("Pin", "Rending Dash", PIN),
+            protected("Charge Profusion II", "Combat Frenzy", FRENZY),
+            protected("Ancestral Crescendo", "Perforate", FINAL),
+            protected("Haemocrystals", "Sandblast", CRYSTALS),
+            protected("Shattering Parry", "Parry", "Breaks Armour on inflicting Parried. Verify a full break separately."),
+            protected("Exploit Weakness", "Perforate", EXPLOIT),
+            protected("Bloodthirst", "Perforate", "Melee attacks generate Rage on hitting a Bleeding enemy."),
+            protected("Romira's Requital", "Summon Squire", ROMIRA),
         ],
         spirit_stack=[
-            spirit_item("Summon Squire", 0, ("Uruk's Smelting", "Open Wound II", "Romira's Requital"), "Tree-granted", "Excluded from 9-slot cap"),
-            spirit_item("Combat Frenzy", 30, ("Charge Profusion II",), "L10-12 20q", "Keep low-level so Dex req never starves Lv20 Berserk (157 Str)"),
-            spirit_item("Berserk", 30, ("Bloodthirst",), "Max level", "Scales Rage effect and sustain"),
-            spirit_item("War Banner", 30, (), "Max level", "Valour/Glory boss burst aura"),
-            spirit_item("Herald of Blood", 30, (), "Max level", "Bleed clear explosions"),
+            spirit_item("Summon Squire", 0, ("Romira's Requital",), "Tree-granted", SQUIRE),
+            spirit_item("Combat Frenzy", 30, ("Charge Profusion II",), "Check Dexterity", FRENZY),
+            spirit_item("Berserk", 30, (), "Check Strength", "Strengthens Rage. Budget Life loss while not losing Rage."),
+            spirit_item("War Banner", 30, (), "Check Glory", "Place at maximum Glory for the attack aura."),
+            spirit_item("Herald of Blood", 30, (), "Mapping", "Explosions require kills with Blood Loss."),
         ],
-        companion_and_unique_kits=["Summon Squire (0 Spirit): Beetlebite (Aggravate Bleed), Perfidy (Intimidate), Fixation of Yix (Allies Crit/Speed), Dreadfist (Crits Impale), Blood Price (10% Enemy Life Reserved), Sandstorm Visage (Blind/Crit Weakness), Leer Cast (+50% Ally Dmg)"],
-        weapon_set_hints=["WS1: Clear sword + Buckler/Shield for Parry (Shattering Parry) and Rending Dash", "WS2: Boss payoff sword / Redblade Banner burst setup (verify Str/Dex on both sets)"],
-        anti_synergies=["Do not level Combat Frenzy to L20 (157 Dex) alongside Lv20 Berserk (157 Str) — park Combat Frenzy at L10-12 20% quality", "Never strip Pin, Haemocrystals, Ancestral Crescendo, or Shattering Parry based on PoB2 0-DPS baseFlags={} readouts"],
+        companion_and_unique_kits=[SQUIRE],
+        weapon_set_hints=[
+            "Bloodied Blade on WS1 only with sword and buckler for Parry. Hold before swapping.",
+            "WS2 sword for Perforate with Ancestral Crescendo. Verify stance survives the swap.",
+        ],
+        anti_synergies=[
+            "Sandblast creates a Sand Disk without granting Sand Stance. Count only the strongest Bleeding by default.",
+            "Check both sets for attributes, Spirit and Combat Frenzy availability.",
+        ],
         notes=["PoB2 v0.26.0 blind spots: Perforate (4 statSets), Bloodied Blade, Rending Dash, Sandblast, Summon Squire, and War Banner have empty baseFlags={}; Oathsworn/Lead the Crusade/Righteous Bastion have unmapped lines."],
     ),
     pkg(
@@ -48,12 +76,25 @@ MARTIAL_PACKAGES: list[dict] = [
         skills=["Perforate", "Bloodied Blade", "Rending Dash", "Sandblast", "Cyclone", "Forge of the Molten One", "Blood of the Arena"],
         tags=["sword", "melee", "bleed", "physical", "stance", "weapon_swap"],
         title="Duelist Master at Arms — Perforate Bleed & 3-Set Manifold Master",
-        clear_loop=["Bloodied Blade Ready/Blood Stance -> Perforate (Conviction + Blood of the Arena lucky Final Strikes) -> Sandblast (Haemocrystals) / Rending Dash"],
-        boss_loop=["3-Set Manifold Master (30 WS pts): Redblade notable grants Forge of the Molten One (WS1 throw -> WS2 slam -> WS3 strike) or Perforate + Heft + Ancestral Crescendo bleed burst"],
-        parallel_enablers=[enabler("Bloodied Blade", (), "stance_enabler", "Feeds Perforate Ready/Blood Stance"), enabler("Sandblast", ("Haemocrystals",), "detonator", "Bleed crystal burst"), enabler("Forge of the Molten One", (), "weapon_swap", "Granted by Redblade notable for 3-set rotations")],
-        protected_supports=[protected("Ancestral Crescendo", "Perforate", "Repeats Lucky Final Strike"), protected("Haemocrystals", "Sandblast", "Detonates Bleed stacks"), protected("Haemorrhage", "Perforate", "Amplifies bleed payoff windows"), protected("Heft", "Perforate", "Boosts top-end physical hit with Ryslatha's Coil")],
-        spirit_stack=[spirit_item("Blood of the Arena", 0, (), "Tree-granted", "0-Spirit ascendancy reservation"), spirit_item("Herald of Blood", 30, (), "Max level", "Pack bleed explosions"), spirit_item("Combat Frenzy", 30, ("Charge Profusion II",), "L10-12 20q", "Low-Dex Frenzy engine")],
-        companion_and_unique_kits=["Ryslatha's Coil + Heft maximizes high-roll Bleed magnitudes under Conviction"],
+        clear_loop=["Mapping: Rending Dash kills can supply Frenzy Charges.", STANCE, FINAL, CRYSTALS],
+        boss_loop=[
+            "Against an isolated boss, verify charge generation or Parried before counting Blood Nova.",
+            "Alternatively, slam the Forge of the Molten One sphere for an eruption or spend Redblade-Forged with strikes.",
+        ],
+        parallel_enablers=[
+            enabler("Bloodied Blade", (), "stance_enabler", STANCE),
+            enabler("Sandblast", ("Haemocrystals",), "trigger", CRYSTALS),
+        ],
+        protected_supports=[
+            protected("Ancestral Crescendo", "Perforate", FINAL),
+            protected("Haemocrystals", "Sandblast", CRYSTALS),
+            protected("Charge Profusion II", "Combat Frenzy", FRENZY),
+        ],
+        spirit_stack=[
+            spirit_item("Blood of the Arena", 0, (), "Tree-granted", "Physical hits cause Blood Loss."),
+            spirit_item("Herald of Blood", 30, (), "Mapping", "Kills with Blood Loss cause explosions."),
+            spirit_item("Combat Frenzy", 30, ("Charge Profusion II",), "Check Dexterity", FRENZY),
+        ],
         weapon_set_hints=["Manifold Master unlocks Weapon Set 3 + 30 WS passive points; audit Str/Dex/Spirit across ALL 3 sets"],
         anti_synergies=["Do not break shared attribute requirements on WS3 or lose persistent Spirit buffs when swapping sets"],
         notes=["Master at Arms has ~40 unmapped passive lines in PoB2 v0.26.0; verify 3-set rotations with calc_weapon_sets."],
@@ -63,10 +104,10 @@ MARTIAL_PACKAGES: list[dict] = [
         skills=["Lightning Spear", "Storm Lance", "Sniper's Mark", "Barrage", "Combat Frenzy"],
         tags=["spear", "lightning", "projectile", "crit", "frenzy", "electrocute", "mark"],
         title="Huntress Amazon — Lightning Spear, Storm Lance & Frenzy-Barrage",
-        clear_loop=["Move (Volt) -> Lightning Spear procs Electrocute (Kitoko's Current) -> Combat Frenzy (Charge Profusion II) -> Frenzy-empowered split Lightning Spear"],
-        boss_loop=["Apply Sniper's Mark -> Barrage -> Storm Lance + Frenzy Lightning Spear -> Elemental Surge burst"],
+        clear_loop=["Move (Volt) -> Lightning Spear builds toward Electrocute (Kitoko's Current) -> Combat Frenzy (Charge Profusion II) -> Frenzy-empowered split Lightning Spear"],
+        boss_loop=["Crit a target marked with Sniper's Mark. Spend Frenzy on Barrage repeats or Lightning Spear splitting, not both from one charge."],
         parallel_enablers=[enabler("Storm Lance", (), "payoff", "Lodged lightning spear boss detonation"), enabler("Sniper's Mark", (), "mark_enabler", "Generates Frenzy Charges on crit"), enabler("Barrage", (), "payoff", "Repeats next Spear throw with Frenzy scaling")],
-        protected_supports=[protected("Charge Profusion II", "Combat Frenzy", "Sustains Frenzy charges on Electrocute/Freeze"), protected("Volt", "Lightning Spear", "Converts movement into chained lightning clear")],
+        protected_supports=[protected("Charge Profusion II", "Combat Frenzy", FRENZY), protected("Volt", "Lightning Spear", "Movement builds Voltaic Charge for extra Lightning damage")],
         spirit_stack=[spirit_item("Combat Frenzy", 30, ("Charge Profusion II",), "L10-12 20q", "Frenzy battery"), spirit_item("Herald of Thunder", 30, (), "Max level", "Shock clear chain"), spirit_item("Wind Dancer", 30, (), "L10-12 20q", "Evasion defense"), spirit_item("Ghost Dance", 30, (), "Max level", "ES recovery")],
         companion_and_unique_kits=["Kitoko's Current (Electrocute -> Combat Frenzy), Tangletongue / Lycosidae / Beacon of Azis for Amazon Critical Strike"],
         weapon_set_hints=["WS1: Clear Lightning Spear speed/AoE; WS2: Boss Sniper's Mark + Barrage + Storm Lance crit setup"],
@@ -78,13 +119,10 @@ MARTIAL_PACKAGES: list[dict] = [
         skills=["Rake", "Blood Hunt", "Blood Boil", "Ritual Sacrifice", "Herald of Blood"],
         tags=["spear", "melee", "bleed", "physical", "fire", "detonator"],
         title="Huntress Ritualist — Rake, Blood Hunt, Blood Boil & 3-Ring Scaling",
-        clear_loop=["Blood Boil (0 Spirit) + Rake (flat damage from 3 Rings via Unfurled Finger + Wildwood Persistence) -> Herald of Blood explosions"],
-        boss_loop=["Stack heavy Bleed with Rake (+ Infernal Cry / Sacred Flame WS2) -> detonate Blood Loss with Blood Hunt + Ritual Sacrifice buffs"],
-        parallel_enablers=[enabler("Blood Hunt", (), "detonator", "Consumes accumulated Blood Loss for burst explosion"), enabler("Blood Boil", (), "enabler", "0-Spirit ascendancy blood aura"), enabler("Infernal Cry", (), "warcry", "Adds extra Fire damage to Rake bleed scaling")],
-        protected_supports=[protected("Haemocrystals", "Rake", "Optional crystal burst when leaning into bleed consumption")],
-        spirit_stack=[spirit_item("Blood Boil", 0, (), "Tree-granted", "0 Spirit, excluded from 9-slot cap"), spirit_item("Herald of Blood", 30, (), "Max level", "Bleed explosions"), spirit_item("Wind Dancer", 30, (), "L10-12 20q", "Evasion aura"), spirit_item("Ghost Dance", 30, (), "Max level", "ES sustain")],
-        companion_and_unique_kits=["Unfurled Finger (3rd Ring) + Ingenuity + Chernobog's Pillar (Block -> Extra Fire -> Bleed) + Beetlebite"],
-        weapon_set_hints=["WS2: Sacred Flame sceptre or Infernal Cry warcry swap before Blood Hunt detonation"],
+        clear_loop=["Rake inflicts Bleeding. Herald of Blood explodes enemies killed with Blood Loss."],
+        boss_loop=["Build Blood Loss with Rake, then hit with Blood Hunt to explode and consume Bleeding. Reapply it."],
+        parallel_enablers=[enabler("Blood Hunt", (), "detonator", "Requires Blood Loss for the explosion.")],
+        spirit_stack=[spirit_item("Herald of Blood", 30, (), "Mapping", "Explosions need kills with Blood Loss.")],
         anti_synergies=["Blood Hunt has 2 statSets (Dash vs Explosion); never evaluate only StatSet 1"],
         notes=["Wildwood Persistence + Mystic Attunement multiply 3-ring flat stats across Rake and Blood Hunt."],
     ),
@@ -96,7 +134,7 @@ MARTIAL_PACKAGES: list[dict] = [
         clear_loop=["Whirling Slash (Move 10m -> Vivid Stampede Shocked Ground) -> Dodge (Primal Bounty) -> Barrage + Ice-Tipped Arrows -> Twister"],
         boss_loop=["Stack Whirling Slash stages + Shocked Ground -> Barrage Twister overlap; OR Tame Beast Unique Boss Companion Zoo (The Natural Order + Sylvan's Effigy)"],
         parallel_enablers=[enabler("Whirling Slash", (), "enabler", "Generates stages and Vivid Stampede Shocked Ground"), enabler("Barrage", (), "payoff", "Multiplies Twister projectile volleys"), enabler("Tame Beast", (), "companion", "4-mod or Unique Boss companion for Zoo variant")],
-        protected_supports=[protected("Charge Profusion II", "Combat Frenzy", "Sustains charges for Barrage + Twister")],
+        protected_supports=[protected("Charge Profusion II", "Combat Frenzy", FRENZY)],
         spirit_stack=[spirit_item("Wild Protector", 0, (), "Tree-granted", "0-Spirit companion bear"), spirit_item("Combat Frenzy", 30, ("Charge Profusion II",), "L10-12 20q", "Charge generation"), spirit_item("Herald of Ice", 30, (), "Max level", "Shatter clear"), spirit_item("Herald of Thunder", 30, (), "Max level", "Shock clear")],
         companion_and_unique_kits=["Zoo variant: Sylvan's Effigy (removes companion cap) + Starkonja's Head + Idolatry + Tame Beast (Mighty Silverfist)"],
         weapon_set_hints=["WS1: Whirling Slash attack speed/AoE; WS2: Twister crit/duration scaling"],
@@ -155,7 +193,7 @@ MARTIAL_PACKAGES: list[dict] = [
         title="Mercenary Witchhunter — Grenade Detonator & Armour-Break Crossbow",
         clear_loop=["Gas Grenade (Corrosion) + Oil Grenade / Explosive Grenade (Planned Fuse) -> detonate immediately with Explosive Shot"],
         boss_loop=["100-pt Weapon Master swap: Armour Piercing Rounds (Fully Broken Armour) -> High Velocity Rounds burst, or Gas/Oil/Explosive Grenade -> Explosive Shot chain"],
-        parallel_enablers=[enabler("Oil Grenade", (), "enabler", "Fire Exposure + Ignited Ground to detonate Gas Clouds"), enabler("Explosive Shot", (), "detonator", "Instantly detonates Gas Grenade clouds and Explosive Grenades"), enabler("Armour Piercing Rounds", ("Corrosion",), "armour_break_enabler", "Breaks Armour for High Velocity Rounds"), enabler("High Velocity Rounds", (), "payoff", "Consumes Fully Broken Armour")],
+        parallel_enablers=[enabler("Oil Grenade", (), "enabler", "A Detonator or Ignited Ground can ignite the oil. Use a Detonator on gas."), enabler("Explosive Shot", (), "detonator", "Aim the explosion at a formed gas cloud or grenades in range"), enabler("Armour Piercing Rounds", ("Uruk's Smelting",), "armour_break_enabler", "Optional Lineage support strengthens Armour Break. Only a full break by this skill permanently increases Physical damage taken, up to a cap."), enabler("High Velocity Rounds", (), "payoff", "Applies Riven Armour on hitting an enemy with Fully Broken Armour.")],
         protected_supports=[protected("Corrosion", "Gas Grenade", "Strips Armour from Poison clouds"), protected("Planned Fuse", "Explosive Grenade", "Aligns fuse windows with Explosive Shot")],
         spirit_stack=[spirit_item("Sorcery Ward", 0, (), "Tree-granted", "0-Spirit elemental barrier"), spirit_item("Wind Dancer", 30, (), "L10-12 20q", "Evasion layer"), spirit_item("Herald of Ash", 30, (), "Max level", "Grenade overkill clear")],
         companion_and_unique_kits=["Arjun's Medal / Ratha's Assault smooth crossbow reload downtime"],
@@ -171,7 +209,7 @@ MARTIAL_PACKAGES: list[dict] = [
         clear_loop=["Galvanic Rounds (clear + Shock) or Permafrost Bolts (Freeze) -> Fragmentation Rounds shatter + Herald of Ice + Zealous Inquisition"],
         boss_loop=["Apply Shock via Plasma Blast / Voltaic Grenade / Galvanic Rounds -> unload Shockburst Shards on Shocked boss"],
         parallel_enablers=[enabler("Galvanic Rounds", (), "shock_enabler", "Pack clear and Shock setup for Shockburst Shards"), enabler("Shockburst Shards", (), "payoff", "Massive Lightning pulses vs Shocked enemies"), enabler("Permafrost Bolts", (), "freeze_enabler", "Freezes targets for Fragmentation Rounds"), enabler("Fragmentation Rounds", (), "detonator", "Consumes Freeze for AoE shatters")],
-        protected_supports=[protected("Pin", "Permafrost Bolts", "Optional secondary lockdown alongside Freeze")],
+        protected_supports=[protected("Pin", "Permafrost Bolts", PIN)],
         spirit_stack=[spirit_item("Sorcery Ward", 0, (), "Tree-granted", "0-Spirit ward"), spirit_item("Herald of Thunder", 30, (), "Max level", "Shock clear"), spirit_item("Herald of Ice", 30, (), "Max level", "Shatter clear"), spirit_item("Wind Dancer", 30, (), "L10-12 20q", "Evasion defense")],
         companion_and_unique_kits=["Weapon Master (100 WS pts) splits Lightning Shockburst WS2 from Cold Permafrost/Clear WS1"],
         weapon_set_hints=["WS1: Galvanic Rounds / Permafrost Bolts clear tree; WS2: Shockburst Shards / Fragmentation Rounds boss tree"],
@@ -201,11 +239,11 @@ MARTIAL_PACKAGES: list[dict] = [
         clear_loop=["Siege Cascade (Pin + Right Where We Want Them + Breaking Pin + Bone Shrapnel) locks enemies -> Combat Frenzy -> Charge Regulation"],
         boss_loop=["Whoever Pays Best (5 Glory/s) fuels War/Dread/Defiance Banner; or Explosive Shot fires 3-4 Mortar Cannon ballistas synchronously (Cannons, Ready!)"],
         parallel_enablers=[enabler("Siege Cascade", ("Pin", "Breaking Pin", "Bone Shrapnel"), "pin_enabler", "Action-locking Pin barrage"), enabler("Mortar Cannon", (), "totem", "Fires grenades synchronously on Explosive Shot via Cannons, Ready!"), enabler("Explosive Shot", (), "detonator", "Commands Mortar Cannon volley and detonates grenades")],
-        protected_supports=[protected("Pin", "Siege Cascade", "Triggers Right Where We Want Them lockout + Combat Frenzy"), protected("Breaking Pin", "Siege Cascade", "Converts Pin into Armour Break"), protected("Bone Shrapnel", "Siege Cascade", "Shrapnel explosions on Pinned kills"), protected("Charge Profusion II", "Combat Frenzy", "Feeds Charge Regulation")],
+        protected_supports=[protected("Pin", "Siege Cascade", PIN), protected("Breaking Pin", "Siege Cascade", "Converts Pin into Armour Break"), protected("Bone Shrapnel", "Siege Cascade", "Shrapnel explosions on Pinned kills"), protected("Charge Profusion II", "Combat Frenzy", FRENZY)],
         spirit_stack=[spirit_item("War Banner", 15, (), "Max level", "Halved to 15 Spirit by A Solid Plan"), spirit_item("Dread Banner", 15, (), "Max level", "Halved by A Solid Plan"), spirit_item("Defiance Banner", 15, (), "Max level", "Halved by A Solid Plan"), spirit_item("Combat Frenzy", 15, ("Charge Profusion II",), "L10-12 20q", "Halved to 15 Spirit"), spirit_item("Charge Regulation", 15, (), "Max level", "Converts charges into global buffs"), spirit_item("Scavenged Plating", 15, (), "Max level", "Armour from Breaking Pin")],
         companion_and_unique_kits=["A Solid Plan halves ALL persistent Spirit reservations (30 -> 15), enabling 6-8 concurrent auras; Daresso's Passion boosts Banner uptime"],
         weapon_set_hints=["WS1: Siege Cascade Pin clear; WS2: Boss Banner planting + Mortar Cannon totem cluster"],
-        anti_synergies=["Do not forget Pin support on Siege Cascade — without Pin, Right Where We Want Them and Combat Frenzy stall"],
+        anti_synergies=["Do not forget Pin support on Siege Cascade — verify another source before relying on Pin"],
         notes=["A Solid Plan (50% less persistent reservation) is tracked in audit_spirit_and_slots."],
     ),
     pkg(
@@ -215,8 +253,8 @@ MARTIAL_PACKAGES: list[dict] = [
         title="Ranger Deadeye — Lightning Arrow, Lightning Rod & Called Shots",
         clear_loop=["Called Shots (0 Spirit Voltaic Mark -> Bullseye) + Lightning Arrow chains across packs with Herald of Thunder"],
         boss_loop=["Pre-stack Lightning Rod + Orb of Storms + Barrage -> fire Lightning Arrow to chain Rod bursts; or Sniper's Mark + Combat Frenzy -> Spiral Volley / Snipe"],
-        parallel_enablers=[enabler("Lightning Rod", (), "payoff", "Multiplies Lightning Arrow hits via ground rod chains"), enabler("Called Shots", ("Voltaic Mark",), "mark_enabler", "0-Spirit ascendancy auto-Mark trigger"), enabler("Orb of Storms", (), "enabler", "Keep low-level for extra chain triggers on boss"), enabler("Barrage", (), "payoff", "Repeats Lightning Arrow / Rod burst volleys")],
-        protected_supports=[protected("Charge Profusion II", "Combat Frenzy", "Sustains Frenzy charges for Spiral Volley / Snipe")],
+        parallel_enablers=[enabler("Lightning Rod", (), "payoff", "Lightning Arrow speeds up rod bursts after a beam chains to the rod"), enabler("Called Shots", ("Voltaic Mark",), "mark_enabler", "0-Spirit ascendancy auto-Mark trigger"), enabler("Orb of Storms", (), "enabler", "Check target and rod placement before counting any chains"), enabler("Barrage", (), "payoff", "Repeats Lightning Arrow / Rod burst volleys")],
+        protected_supports=[protected("Charge Profusion II", "Combat Frenzy", FRENZY)],
         spirit_stack=[spirit_item("Called Shots", 0, ("Voltaic Mark",), "Tree-granted", "0 Spirit, excluded from 9-slot cap"), spirit_item("Mirage Deadeye", 0, (), "Tree-granted", "0 Spirit mirage clone"), spirit_item("Herald of Thunder", 30, (), "Max level", "Lightning pack clear"), spirit_item("Wind Dancer", 30, (), "L10-12 20q", "Evasion layer"), spirit_item("Ghost Dance", 30, (), "Max level", "ES recovery"), spirit_item("Cast on Elemental Ailment", 100, ("Ball Lightning",), "Optional", "Or Rhoa Mount (100 Spirit) mobility")],
         companion_and_unique_kits=["Rhoa Mount (100 Spirit) removes movement penalty while firing bow skills"],
         weapon_set_hints=["WS1: Clear Bow; WS2: Boss Mark/Curse Bow or Ball Lightning trigger setup"],
@@ -229,12 +267,12 @@ MARTIAL_PACKAGES: list[dict] = [
         tags=["bow", "poison", "chaos", "necrotic_poison", "gas_cloud", "curse"],
         title="Ranger Pathfinder — Poisonburst, Toxic Growth, Gas Arrow & Acidic Concoction",
         clear_loop=["Poisonburst Arrow (Bursting Plague + Corrosion) + Herald of Plague spread -> pop charged Plague Bearer nova"],
-        boss_loop=["Despair (L18 20q) + Vine Arrow + Toxic Growth + Gas Arrow -> Acidic Concoction converts regular Poisons into infinite Necrotic Poison"],
-        parallel_enablers=[enabler("Toxic Growth", (), "payoff", "Pustules absorb Poison stacks and burst on bosses"), enabler("Gas Arrow", (), "enabler", "Sustained poison cloud for Toxic Growth / Concoction"), enabler("Acidic Concoction", (), "payoff", "Converts Poisons into infinite Necrotic Poison"), enabler("Despair", (), "curse", "Park at L18 20% quality to remove enemy-level cap"), enabler("Vine Arrow", (), "enabler", "Slows boss inside poison clouds")],
+        boss_loop=["Despair (L18 20q) + Vine Arrow + Toxic Growth + Gas Arrow -> Acidic Concoction requires Mana Flask charges. Check poison duration and flask recovery."],
+        parallel_enablers=[enabler("Toxic Growth", (), "payoff", "Pustules absorb Poison stacks and burst on bosses"), enabler("Gas Arrow", (), "enabler", "Sustained poison cloud for Toxic Growth / Concoction"), enabler("Acidic Concoction", (), "payoff", "Hit a Poisoned target to convert regular Poison to Necrotic Poison and refresh its duration"), enabler("Despair", (), "curse", "Park at L18 20% quality to remove enemy-level cap"), enabler("Vine Arrow", (), "enabler", "Slows boss inside poison clouds")],
         protected_supports=[protected("Bursting Plague", "Poisonburst Arrow", "Stored poison explosions on kill"), protected("Corrosion", "Poisonburst Arrow", "Breaks enemy Armour from Poison damage")],
         spirit_stack=[spirit_item("Herald of Plague", 30, (), "Max level", "Proliferates strongest Poison"), spirit_item("Plague Bearer", 30, (), "Max level", "Stores Poison damage for nova clear"), spirit_item("Withering Presence", 30, (), "Max level", "Passive Withered stacks"), spirit_item("Wind Dancer", 30, (), "L10-12 20q", "Evasion defense")],
         companion_and_unique_kits=["Plaguefinger (all damage contributes to Poison) or Voltaxic Rift (Lightning -> Chaos Poison)"],
-        weapon_set_hints=["WS1: Poisonburst / Gas Arrow Bow; WS2: Unarmed/Empty Acidic Concoction or Curse/Vine setup"],
+        weapon_set_hints=["WS1: Poisonburst / Gas Arrow Bow; WS2: Acidic Concoction or Curse/Vine setup"],
         anti_synergies=["Do not leave Despair below L18 in T15+ maps — target-level cap blocks Curse application on level 79+ bosses"],
         notes=["Herald of Plague and Plague Bearer have empty baseFlags={} in PoB2 v0.26.0."],
     ),

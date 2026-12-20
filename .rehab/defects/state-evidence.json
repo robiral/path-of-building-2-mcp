@@ -1,0 +1,21 @@
+{
+  "root_cause": "Both query and candidate sides of the synergy matcher promoted lexical discovery fields to state facts. A stance requirement or disk creation could therefore imply stance entry.",
+  "prevention": "Both profiles now use a shared evidence boundary for production and use. Distinct support evidence, conditional wording, socket status and unknown activation prevent candidate claims from implying uptime.",
+  "scope": "Searched src and tests for produces, consumes, match_producer_consumer and producerConsumerChains. Counted the two profile reads in the sole matcher. Checked pinned skill types and descriptions for stance, bleed, Rage, Pin, Shock, Electrocute and valid spell and attack neighbors.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob2_mcp/synergy/mechanics.py",
+    "src/pob2_mcp/synergy/graph.py",
+    "src/pob2_mcp/toolset_synergy.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_state_evidence.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_state_evidence.py tests/test_synergy_graph.py tests/test_synergy_tools.py",
+    "failure": "Perforate with Sword Slash in the loadout returned a bidirectional Blood and Ready Stance loop, failing test_stance_evidence.",
+    "success": "Bloodied Blade supplies conditional stance evidence, Blood Hunt uses Bleeding, and Sword Slash has no mutual stance edge. All eight scoped tests pass.",
+    "mutation": "In a disposable interpreter replaced productionEvidence with produces on the single return line of _chain_states. test_stance_evidence failed on the restored bidirectional Sword Slash edge. Reran clean in a new interpreter.",
+    "sha256": "94f794b76b6768c20f1472aacb850d7698438207dba3d384c638e7073ff3a12c"
+  }
+}

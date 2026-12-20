@@ -7,8 +7,8 @@ from collections.abc import Callable
 from typing import Any
 
 from ..engine import PobError
+from .interactions import interaction_mechanics, matching_profile
 from .mechanics import (
-    classify_skill_mechanics,
     extract_skill_blind_spots,
     match_producer_consumer,
 )
@@ -25,9 +25,9 @@ ALL_PACKAGES: tuple[dict[str, Any], ...] = (
 _MECHANICAL_PROBE_POOL: tuple[str, ...] = (
     "Combat Frenzy", "Rending Dash", "Parry", "Bloodied Blade", "Sandblast", "Perforate",
     "Infernal Cry", "Seismic Cry", "Boneshatter", "Hammer of the Gods", "Sunder", "Shield Wall",
-    "Gas Grenade", "Oil Grenade", "Explosive Shot", "Armour Piercing Rounds", "High Velocity Rounds",
+    "Gas Grenade", "Oil Grenade", "Explosive Shot", "Explosive Grenade", "Armour Piercing Rounds", "High Velocity Rounds",
     "Permafrost Bolts", "Fragmentation Rounds", "Galvanic Rounds", "Shockburst Shards",
-    "Frost Bomb", "Frost Wall", "Orb of Storms", "Flame Wall", "Elemental Weakness", "Despair",
+    "Frost Bomb", "Frost Wall", "Orb of Storms", "Flame Wall", "Spark", "Elemental Weakness", "Despair",
     "Vulnerability", "Sniper's Mark", "Tempest Bell", "Ice Strike", "Charged Staff",
     "Contagion", "Essence Drain", "Dark Effigy", "Withering Presence", "Pain Offering",
     "Unearth", "Detonate Dead", "Cast on Elemental Ailment", "Cast on Critical",
@@ -38,7 +38,7 @@ _MECHANICAL_PROBE_POOL: tuple[str, ...] = (
 def enrich_skill_inspect(raw_inspect: dict[str, Any]) -> dict[str, Any]:
     """Return a shallow copy of skill_inspect output enriched with mechanics and blind-spot notes."""
     out = dict(raw_inspect)
-    out["mechanics"] = classify_skill_mechanics(raw_inspect)
+    out["mechanics"] = interaction_mechanics(raw_inspect)
     out["blindSpotNotes"] = extract_skill_blind_spots(raw_inspect)
     return out
 
@@ -262,7 +262,13 @@ def query_synergies(
     eff_skill = skill or active_main
 
     queried_raw = _inspect_cached(engine_call, cache, eff_skill) if eff_skill else None
-    queried_mech = classify_skill_mechanics(queried_raw) if queried_raw else None
+    def mechanics(raw: dict[str, Any]) -> dict[str, Any]:
+        effect = None
+        if raw.get("grantedEffectId") == "ExplosiveShotAmmoPlayer":
+            effect = _inspect_cached(engine_call, cache, "ExplosiveShotPlayer")
+        return interaction_mechanics(raw, effect)
+
+    queried_mech = mechanics(queried_raw) if queried_raw else None
     queried_spots = extract_skill_blind_spots(queried_raw) if queried_raw else []
 
     matched = match_curated_packages(skill=eff_skill, ascendancy=eff_asc, tag=tag)
@@ -309,8 +315,12 @@ def query_synergies(
         for cand_name in pool_names:
             raw = _inspect_cached(engine_call, cache, cand_name)
             if raw is not None:
-                candidates.append({"skill": raw.get("name") or cand_name, "mechanics": classify_skill_mechanics(raw)})
-        chains = match_producer_consumer({"skill": queried_raw["name"], "mechanics": queried_mech}, candidates)[:12]
+                candidates.append(matching_profile(raw.get("name") or cand_name, mechanics(raw)))
+        chains = match_producer_consumer(matching_profile(queried_raw["name"], queried_mech), candidates)[:12]
+
+        socketed_names = {_norm(name) for name in socketed}
+        for chain in chains:
+            chain["source"] = "socketed" if _norm(chain["skill"]) in socketed_names else "suggested"
 
     spirit_stack: list[dict[str, Any]] = []
     seen_spirit: set[str] = set()
@@ -324,6 +334,7 @@ def query_synergies(
     return {
         "query": {"skill": eff_skill, "ascendancy": eff_asc, "tag": tag},
         "activeContext": active_ctx,
+        "queryMechanics": queried_mech,
         "packages": validated_packages,
         "producerConsumerChains": chains,
         "protectedEnablers": protected_enablers,

@@ -1,0 +1,22 @@
+{
+  "root_cause": "The live classifier copied support and skill advice separately from package rules, omitting conditions and missing tiered names.",
+  "prevention": "Share Exploit Weakness, Romira and Squire wording between packages and inspection. Exercise actual tier names, unsupported claims and the two weapon choices through classify_skill_mechanics.",
+  "scope": "Compared all 25 original protected hint keys with vendored Data/Skills and searched source, knowledge and tests for matching claims. Counted 23 revised original hint entries, excluding Combat Frenzy and Rending Dash already corrected by the state evidence change. Added tier keys and aligned the Squire package and guide.",
+  "found": 23,
+  "fixed": 23,
+  "paths": [
+    "src/pob2_mcp/synergy/mechanics.py",
+    "src/pob2_mcp/synergy/rules_martial.py",
+    "src/pob2_mcp/knowledge/synergies.md",
+    "src/pob2_mcp/synergy/hints.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_enabler_hints.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_enabler_hints.py",
+    "failure": "Original live Haemocrystals reason returned Bleed-consuming crystal bursts. The consum exclusion failed at line 12.",
+    "success": "Corrected self-use and Bleeding restriction passed alongside conditional triggers, tier names and Squire socket targets.",
+    "mutation": "Restored the single Bleed-consuming Haemocrystals dictionary entry. Pytest failed at line 12 with exit 1. Restored original corrected bytes and reran green.",
+    "sha256": "3caf53af17c654915f3a8dfe6884e67cef30ca5a8a75e5ea3af1439dbbb5b065"
+  }
+}

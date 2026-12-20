@@ -1,4 +1,5 @@
 local U = POBMCP.util
+local V = dofile(POBMCP_API_DIR .. "/path_value.lua")
 local M = {}
 local trials = { 0, 0, 2, 4, 4, 6, 8 }
 local attributes = { Str = "Strength", Dex = "Dexterity", Int = "Intelligence" }
@@ -27,10 +28,8 @@ local function budget(args, build)
 end
 
 local function remaining(spec, limits)
-	local used, asc, secondary, _, ws1, ws2, ws3 = spec:CountAllocNodes()
-	local wsMax = math.max(ws1, ws2, ws3)
-	local normalUsed = used - ((ws1 + ws2 + ws3) - wsMax)
-	return limits.points - normalUsed, limits.ascendancyPoints - asc - secondary, { ws1, ws2, ws3 }, wsMax
+	local counts = V.counts(spec)
+	return limits.points - counts.effective, limits.ascendancyPoints - counts.ascendancy, counts.modes, math.max(unpack(counts.modes))
 end
 
 local function wsBudget(build)
@@ -60,6 +59,8 @@ local function route(spec, node, ws)
 		for _, step in ipairs(path) do
 			if not ordinary(step) or step.alloc or isGlobalOnly(step) then return end
 		end
+		local reason = V.edgeError(spec, path, path.root)
+		if reason then return nil, reason end
 		return path
 	end
 	if not node.path or #node.path == 0 or node.ascendancyName and node.ascendancyName ~= spec.curAscendClassBaseName then
@@ -70,6 +71,8 @@ local function route(spec, node, ws)
 		path = spec:GetAllocationPath(node, 0)
 		if not path or #path == 0 or not path.root or not path.root.alloc or (path.root.allocMode or 0) ~= 0 then return end
 	end
+	local reason = V.edgeError(spec, path, path.root or node.pathRoot)
+	if reason then return nil, reason end
 	for _, step in ipairs(path) do
 		if not ordinary(step) or step.alloc or step.ascendancyName ~= node.ascendancyName then return end
 	end
@@ -126,7 +129,8 @@ local function profile(build, args)
 	local class = build.spec.curClass
 	local primary = class.base_int > class.base_str and class.base_int > class.base_dex and "Intelligence"
 		or class.base_dex > class.base_str and "Dexterity" or "Strength"
-	return { tags = tags, primary = primary, attribute = args.attribute }
+	return { tags = tags, primary = primary, attribute = args.attribute,
+		goal = args.goal or "mixed", floors = args.floors }
 end
 
 local function allocate(spec, node, limits, style, ws)
@@ -134,7 +138,8 @@ local function allocate(spec, node, limits, style, ws)
 	if ws > 0 and isGlobalOnly(node) then
 		U.fail("Cannot allocate %s passive %s in weapon set %d", node.ascendancyName and "ascendancy" or node.type, tostring(node.id), ws)
 	end
-	local path = route(spec, node, ws)
+	local path, reason = route(spec, node, ws)
+	if reason then U.fail("%s", reason) end
 	if not path then U.fail("Disconnected or unsupported passive %s", tostring(node and node.id)) end
 	local normal, asc, wsCounts, wsMax = remaining(spec, limits)
 	if ws > 0 then
@@ -163,17 +168,48 @@ local function allocate(spec, node, limits, style, ws)
 	U.recalc()
 end
 
+function M.passives_compare(args)
+	return V.compare(args, route, describe, ordinary, deficit(U.output()) or profile(U.build(), args).primary)
+end
+
 local function relevance(node, style, need)
-	if node.isAttribute then return need and 10 or 0.1 end
+	if node.isAttribute then return need and 10 or 0.1, "attribute" end
 	local text = U.lower(node.dn .. " " .. table.concat(node.sd or {}, " "))
 	local score = node.type == "Notable" and 1 or 0
 	for _, tag in ipairs({ "attack", "spell", "projectile", "lightning", "fire", "cold", "melee", "minion", "chaos" }) do
 		if style.tags[tag] and text:find(tag, 1, true) then score = score + 2 end
 	end
-	if text:find("maximum life") or text:find("resistance") or text:find("evasion")
-		or text:find("energy shield") or text:find("armour") then score = score + 1.5 end
-	if text:find("skill speed") or text:find("mana regeneration") then score = score + 1 end
-	return score
+	if text:find("damage") or text:find("speed") or text:find("area of effect") then score = score + 1 end
+	if text:find("mana regeneration") or text:find("cost efficiency") then return score + 2, "sustain" end
+	if text:find("maximum life") or text:find("resistance") or text:find("evasion") or text:find("block")
+		or text:find("energy shield") or text:find("armour") then return score + 1.5, "defence" end
+	return score, "offence"
+end
+
+local function shortlist(list, available, asc)
+	table.sort(list, function(a, b)
+		if a.priority == b.priority then return byCost(a, b) end
+		return a.priority > b.priority
+	end)
+	local result = {}
+	local limit = (asc or available == 1) and 24 or 12
+	local function take(kind, count, cheap)
+		for _, row in ipairs(list) do
+			if #result >= limit or count == 0 then break end
+			if not row.selected and (not kind or row.kind == kind) and (not cheap or row.cost == 1) then
+				row.selected = true
+				table.insert(result, row)
+				count = count - 1
+			end
+		end
+	end
+	take("attribute", 1)
+	for _, kind in ipairs({ "offence", "defence", "sustain" }) do
+		take(kind, 1, true)
+		take(kind, 1)
+	end
+	take(nil, limit)
+	return result
 end
 
 local function candidates(spec, style, asc, available)
@@ -181,75 +217,89 @@ local function candidates(spec, style, asc, available)
 	for _, node in pairs(spec.nodes) do
 		if (node.ascendancyName ~= nil) == asc and node.pathDist and node.pathDist <= math.min(available, 7)
 			and (node.type == "Normal" or node.type == "Notable") and route(spec, node) then
-			local score = 0
+			local priority, kind = 0
 			for _, step in ipairs(node.path) do
-				if step.type == "Keystone" or step.type == "Socket" then score = -math.huge break end
-				score = score + relevance(step, style, need)
+				if step.type == "Keystone" or step.type == "Socket" then priority = nil break end
+				local score, category = relevance(step, style, need)
+				priority = priority + score
+				if step == node then kind = category end
 			end
-			table.insert(list, { node = node, score = score / #node.path, id = node.id, cost = #node.path })
+			if priority then
+				table.insert(list, { node = node, priority = priority / #node.path, kind = kind, id = node.id, cost = #node.path })
+			end
 		end
 	end
-	table.sort(list, function(a, b)
+	return shortlist(list, available, asc)
+end
+
+local function additions(spec, path, attribute)
+	local added = {}
+	for _, step in ipairs(path) do
+		local node = step
+		if step.isAttribute then
+			local previous = spec.hashOverrides[step.id]
+			spec:SwitchAttributeNode(step.id, spec:GetAttributeIndexForNodeId(step.id, attribute))
+			node = spec.hashOverrides[step.id] or step
+			spec.hashOverrides[step.id] = previous
+		end
+		added[node] = true
+	end
+	return added
+end
+
+local function value(before, after, candidate, style)
+	local score, reason, defence = V.score(before, after, candidate.cost, style.goal, style.floors)
+	if reason == "Inconclusive sustained Boss DPS" and not before.sustainedDPS then
+		if defence > 0 or candidate.kind == "attribute" then return defence / candidate.cost end
+	end
+	return score
+end
+
+local function choose(build, style, asc, available, limits, measure)
+	local spec = build.spec
+	local list = candidates(spec, style, asc, available)
+	local before = V.snapshot(measure(U.output()))
+	local need = deficit(before)
+	local calculate = build.calcsTab:GetMiscCalculator()
+	local state = spec:CreateUndoState()
+	local ranked = {}
+	for _, candidate in ipairs(list) do
+		local after
+		if asc then
+			allocate(spec, candidate.node, limits, style)
+			after = V.snapshot(measure(U.output()))
+			spec:RestoreUndoState(state)
+			U.recalc()
+		else
+			local added = additions(spec, candidate.node.path, style.attribute or need or style.primary)
+			after = V.snapshot(measure(calculate({ addNodes = added }, true)))
+		end
+		candidate.score = value(before, after, candidate, style)
+		if candidate.score and candidate.score >= 0 then
+			candidate.repair = need and candidate.kind == "attribute" or false
+			table.insert(ranked, candidate)
+		end
+	end
+	table.sort(ranked, function(a, b)
+		if a.repair ~= b.repair then return a.repair end
 		if a.score == b.score then return byCost(a, b) end
 		return a.score > b.score
 	end)
-	return list
+	for _, candidate in ipairs(ranked) do
+		allocate(spec, candidate.node, limits, style)
+		local score = value(before, V.snapshot(measure(U.output())), candidate, style)
+		if score and score >= 0 then return true end
+		spec:RestoreUndoState(state)
+		U.recalc()
+	end
 end
 
-local function pacedGain(before, after, floors)
-	for key, floor in pairs(floors or {}) do
-		local value = before.states[1].native[key]
-		if value and (after.states[1].native[key] or -math.huge) < math.min(value, floor) then return end
-	end
-	if not after.sustainKnown then
-		if before.sustainKnown then return end
-		return 0
-	end
-	if before.sustainedDPS > 0 and after.sustainedDPS <= 0 then return end
-	return (after.sustainedDPS - before.sustainedDPS) / math.max(before.sustainedDPS, 1)
-end
-
-local function bestPath(build, style, asc, available, limits, floors)
-	local list = candidates(build.spec, style, asc, available)
-	local calculate, base = build.calcsTab:GetMiscCalculator()
-	local state = asc and build.spec:CreateUndoState()
-	local before = asc and POBMCP.handlers.combat_report({ enemy = "boss" })
-	local best, high = nil, -math.huge
-	for i = 1, math.min((asc or style.tags.melee) and 24 or 4, #list) do
-		local candidate = list[i]
-		if candidate.score == -math.huge then break end
-		local offence, defence
-		if asc then
-			allocate(build.spec, candidate.node, limits, style)
-			local after = POBMCP.handlers.combat_report({ enemy = "boss" })
-			offence, defence = build.calcsTab:CalculateCombinedOffDefStat(U.output(), base)
-			offence = pacedGain(before, after, floors)
-			build.spec:RestoreUndoState(state)
-			U.recalc()
-		else
-			local added = {}
-			for _, step in ipairs(candidate.node.path) do added[step] = true end
-			local output = calculate({ addNodes = added }, false)
-			offence, defence = build.calcsTab:CalculateCombinedOffDefStat(output, base)
-			if base.CombinedDPS <= 0 then offence = 0 end
-		end
-		if offence then
-			local score = (offence + defence * 3) / candidate.cost + candidate.score * 0.01
-			if score > high then best, high = candidate.node, score end
-		end
-	end
-	return best
-end
-
-local function automatic(build, style, limits, floors)
+local function automatic(build, style, limits, measure)
 	for _, ascendancy in ipairs({ true, false }) do
 		while true do
 			local normal, asc = remaining(build.spec, limits)
 			local available = ascendancy and asc or normal
-			if available <= 0 then break end
-			local node = bestPath(build, style, ascendancy, available, limits, floors)
-			if not node then break end
-			allocate(build.spec, node, limits, style)
+			if available <= 0 or not choose(build, style, ascendancy, available, limits, measure) then break end
 		end
 	end
 end
@@ -280,7 +330,9 @@ local function apply(build, args, limits)
 		end
 		if not node.alloc then allocate(spec, node, limits, style, ws) end
 	end
-	if args.auto then automatic(build, style, limits, args.floors) end
+	if args.auto then POBMCP.withBoss(function(measure) automatic(build, style, limits, measure) end) end
+	local reason = V.edgeError(spec)
+	if reason then U.fail("%s", reason) end
 	local normal, asc, wsCounts = remaining(spec, limits)
 	if normal < 0 or asc < 0 then U.fail("Allocated passives exceed point budget") end
 	local result = { nodes = {}, warnings = {}, points = limits.points, ascendancyPoints = limits.ascendancyPoints,

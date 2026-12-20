@@ -42,7 +42,9 @@ async def inspect_skill(
     gem_level: Level | None = None,
     include_level_curve: bool = True,
 ) -> str:
-    """Inspect a PoE2 skill or support gem's stat sets, quality, level curve, mechanics and PoB2 blind spots."""
+    """Inspect stat sets, quality, level curve and blind spots. Mechanics produces, consumes and triggers are
+    lexical candidates only. Check productionEvidence, useEvidence and supportEvidence for conditional effects.
+    """
     raw = await run(
         "skill_inspect",
         skill=skill,
@@ -59,7 +61,9 @@ async def find_synergies(
     tag: str | None = None,
     include_active_build: bool = True,
 ) -> str:
-    """Discover multi-skill combo packages, producer-consumer chains, protected enablers and Spirit stacks."""
+    """Discover combo packages, conditional chains, protected enablers and Spirit stacks.
+    Chains distinguish socketed skills from suggestions. Activation and uptime remain unknown.
+    """
     result = await _query_synergies(
         skill=skill,
         ascendancy=ascendancy,

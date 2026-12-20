@@ -36,7 +36,14 @@ end
 function M.build_info()
 	local build = U.build()
 	local spec = build.spec
-	local used, ascUsed, secondary = spec:CountAllocNodes()
+	local raw, ascUsed, secondary, _, ws1, ws2, ws3 = spec:CountAllocNodes()
+	local points = { used = raw, ascendancyUsed = ascUsed + secondary }
+	if ws1 + ws2 + ws3 > 0 then
+		points.rawUsed = raw
+		points.sharedUsed = raw - ws1 - ws2 - ws3
+		points.weaponSetUsed = { ws1, ws2, ws3 }
+		points.used = points.sharedUsed + math.max(ws1, ws2, ws3)
+	end
 	local mainGroup = build.skillsTab.socketGroupList[build.mainSocketGroup]
 	local mainSkill = U.env().player.mainSkill
 	return {
@@ -46,7 +53,7 @@ function M.build_info()
 		level = build.characterLevel,
 		levelAutoMode = build.characterLevelAutoMode,
 		treeVersion = spec.treeVersion,
-		passivePoints = { used = used, ascendancyUsed = ascUsed + secondary },
+		passivePoints = points,
 		mainSocketGroup = build.mainSocketGroup,
 		mainSkillGroupLabel = mainGroup and (mainGroup.displayLabel or mainGroup.label) or nil,
 		mainSkill = mainSkill and mainSkill.activeEffect and mainSkill.activeEffect.grantedEffect.name or nil,

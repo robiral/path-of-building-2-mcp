@@ -6,11 +6,37 @@ before editing socket groups, passives or weapon swaps against PoB2 v0.26.0.
 
 ## Multi-Skill State Machines & Protected Enablers
 
-Model every combo as **producer -> state -> consumer/payoff**, plus parallel buffs and debuffs:
-- **Charges & stances**: Pin/Freeze/Electrocute -> `Combat Frenzy` (+ `Resonance` for Power Charges), Ready/Blood Stance (`Bloodied Blade` -> `Perforate`), `Parry` (`Shattering Parry`) -> `Exploit Weakness`.
+### Knight mapping and isolated bosses
+
+- **Mapping.** Rending Dash grants Frenzy Charges on kills. Pin lets physical hits build Pin
+  and prevents Stun buildup from that skill. Combat Frenzy grants a charge on Pin, Freeze or
+  Electrocute subject to its cooldown. Charge Profusion II adds chances for an extra charge
+  and a random charge. Resonance redirects Frenzy gains to Power Charges.
+- **Isolated boss.** Exclude kill charges. On WS1 only, hold Bloodied Blade for Ready Stance.
+  To enter Blood Stance, spend a Frenzy Charge or hit a Parried enemy and consume Parried.
+  Verify stance retention on swap. WS2 Perforate from Ready Stance skips to the Final Strike.
+  Ancestral Crescendo boosts that strike. Blood Stance adds a Blood Nova on the first drill hit per enemy.
+- **Armour.** Shattering Parry breaks Armour when Parried is inflicted. Check for a full break.
+  Exploit Weakness consumes Fully Broken Armour for more damage. The linked hit cannot break
+  Armour and must not already consume Broken Armour.
+- **Bleeding.** Count the strongest bleed by default. Use Bloodthirst on a hitting melee attack
+  such as Perforate for Rage against Bleeding enemies. Berserk strengthens Rage and can drain Life.
+  At maximum Glory, Sandblast creates a Sand Disk without granting Sand Stance. Haemocrystals
+  triggers on a self-used attack hitting a Bleeding enemy and prevents that attack from inflicting
+  Bleeding. Its damage depends on remaining bleed damage. The description specifies no consumption.
+- **Summon Squire.** Try a sword and 5 shared sockets. Use Romira's Requital on Summon Squire.
+  Socket Perforate with Ancestral Crescendo for an Ancestrally Boosted Final Strike, Deep Cuts II
+  for less damage but stronger Bleeding, and Open Wound II for longer Bleeding that increases
+  Physical damage taken from all sources while it lasts. Check attributes, support compatibility
+  and Squire skill use in game. Alternatively, equip a mace for Leap Slam. Romira's Requital
+  redirects part of hit damage to a damageable companion, lowers its maximum Life and recoups
+  some redirected damage as Life for you. Meat Shield II reduces minion damage taken and dealt.
+  Uruk's Smelting needs the supported skill to fully break Armour for its capped permanent effect.
+
+### Other combinations
+
 - **Ailment & hazard detonators**: `Rolling Slam`/`Leap Slam` (`Brink I`/`Brink II`) -> `Boneshatter`; `Shield Wall` -> 0-CD Warcries; `Gas`/`Oil`/`Explosive Grenade` -> `Explosive Shot`; `Permafrost Bolts` -> `Fragmentation Rounds`; `Galvanic Rounds` -> `Shockburst Shards`; `Contagion` + `Essence Drain` + `Despair` (`Decaying Hex`) -> `Dark Effigy`.
 - **Elemental & ground multipliers**: `Flame Wall` + projectiles, `Orb of Storms` / `Lightning Rod` + Lightning hits, `Frost Bomb` + Cold payoffs, `Tempest Bell` + Quarterstaff strikes, `Thunderstorm` + Plant/Elemental skills.
-- **Companions & presence carriers**: 0-Spirit companions (`Summon Squire`, `Summon Infernal Hound`, `Manifest Weapon`, `Wild Protector`) carry debuff supports (`Uruk's Smelting`, `Open Wound II`, `Romira's Requital`) and presence uniques (`Beetlebite`, `Perfidy`, `Fixation of Yix`, `Leer Cast`).
 
 **Never strip non-DPS-bar enabler supports** (`Pin`, `Charge Profusion II`, `Ancestral Crescendo`,
 `Haemocrystals`, `Shattering Parry`, `Exploit Weakness`, `Bloodthirst`, `Brink I`/`Brink II`,
@@ -38,7 +64,7 @@ not rise. When updating skills via `assemble_build`, pass `gems.preserveSecondar
    Park off-attribute buffs and trigger enablers (`Combat Frenzy`, `Wind Dancer`, `Orb of Storms`,
    `Blink`, `Flame Wall` as a trigger/SRS battery, `Profane Ritual`, utility Marks, off-attribute
    Heralds) at the highest attribute-safe low level (typically **L10–12**) with **20% quality**.
-   For example, keeping `Combat Frenzy` at L10–12 + 20q preserves `+10%` extra charge quality without
+   For example, keeping `Combat Frenzy` at L10–12 + 20q preserves `+10%` chance for an extra charge without
    demanding 157 Dex alongside Lv20 `Berserk`'s 157 Str.
 2. **L18 + 20% Quality Endgame Cap Floor (`enemy_level >= 79`)**:
    Never down-level **Curses** (`Elemental Weakness`, `Despair`, `Vulnerability`, `Temporal Chains`),

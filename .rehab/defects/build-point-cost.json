@@ -1,0 +1,17 @@
+{
+  "root_cause": "build_info exposed the native union of weapon trees as passive spend. Parallel sets charge only the largest set in addition to shared nodes.",
+  "prevention": "Check native Ranger allocations against passives_apply for equal and unequal sets, unchanged exports, XML reload and exact unsplit output.",
+  "scope": "Searched src and tests for CountAllocNodes and passivePoints. Reviewed native counting, class reset, ascendancy, loadout audit, passives budget and generation consumers. Only build_info exposed the union as effective spend.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/build.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_build_point_cost.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_build_point_cost.py tests/test_passives.py tests/test_combo_primitives.py",
+    "failure": "One shared point with sets of two and one returned four used instead of three. Equal sets of two returned five instead of three.",
+    "success": "All ten tests passed. Both splits use three points and retain their counts after XML reload.",
+    "mutation": "Loaded build.lua with points.used = raw in an isolated engine. test_mixed_set_cost failed at the passives_apply comparison with 4 == 3. Discarded the mutated engine.",
+    "sha256": "cbd648ff095e094acaad5c4a83561a3c9b7fc595cee65cfa7644be02a1d173f5"
+  }
+}

@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .hints import PROTECTED_HINTS as _PROTECTED_HINTS
+
 
 def enabler(skill: str, supports: tuple[str, ...] | list[str] = (), role: str = "enabler", note: str = "") -> dict[str, Any]:
     """Build a structured parallel enabler entry for a synergy package."""
@@ -80,7 +82,7 @@ _STATE_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...]
     ("shock", (), ("SkillConsumesShock",), (r"\bshock\b", r"\bshocking\b", r"galvanic", r"voltaic", r"plasma blast", r"orb of storms", r"lightning arrow", r"\bspark\b"), (r"consum\w*\s+(?:\w+\s+){0,2}\bshock\b", r"shocked enem", r"shockburst", r"lightning conduit", r"cast on elemental ailment")),
     ("electrocute", (), (), (r"\belectrocut\w+",), (r"electrocuted enem", r"combat frenzy")),
     ("ignite", (), ("SkillConsumesIgnite",), (r"\bignites?\b", r"\bigniting\b", r"flame wall", r"infernal cry", r"incinerate", r"firestorm", r"oil grenade", r"temper weapon"), (r"consum\w*\s+(?:\w+\s+){0,2}\bignite\b", r"ignited enem", r"cast on elemental ailment")),
-    ("bleed", (), ("SkillConsumesBleed",), (r"\bbleeds?\b", r"\bbleeding\b", r"aggravat", r"\bperforate\b", r"\brake\b", r"exsanguinate", r"blood boil"), (r"bleeding enem", r"blood_loss", r"blood loss", r"blood hunt", r"haemocrystals", r"open wound", r"bloodthirst", r"herald of blood", r"\bsandblast\b")),
+    ("bleed", (), ("SkillConsumesBleed", "SkillConsumesBleeding"), (r"\bbleeds?\b", r"\bbleeding\b", r"aggravat", r"\bperforate\b", r"\brake\b", r"exsanguinate", r"blood boil"), (r"bleeding enem", r"blood_loss", r"blood loss", r"blood hunt", r"haemocrystals", r"open wound", r"bloodthirst", r"herald of blood", r"\bsandblast\b")),
     ("poison", (), (), (r"\bpoisons?\b", r"\bpoisoning\b", r"gas arrow", r"gas grenade", r"viper strike", r"toxic growth"), (r"poisoned enem", r"consum\w*\s+(?:\w+\s+){0,2}poison", r"plague bearer", r"toxic growth", r"acidic concoction", r"herald of plague")),
     ("necrotic_poison", (), (), (r"necrotic poison", r"acidic concoction"), (r"necrotic poison", r"dark effigy")),
     ("armour_break", (), ("ConsumesFullyBrokenArmour", "SkillConsumesFullyBrokenArmour"), (r"break\w*\s+armour", r"armour.?break", r"armour piercing", r"\bcorrosion\b", r"uruk's smelting", r"\bsplinter\b"), (r"fully broken armour", r"broken armour", r"high velocity rounds", r"\bsunder\b", r"exploit weakness")),
@@ -116,34 +118,6 @@ _NEGATIVE_STAT_GUARD: tuple[tuple[str, str], ...] = (
     ("never_ignite", "ignite"), ("cannot_ignite", "ignite"), ("cannot_bleed", "bleed"),
 )
 _DAMAGE_TYPES = frozenset(("fire", "cold", "lightning", "chaos", "physical"))
-
-_PROTECTED_HINTS: tuple[tuple[str, str], ...] = (
-    ("pin", "Generates Pin buildup to feed Combat Frenzy / lockdown loops without adding sheet DPS"),
-    ("charge profusion", "Multiplies charge generation across Combat Frenzy / Mark loops"),
-    ("brink", "Prevents accidental Heavy Stun so Boneshatter can trigger on Primed targets"),
-    ("haemocrystals", "Triggers Bleed-consuming crystal bursts unmodeled on single-skill DPS bars"),
-    ("ancestral crescendo", "Repeats combo Final Strike payoffs unmodeled in PoB2 single-skill DPS"),
-    ("shattering parry", "Converts Parry into Armour Break / Exploit Weakness debuff setup"),
-    ("exploit weakness", "Consumes Broken Armour / Heavy Stun windows for large burst multipliers"),
-    ("uruk's smelting", "Applies Armour Break and permanent increased Physical damage taken via allies"),
-    ("open wound", "Adds +15% increased Physical damage taken against Bleeding enemies"),
-    ("romira's requital", "Redirects hits and recoups Life through Companion presence"),
-    ("bloodthirst", "Generates Rage on hit against Bleeding targets (unmapped in PoB2 SkillStatMap)"),
-    ("corrosion", "Strips enemy Armour from Poison hits to enable Armour-Break payoffs"),
-    ("combat frenzy", "Generates Frenzy/Power Charges from Freeze, Electrocute, or Pin (0 sheet DPS)"),
-    ("rending dash", "Mobility Pin/Culling enabler maintaining Ready Stance"),
-    ("parry", "Enables Parried consumption payoffs and Shattering Parry windows"),
-    ("orb of storms", "Triggers extra lightning chains on nearby Lightning skill casts"),
-    ("flame wall", "Adds flat Fire damage to passing projectiles and spawns Raging Spirits"),
-    ("frost bomb", "Applies Cold Exposure, Cold Infusion, and Chilled Ground"),
-    ("tempest bell", "Multiplies melee strike hits via combo-summoned shockwave resonance"),
-    ("pain offering", "Buffs minion and spell burst windows via skeletal sacrifice"),
-    ("infernal cry", "Empowers subsequent melee slams with extra Fire damage and combust explosions"),
-    ("seismic cry", "Empowers slams with aftershocks and Heavy Stun amplification"),
-    ("summon squire", "Zero-Spirit companion carrying aura uniques and Armour-Break supports"),
-    ("war banner", "Converts Valour/Glory into planted boss burst aura"),
-    ("withering presence", "Stacks Withered chaos-damage-taken debuff passively in Presence"),
-)
 
 _SCALE_TAGS = (
     "attack", "spell", "melee", "projectile", "area", "slam", "strike", "physical", "fire", "cold",
@@ -211,6 +185,63 @@ def _classify_role(
     return "primary"
 
 
+_CREATION = {
+    "blood_stance": r"places you in ready stance, or blood stance|gain blood stance",
+    "sand_stance": r"enter ready stance after use, or sand stance|enter blood and sand stance",
+    "bleed": r"(?:inflict(?:s|ing)?|causing) bleeding",
+    "freeze": r"potent at freezing enemies", "shock": r"dealing shocking hits",
+    "electrocute": r"build up electrocution|contribute to electrocution buildup|electrocuting targets",
+    "exposure": r"inflicts? (?:elemental|cold|fire|lightning) exposure",
+    "armour_break": r"break enemy armour", "wither": r"withers enemies",
+    "rage": r"immediately gaining rage", "ignite": r"ignites everything",
+    "flame_wall_proj": r"projectiles fired through the wall .*?deal added fire damage",
+    "bell": r"the bell damages enemies on impact and can be hit",
+    "necrotic_poison": r"inflicts necrotic poison",
+    **{f"{kind}_charge": rf"(?:grants?|gain)(?: you)? (?:a |an )?{kind} charge" for kind in ("frenzy", "power", "endurance")},
+    **{f"{kind}_infusion": rf"(?:leaves|leaving) behind a {kind} infusion" for kind in ("cold", "fire", "lightning")},
+}
+_USE = {
+    "ready_stance": r"(?:from|used in|skill in) ready stance",
+    "blood_stance": r"(?:from|in) blood stance", "sand_stance": r"(?:from|in|from blood stance or) sand stance",
+    "rage": r"spend(?:s|ing)? (?:all )?rage|strengthens your rage",
+    **{state: r"when you freeze, electrocute or pin an enemy" for state in ("freeze", "electrocute", "pin")},
+    **{f"{kind}_infusion": rf"consumes? a {kind} infusion" for kind in ("cold", "fire", "lightning")},
+}
+
+
+def _empower_target(raw: dict[str, Any], types: set[str]) -> str | None:
+    if "EmpowersOtherSkill" in types:
+        desc = (raw.get("description") or "").lower()
+        if "empowering subsequent melee attacks" in desc:
+            return "melee"
+        if "empowers subsequent slams" in desc:
+            return "slam"
+    return None
+
+
+def _state_evidence(raw: dict[str, Any], types: set[str], corpus: str) -> dict[str, Any]:
+    desc = (raw.get("description") or "").lower()
+    creators = {"EntersReadiedStance": "ready_stance", "AppliesCurse": "curse", "CreatesBell": "bell",
+                "CreatesFissure": "fissure", "CreatesCompanion": "companion_ally", "CreatesGasCloud": "gas_cloud"}
+    made = {state: t for t, state in creators.items() if t in types}
+    used = {state: t for state, _, ct, *_ in _STATE_RULES for t in ct if t in types and t.startswith(("SkillConsumes", "ConsumesFully"))}
+    if "consume the freeze" in desc:
+        used["freeze"] = "consume the freeze"
+    for patterns, target in ((_CREATION, made), (_USE, used)):
+        for state, pattern in patterns.items():
+            if match := re.search(r"\b(?:" + pattern + r")\b", desc):
+                target[state] = match.group()
+    for guard, state in _NEGATIVE_STAT_GUARD:
+        if guard in corpus:
+            made.pop(state, None)
+    support = {}
+    if raw.get("support"):
+        made, used = {}, {}
+        if any("support_pin_physical_damage_can_pin" in (ss.get("stats") or ()) for ss in raw.get("statSets") or ()):
+            support["pin"] = "Supported physical hits can build Pin"
+    return {"productionEvidence": made, "useEvidence": used, "supportEvidence": support}
+
+
 def classify_skill_mechanics(raw_inspect: dict[str, Any]) -> dict[str, Any]:
     """Turn a live PoB2 skill_inspect payload into deterministic mechanical metadata."""
     tags = {t.lower() for t in (raw_inspect.get("tags") or ())}
@@ -242,21 +273,24 @@ def classify_skill_mechanics(raw_inspect: dict[str, Any]) -> dict[str, Any]:
     triggers = _detect_triggers(raw_inspect, corpus, types)
     scales_with = sorted(tag for tag in _SCALE_TAGS if tag in tags)
     prod_list, cons_list = sorted(produces), sorted(consumes)
-    role = _classify_role(raw_inspect, tags, types, prod_list, cons_list, triggers)
+    evidence = _state_evidence(raw_inspect, types, corpus)
+    role = _classify_role(raw_inspect, tags, types, list(evidence["productionEvidence"] or evidence["supportEvidence"]), list(evidence["useEvidence"]), triggers)
 
     name_low = (raw_inspect.get("name") or "").lower()
-    enabler_reason = next((reason for key, reason in _PROTECTED_HINTS if key in name_low), None)
+    enabler_reason = _PROTECTED_HINTS.get(name_low)
     empty_flags = bool((raw_inspect.get("blindSpots") or {}).get("emptyBaseFlags"))
     protected_flag = enabler_reason is not None or role in {"enabler", "curse_mark", "warcry", "aura_buff", "support_enabler"}
     if protected_flag and enabler_reason is None:
         if raw_inspect.get("support"):
-            enabler_reason = f"Enables {', '.join(prod_list or cons_list or triggers)} interactions outside sheet DPS"
+            enabler_reason = "Check support compatibility and activation conditions"
         elif empty_flags:
             enabler_reason = "Has empty PoB2 baseFlags; utility/enabler value is hidden from single-skill DPS"
         else:
-            enabler_reason = f"Provides {role.replace('_', ' ')} states ({', '.join((prod_list or triggers)[:3])})"
+            enabler_reason = f"Review {role.replace('_', ' ')} activation and requirements"
 
     return {
+        "empowerTarget": _empower_target(raw_inspect, types),
+        **evidence, "candidateFields": ["produces", "consumes", "triggers"],
         "role": role, "produces": prod_list, "consumes": cons_list, "triggers": triggers,
         "scalesWith": scales_with, "protectedEnabler": protected_flag,
         "enablerReason": enabler_reason if protected_flag else None,
@@ -269,10 +303,14 @@ def _profile_parts(item: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     return name, mech
 
 
+def _chain_states(mechanics: dict[str, Any]) -> tuple[set[str], set[str]]:
+    return set(mechanics.get("productionEvidence") or ()), set(mechanics.get("useEvidence") or ())
+
+
 def match_producer_consumer(profile: dict[str, Any], candidate_profiles: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Rank programmatic producer<->consumer synergy edges for any PoB2 skill."""
     q_name, q = _profile_parts(profile)
-    q_prod, q_cons = set(q.get("produces") or ()), set(q.get("consumes") or ())
+    q_prod, q_cons = _chain_states(q)
     q_scale, q_dmg = set(q.get("scalesWith") or ()), set(q.get("scalesWith") or ()) & _DAMAGE_TYPES
     edges: list[tuple[int, dict[str, Any]]] = []
 
@@ -280,36 +318,32 @@ def match_producer_consumer(profile: dict[str, Any], candidate_profiles: list[di
         c_name, c = _profile_parts(cand)
         if not c_name or c_name.casefold() == q_name.casefold():
             continue
-        c_prod, c_cons = set(c.get("produces") or ()), set(c.get("consumes") or ())
-        c_dmg, c_trig = set(c.get("scalesWith") or ()) & _DAMAGE_TYPES, set(c.get("triggers") or ())
+        c_prod, c_cons = _chain_states(c)
+        c_dmg = set(c.get("scalesWith") or ()) & _DAMAGE_TYPES
         fwd, rev, amp = sorted(q_prod & c_cons), sorted(c_prod & q_cons), []
         if "projectile" in q_scale and "flame_wall_proj" in c_prod:
             amp.append("flame_wall_proj")
         if ("melee" in q_scale or "strike" in q_scale) and "bell" in c_prod:
             amp.append("bell")
-        if ("slam" in q_scale or "melee" in q_scale) and "empowers_next_attack" in c_trig:
+        if c.get("empowerTarget") in q_scale and "attack" in q_scale:
             amp.append("warcry_empower")
-        if "lightning" in q_scale and "orb_lightning" in c_prod:
-            amp.append("orb_lightning")
         if (q_dmg & {"fire", "cold", "lightning"}) and "exposure" in c_prod and (q_dmg & c_dmg):
             amp.append("exposure")
         if q_dmg and "curse" in c_prod and (q_dmg & c_dmg):
             amp.append("curse")
-        if (q_prod & {"freeze", "shock", "ignite"}) and "on_elemental_ailment" in c_trig:
-            amp.append("on_elemental_ailment")
 
         shared = sorted(set(fwd) | set(rev) | set(amp))
         if not shared:
             continue
         if rev and fwd:
-            direction, reason = "bidirectional", f"Mutual loop on {', '.join(shared)}"
+            direction, reason = "bidirectional", f"Potential interaction on {', '.join(shared)}"
         elif rev:
-            direction, reason = "producer_for_query", f"{c_name} produces {', '.join(rev)} consumed by {q_name}"
+            direction, reason = "producer_for_query", f"{c_name} can provide {', '.join(rev)} for {q_name}"
         elif fwd:
-            direction, reason = "query_enables", f"{q_name} produces {', '.join(fwd)} consumed by {c_name}"
+            direction, reason = "query_enables", f"{q_name} can provide {', '.join(fwd)} for {c_name}"
         else:
-            direction, reason = "amplifier", f"{c_name} amplifies {q_name} via {', '.join(amp)}"
-        edges.append((len(rev) * 4 + len(fwd) * 3 + len(amp) * 2, {"skill": c_name, "direction": direction, "sharedStates": shared, "reason": reason}))
+            direction, reason = "amplifier", f"{c_name} may amplify {q_name} via {', '.join(amp)}"
+        edges.append((len(rev) * 4 + len(fwd) * 3 + len(amp) * 2, {"skill": c_name, "activation": "unknown", "direction": direction, "sharedStates": shared, "reason": reason}))
 
     edges.sort(key=lambda item: (-item[0], item[1]["skill"]))
     return [row for _, row in edges]

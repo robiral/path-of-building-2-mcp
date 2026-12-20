@@ -2,7 +2,8 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StrictBool, model_validator
+from mcp_types import ToolAnnotations
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, FiniteFloat, StrictBool, model_validator
 
 from .app import run_text, server
 from .toolset_budget import Label
@@ -17,6 +18,22 @@ Floor = Literal[
     "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken",
 ]
 Config = dict[str, StrictBool | FiniteFloat]
+Goal = Literal["mixed", "boss", "balanced", "defence", "mapping"]
+DEFAULT_GOAL: Goal = "mixed"
+PassiveFloors = dict[Floor, Annotated[FiniteFloat, Field(strict=True)]]
+
+
+def _distinct(nodes: list[int]) -> list[int]:
+    if len(nodes) != len(set(nodes)):
+        raise ValueError("Passive destinations must be distinct")
+    return nodes
+
+
+Destinations = Annotated[
+    list[Annotated[int, Field(strict=True, gt=0)]],
+    Field(min_length=1, max_length=12, json_schema_extra={"uniqueItems": True}),
+    AfterValidator(_distinct),
+]
 
 
 class Edit(BaseModel):
@@ -74,7 +91,9 @@ class Passives(Edit):
     stage: Stage | None = None
     points: int | None = None
     ascendancyPoints: int | None = None
-    weaponSet: Literal[0, 1, 2, 3] = 0
+    weaponSet: Literal[0, 1, 2, 3] | None = None
+    goal: Goal = DEFAULT_GOAL
+    floors: PassiveFloors | None = None
 
 
 class Combat(Edit):
@@ -128,6 +147,18 @@ async def passives_search(
     return await run_text("passives_search", query=query, allocated=allocated, ascendancy=ascendancy, limit=limit)
 
 
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True))
+async def passives_compare(nodes: Destinations, floors: PassiveFloors | None = None, goal: Goal = DEFAULT_GOAL) -> str:
+    """Compare passive routes on existing and new builds without editing the tree.
+    Use destination IDs from passives_search. Each trial starts from the same tree and includes
+    travel or dependent refunds. Within floors, mixed weights gains per point by sustained Boss DPS (50%),
+    mapping (30%) and defence (20%). Speed and available pack coverage are proxies for clear speed.
+    Leave missing coverage unknown. Never multiply Boss DPS by coverage.
+    Verify enablers and uptime for conditional bonuses. Reassess at each stage and after gear or skill changes.
+    """
+    return await run_text("passives_compare", nodes=nodes, floors=floors, goal=goal)
+
+
 @server.tool()
 async def combat_options(query: str = "") -> str:
     """List supported combat variables, types, dependencies and current values."""
@@ -167,6 +198,7 @@ async def assemble_build(
     Passives refund before allocation and accept weaponSet 0-3. Equipment accepts slot/raw items,
     auto gear and weaponSet 1-3. Gems replace the main group (use preserveSecondary=true or addGroups
     to keep/add secondary enabler groups, and gemLevel/quality/weaponSets per group).
+    Automatic passive choices default to mixed. Set goal and floors to customize.
     Combat replaces supported conditions. Check returned stats and warnings before exporting.
     """
     changes = dict(passives=passives, equipment=equipment, gems=gems, combat=combat)
