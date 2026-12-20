@@ -168,6 +168,37 @@ async def combat_options(query: str = "") -> str:
     return await run_text("combat_options", query=query)
 
 
+BleedCount = Annotated[int, Field(strict=True, ge=1, le=100)]
+Seconds = Annotated[FiniteFloat, Field(strict=True, gt=0)]
+
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True))
+async def bleed_report(
+    group: Annotated[int, Field(strict=True, ge=1)] | None = None,
+    weapon_set: Annotated[int, Field(strict=True, ge=1, le=3)] | None = None,
+    applications: Annotated[list[BleedCount], Field(max_length=12)] | None = None,
+    landed_interval: Seconds | None = None,
+    hits_per_cycle: Annotated[int, Field(strict=True, ge=1, le=32)] | None = None,
+    cycle_seconds: Seconds | None = None,
+    uses_per_cycle: BleedCount | None = None,
+    readied: StrictBool | None = None,
+    blood_stance_within_8s: StrictBool = False,
+    master_of_the_arena: StrictBool = False,
+) -> str:
+    """Compare configured PoB output and Perforate Drill with isolated single-stack bleed probes.
+    Applications are successful rolls. For conditional sustained DPS give landed_interval in seconds
+    or hits_per_cycle and cycle_seconds for consecutive successful Drill hits. Uses are separate.
+    Readied overrides the comparison only. Confirm Blood stance entry in the last 8s for Champion.
+    Use master_of_the_arena alone for a snapshot during its 20s replacement buff.
+    """
+    return await run_text(
+        "bleed_report", group=group, weaponSet=weapon_set, applications=applications,
+        landedInterval=landed_interval, hitsPerCycle=hits_per_cycle, cycleSeconds=cycle_seconds,
+        usesPerCycle=uses_per_cycle, readied=readied, bloodStanceWithin8s=blood_stance_within_8s,
+        masterOfTheArena=master_of_the_arena,
+    )
+
+
 @server.tool()
 async def damage_audit() -> str:
     """Compare configured PoB damage, sequential removals and clean Boss sustain without editing.

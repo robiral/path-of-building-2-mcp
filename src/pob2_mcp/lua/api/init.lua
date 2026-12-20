@@ -10,7 +10,7 @@ U.null = json.null
 
 local MODULES = { "build", "calc", "sections", "verify", "catalog", "loadouts", "upgrades",
 	"equipment", "gems", "passives", "combat", "damage_audit", "assembly", "pools", "crafting", "optimize", "generate",
-	"planner", "skill_inspect", "synergy_audit", "mechanic_audit" }
+	"planner", "skill_inspect", "synergy_audit", "mechanic_audit", "bleed" }
 
 for _, name in ipairs(MODULES) do
 	local module = dofile(dir .. "/" .. name .. ".lua")
