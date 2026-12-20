@@ -647,4 +647,120 @@ Independent cold review audited Section 8 against `src/pob2_mcp/*`, `tests/*`, `
   - `python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json`: **PASS (`0 error(s)`)**
   - `python -IB tools/rehab/verify_changes.py --audit-defects`: **PASS (`33 changed paths, 0 failures`)**
   - `python -IB tools/rehab/check_continuity.py`: **PASS (`controls: 40, routes: 22, skills: 2`)**
-- **Next Handoff:** Ready for **Batch 3 (Witch: `Infernalist`, `Blood Mage`, `Lich`, `Abyssal Lich`)** in a fresh isolated Lead session!
+- **CP4 Commit SHA:** `91e5cf9` (`33` explicit path-scoped files committed, working tree clean, `7/27` ascendancies / `14` builds passing `strict_audit=True` default).
+
+---
+
+## 9. Phase 3 Amendment — CP5 (MCP Round 3: Witch/Minion/Caster Fixes) & CP6 (Batch 3 Witch Gauntlet: 4 Ascendancies, 8 Builds)
+
+### 9.1 Updated Baseline Snapshot (at `91e5cf9`)
+- Branch `feat/ascendancy-build-gauntlet` at `91e5cf9`, clean working tree, `vendor/PathOfBuilding-PoE2` clean at `v0.26.0`, `.rehab-baseline.json` empty.
+- Passing tests: **248 passed, 0 failed, 0 skipped** (`strict_audit=True` active across all 14 Batch 1–2 disk XMLs).
+- `SLOP-002` (`<= 400L`) headroom for CP5 targets:
+  - `src/pob2_mcp/lua/api/passives.lua`: `301L` (`99L` margin)
+  - `src/pob2_mcp/lua/api/gems.lua`: `372L` (`28L` margin -> extract `gem_compat.lua` `<= 90L`, keeping `gems.lua <= 370L`!)
+  - `src/pob2_mcp/lua/api/gaps.lua`: `219L` (`181L` margin)
+  - `src/pob2_mcp/lua/api/support_guard.lua`: `231L` (`169L` margin)
+
+### 9.2 Phase 3 Binary Acceptance Criteria (AC13–AC15)
+- **AC13 (Blood Mage `isFreeAllocate`, Abyssal Lich `replace` Ascendancy Routing, Secondary Granted Effects & Minion Support Ranking):**
+  - `passives.lua`:
+    - Fold tree-native free-allocate nodes (`node.isFreeAllocate and not node.isGrantedPassive`, e.g., Blood Mage `Sanguimancy [8415]`, Smith of Kitava `Smith's Masterwork [9988]`) directly into `ordinary(node)` so `route`, `passives_search`, `candidates`, `allocate`, `refund`, `nodes`, and `result.nodes` stay consistent while keeping item-granted `isGrantedPassive` nodes excluded.
+    - Add `paidCost(path)` counting only `not step.isFreeAllocate` steps; use `paidCost(path)` in `passives_search`, `allocate`, and `candidates` (pre-filtering `node.pathDist <= math.min(available + 1, 8)` then checking `paidCost(path) <= math.min(available, 7)` so Stage-3 Blood Mage `available == 2` reaches 2-pt notables through `Sanguimancy [8415]` whose `pathDist == 3`!), and divide by `math.max(candidate.cost, 1)` in `bestPath()` to prevent `0/0 = NaN` on `0`-cost free nodes.
+    - Add `sameAscendancy(spec, node)` checking `node.ascendancyName == spec.curAscendClassBaseName or (spec.curAscendClass and node.ascendancyName == spec.curAscendClass.replace)` at `passives.lua:51` so `Abyssal Lich` (`replace="Lich"`, whose `spec.nodes` retain `ascendancyName == "Lich"` after `ReplaceNode`) works cleanly in `passives_search`, `candidates`, and `passives_apply`.
+  - `gem_compat.lua` (new `<= 90L`, loaded by `gems.lua` so `gems.lua` stays `<= 370L` under `SLOP-002`!):
+    - `activeEffects(gem)` iterates `gem.grantedEffectList` with PoB2's exact guard (`CalcSetup.lua:2352`: `eff and not eff.support and not eff.hideFromSideBar and eff.statSets and eff.statSets[1]`), safely ignoring `nil` command-skill entries (all 6 `Skeletal *` gems) and `support = true` meta entries (`Blasphemy`, `Cast on Critical`, `Spell Totem`, `Ancestral Warrior Totem`, `Pounce`, `Weaver's Trap`) so `test_skill_matrix.py` never crashes.
+    - `compatible(active, support, limit)` checks `calcLib.canGrantedEffectSupportActiveSkill` across every valid effect in `activeEffects(active)` (unlocking `Dark Effigy` -> `DarkEffigyProjectilePlayer` +107 supports, `Grim Feast`, `Blink`, `Convalescence`).
+    - `supportsApplied(group, activeGem, supportGem)` / `describe()` / `optimise()` gather all `activeSkill` entries in `env.player.activeSkillList` matching `skill.socketGroup == group` whose `activeEffect.grantedEffect` is in `activeEffects(activeGem)`, verifying the primary isn't disabled and accepting a support if it attaches to *any* of those group active skills.
+    - `priority(active, support)` maps lowercase `gem.tags` strings to `SkillType` integer constants (dynamic `SkillType` lower-key map + aliases `chaining = SkillType.Chains`, `channelling = SkillType.Channel`, `totem = SkillType.SummonsTotem`, `curse = SkillType.AppliesCurse`, `trap = SkillType.ThrowsTrap`) ONLY when `active.tags.minion` is true (matching against `active.grantedEffect.minionSkillTypes`) OR when `#activeEffects(active) > 1` (matching against secondary effects' `skillTypes`), unlocking 63–84 dropped Minion supports (`Skeletal Arsonist`/`Sniper`/`Frost Mage`/`Reaver`) and secondary-effect supports while keeping non-minion single-effect rankings (`Earthquake`, `Lightning Arrow`, `Spark`, `Perforate`) **100% identical**!
+- **AC14 (Caster/Witch/Sorceress Engine-Gap Detectors & Redundant Penetration Guard):**
+  - `gaps.lua` extends `M.inspect(build, env)` (preserving `clean_gaps == []` on Warrior `Earthquake` in `tests/test_engine_gaps.py:106` and Smith of Kitava node `49340` in `tests/test_audit_invariants.py:136`!) to detect:
+    1. `defence_or_companion_caveat` (`kind = "phased_form_recoil"`): Chronomancer `Phased Form [28153]` parsed `30% less Damage Taken` without its delayed 30% recoil, inflating PoB2 Max Hits by `1.43x`.
+    2. `defence_or_companion_caveat` (`kind = "phylactery_jewel_effect"`): Lich/Abyssal Lich `Crystalline Phylactery [17788]` `100% increased Effect of Socketed Jewel` fails to parse (`SocketedJewelEffect == 0`, jewel applies at `1x` instead of `2x`). *(Note: both `[28153]` and `[17788]` also fire existing `unparsed_passive`; tests filter by `code == "defence_or_companion_caveat"` and `detail["kind"]`.)*
+    3. `unmapped_skill_stat` scan across enabled non-main tree-granted active skills (`group.source` starting with `"Tree:"`, e.g., `Pyromantic Pact`, `Covenant of Beidat` / `Covenant of Ghorr` / `Covenant of K'Tash`, `Abyssal Apparition`), skipping `*_display_*` AND an explicit `ENGINE_META_STATS` ignore set (`base_deal_no_damage`, `base_deal_no_damage_over_time`, `skill_desired_amount_override`, `skill_specific_stat_description_mode`, `is_area_damage`, `base_is_projectile`, `movement_speed_acceleration_+%_per_second_while_performing_action`, `movement_speed_while_performing_action_locked_duration_%`, `demon_transformation_cooldown_does_not_tick`) so working `Demon Form` & `Fire Spell on Hit` stay clean.
+    4. `penetration_floor_caveat` (`severity = "medium"`): when an attached support on `mainSkill` grants `base_penetrate_elemental_resistances_%`, reads elemental hit averages from `out = output.Minion or output` via `eleHit(out, ele) = (out[ele.."HitAverage"] or 0) + (out.MainHand and out.MainHand[ele.."HitAverage"] or 0) + (out.OffHand and out.OffHand[ele.."HitAverage"] or 0)` (NEVER nonexistent `FireAverage`), and computes enemy elemental resistance from `env.enemyDB` (`CalcOffence.lua:829-841`) vs `minPen = skillModList:Sum("BASE", cfg, ele.."PenetrationMinimum", "ElementalPenetrationMinimum")` (default `0`). Fires ONLY when all 3 `eleHit == 0` OR every element with `eleHit > 0` has `enemyRes <= minPen`.
+  - `support_guard.lua`: in `checkTrap(active, support)`, flags `Elemental Penetration` (`base_penetrate_elemental_resistances_%`) when `active.tags` has NO elemental tag (`not fire and not cold and not lightning and not elemental`, e.g., pure Chaos `Essence Drain`, pure Phys `Bone Cage`), verified via `gems_supports` (`trap` field) and `gems_apply` (non-blocking warning, preserving explicit `Avatar of Fire` conversion builds), while leaving elemental skills (`Spark`, `Fireball`, `Lightning Arrow`) unflagged.
+- **AC15 (CP6 — Batch 3 Witch Gauntlet: 4 Ascendancies, 8 Consolidated L1->Endgame Builds):**
+  - Deliver 2 genuinely distinct, video-researched, V1 -> V2 -> V3 builds for EVERY Witch ascendancy (**`Infernalist`**, **`Blood Mage`**, **`Lich`**, **`Abyssal Lich`** — 8 builds total under `docs/gauntlet/builds/witch/<ascendancy>/`), bringing gauntlet completion to **`11/27` ascendancies, `22` builds**:
+    - All 8 XMLs pass `tests/test_gauntlet_builds.py` under `strict_audit=True` (`characterLevelAutoMode="true"`, exact `L1..L90` auto-levels, `0` warnings and `0` `auditInvariants` across ALL loadouts & populated weapon sets, `0` trailing whitespace, 100% native `Crafted: true` legal rare/magic items & jewels, non-corrupted Artificer socket caps, `L90 Endgame` `enemyIsBoss="Pinnacle"`, capped `>= 75/75/75/75%` resists, `0` non-charm `mod.extra` [AVOID `Dark Staff`!], `0` `vertexaisearch` URLs).
+    - Respect verified Witch PoB2 `v0.26.0` ground truth:
+      - **Infernalist:** `Demon Form` does NOT disable weapons (`10` max stacks default = `+30%` more Spell Dmg, `185.3 Life/s` degen at L20); `Beidat's Hand`/`Will`/`Gaze` reserve `33%` Life cleanly; `Loyal Hellhound` is a reviving demon minion (no `Companion` tag); if allocating `Infernal Covenant [18158]` (`isMultipleChoiceVariant=true`), emit `<VariantOverride nodeId="18158" effectId="..."/>` (`60556` Beidat / `14424` Ghorr / `10155` K'Tash) and document unmapped `Covenant of Beidat/Ghorr/K'Tash` & `Pyromantic Pact` honestly via `engineGaps`. For Minion builds (`Skeletal Arsonist`/`Sniper`/`Frost Mage`/`Reaver`), report honest native `Minion` `FullDPS` / `CombinedDPS` per minion and total count transparently alongside `combat_report`'s documented `sustainKnown=false` Minion survival caveat.
+      - **Blood Mage:** `Sanguimancy [8415]` is `0` Asc pts (4 full 2-pt branches!), `Sunder the Flesh [26383]` (`15%` base Spell Crit) + `Crimson Power [31223]` (`100%` Body ES -> Max Life) + `Vitality Siphon [23416]` (`20%` Spell Life Leech) + `Grasping Wounds [56162]` (`25%` Hit Life Loss over 4s). Solve `LifePerSecondCost` honestly with real `NetLifeRegen` (for verified 100% passive `combat_report` sustain) while documenting Vitality Siphon leech & Life Remnants separately!
+      - **Lich:** `Soulless Form [33570]` + `Eternal Life [28431]` (`1.111x` ES hit pool; **NEVER** add `LifeCost > 0` or PoB2 emits `EternalLifeWarning`!). `Necromantic Conduit [26085]` (`5%` Max Mana/s degen) + `Blackened Heart [2877]` (`Unholy Might`) pairs cleanly with `Soulless Form` (`6%` Max Life/s Mana Regen). On `Essence Drain`, ALWAYS select `statSetIndex="2"` (`Damage over Time`) and set `Contagion` `includeInFullDPS="false"`! If allocating `Crystalline Phylactery [17788]`, document PoB2's `1x`-vs-`2x` jewel-effect gap transparently.
+      - **Abyssal Lich:** Uses `isSwitchable=true` options on Lich base node IDs — XML `<Spec nodes="...">` MUST ALWAYS use the **base Lich node IDs** (`26085` = `Umbral Well`, `2877` = `Unwilling Offering`, `23352` = `Rupture the Flesh`, `2516` = `Steward of Kulemak`, plus shared `33570` `Soulless Form`, `28431` `Eternal Life`, `17788` `Crystalline Phylactery`, `58932` `Eldritch Empowerment`, `59` `Incessant Cacophony`, start `23710`) — **NEVER** option IDs (`41162`, `36863`, `390`, `11705`), which silently fail in `ImportFromNodeList`!
+      - **Wand/Staff `Item:` grants under `strict_audit=True`:** Either socket legal 0-Spirit utility supports into enabled Wand/Staff `Spell+Hit` grants (`Chaos Bolt`, `Bone Blast`, `Firebolt`, etc.) OR disable unused weapon-grant groups (`enabled="false"`), keeping explicit groups disciplined (`<= 5–6`) to avoid PoB2's 9-group limit!
+    - Updated `docs/gauntlet/SCOREBOARD.md` & `docs/gauntlet/ledger.json` + Independent Clean-Context Blind Evaluator **`VERDICT: PASS`** (`Reported - Blind <= 0.75` on every axis).
+
+### 9.3 CP5 Tasks (Session 5 — Fresh Isolated Lead, 2 Parallel File-Disjoint Workers)
+
+- **Task CP5-A (Blood Mage `isFreeAllocate`, Abyssal Lich `replace`, Secondary Granted Effects & Minion Support Ranking)**
+  1. **Owned files (EXCLUSIVE):**
+     - `src/pob2_mcp/lua/api/passives.lua` (keep `<= 340L`)
+     - `src/pob2_mcp/lua/api/gem_compat.lua` (new, `<= 90L`)
+     - `src/pob2_mcp/lua/api/gems.lua` (keep `<= 370L` by delegating `activeEffects`/`compatible`/`priority`/`supportsApplied` to `gem_compat.lua`!)
+     - `tests/test_witch_caster_support.py` (new, `<= 280L`)
+     - `.rehab/defects/witch-minion-gem-passives.json` (new)
+  2. **Change:**
+     - `passives.lua`: fold `node.isFreeAllocate and not node.isGrantedPassive` into `ordinary(node)`; add `paidCost(path)` (`not step.isFreeAllocate`) used in `passives_search`, `allocate`, and `candidates` (`pathDist <= math.min(available + 1, 8)` + `paidCost(path) <= math.min(available, 7)`); divide by `math.max(candidate.cost, 1)` in `bestPath()`; add `sameAscendancy(spec, node)` checking `node.ascendancyName == spec.curAscendClassBaseName or (spec.curAscendClass and node.ascendancyName == spec.curAscendClass.replace)`. Verify Blood Mage allocates `Sanguimancy [8415]` at `0` Asc pts + `Sunder the Flesh [26383]` at `2` Asc pts (`stage=3, available=2`), AND Abyssal Lich allocates `Umbral Well [26085]` cleanly!
+     - `gem_compat.lua` + `gems.lua`: implement `activeEffects(gem)` (`grantedEffectList` filtered by `eff and not eff.support and not eff.hideFromSideBar and eff.statSets and eff.statSets[1]`), multi-effect `compatible()`, multi-`activeSkill` `supportsApplied()` for `describe()` & `optimise()`, and `SkillType`-mapped `priority()` (active ONLY when `active.tags.minion` or `#activeEffects(active) > 1`).
+  3. **Exemplar:** `src/pob2_mcp/lua/api/passives.lua:34-52`, `src/pob2_mcp/lua/api/gems.lua:70-105`, `tests/test_passives.py`.
+  4. **Pitfalls:** `gems.lua` MUST stay `<= 370L` and `gem_compat.lua <= 90L` (`SLOP-002`)! Preserve `test_passives.py`, `test_support_search.py:16` (Titan Earthquake exact supports), `test_skill_matrix.py`, `test_gems.py`. Do NOT run `tests/test_support_guard.py` inside CP5-A while CP5-B edits `support_guard.lua` (Lead runs it post-wave!).
+  5. **Proof command:** `python -m pytest -q tests/test_witch_caster_support.py tests/test_passives.py tests/test_gems.py tests/test_support_search.py tests/test_skill_matrix.py`
+  6. **Concurrency:** Parallel with CP5-B.
+
+- **Task CP5-B (Caster/Witch/Sorceress Engine-Gap Detectors & Redundant Penetration Guard)**
+  1. **Owned files (EXCLUSIVE):**
+     - `src/pob2_mcp/lua/api/gaps.lua` (keep `<= 310L`)
+     - `src/pob2_mcp/lua/api/support_guard.lua` (keep `<= 270L`)
+     - `tests/test_caster_gaps.py` (new, `<= 260L`)
+     - `.rehab/defects/caster-gaps-penetration.json` (new)
+  2. **Change:**
+     - `gaps.lua`: add (a) `phased_form_recoil` (`defence_or_companion_caveat`, medium) for Chronomancer `Phased Form [28153]`, (b) `phylactery_jewel_effect` (`defence_or_companion_caveat`, medium) for Lich/Abyssal Lich `Crystalline Phylactery [17788]` (`SocketedJewelEffect == 0`), (c) `unmapped_skill_stat` scan on enabled non-main `"Tree:"`-granted active skills (`Pyromantic Pact`, `Covenant of Beidat/Ghorr/K'Tash`, `Abyssal Apparition`) with `ENGINE_META_STATS` ignore set so `Demon Form` & `Fire Spell on Hit` stay clean, and (d) `penetration_floor_caveat` (`severity = "medium"`) using `out = output.Minion or output`, `HitAverage` (`+ MainHand/OffHand`), and `env.enemyDB` resistance vs `minPen` (`ElementalPenetrationMinimum`).
+     - `support_guard.lua`: guard `Elemental Penetration` (`base_penetrate_elemental_resistances_%`) in `checkTrap(active, support)` when `active.tags` lacks `fire`, `cold`, `lightning`, and `elemental` (tested via `gems_supports` `trap` field and `gems_apply` non-blocking warning, plus `damage_audit` `penetration_floor_caveat` in `tests/test_caster_gaps.py`).
+  3. **Exemplar:** `src/pob2_mcp/lua/api/gaps.lua:161-219`, `src/pob2_mcp/lua/api/support_guard.lua:1-231`, `tests/test_engine_gaps.py`.
+  4. **Pitfalls:** NEVER trigger any false gap on Warrior `Earthquake` (`tests/test_engine_gaps.py:106` `clean_gaps == []`) or Smith of Kitava node `49340` (`tests/test_audit_invariants.py:136`). Preserve `tests/test_engine_gaps.py`, `tests/test_support_guard.py`, `tests/test_damage_audit.py`.
+  5. **Proof command:** `python -m pytest -q tests/test_caster_gaps.py tests/test_engine_gaps.py tests/test_support_guard.py tests/test_damage_audit.py`
+  6. **Concurrency:** Parallel with CP5-A.
+
+### 9.4 CP5 Mutation Proof Matrix (AC13–AC14 — Each 1-Line Fault Tested & Reverted Individually)
+| AC | Test File & Case | Exact 1-Line Deliberate Mutation (Run Individually) | Expected Failure on Mutation |
+|---|---|---|---|
+| **AC13a** | `tests/test_witch_caster_support.py::test_blood_mage_and_abyssal_lich_passives` | In `passives.lua`, revert `sameAscendancy` or `paidCost` free-node handling (`if false then`). | Blood Mage `Sunder the Flesh` (`available=2`) or Abyssal Lich `Umbral Well [26085]` allocation fails. |
+| **AC13b** | `tests/test_witch_caster_support.py::test_secondary_effect_and_minion_supports` | In `gem_compat.lua`, return only `{ gem.grantedEffect }` from `activeEffects` (or skip `minionSkillTypes`). | `Dark Effigy` (`Controlled Destruction` / `Chain I`) or `Skeletal Arsonist` (`Rapid Attacks I` / `Elemental Armament I`) assertion fails. |
+| **AC14a** | `tests/test_caster_gaps.py::test_caster_gaps_and_penetration_floor` | In `gaps.lua`, bypass `Phased Form` / `Crystalline Phylactery` / `penetration_floor_caveat` check (`if false then`). | `phased_form_recoil` / `phylactery_jewel_effect` / `penetration_floor_caveat` gap assertion fails. |
+| **AC14b** | `tests/test_caster_gaps.py::test_elemental_penetration_non_elemental_guard` | In `support_guard.lua`, bypass `base_penetrate_elemental_resistances_%` check (`if false then`). | `gems_supports(skill="Essence Drain")` `Elemental Penetration` `trap` assertion fails. |
+
+### 9.5 CP6 Tasks (Session 6 — Fresh Isolated Lead After CP5 Commit; 6 Dispatches <= 8 Cap, 3 Disjoint Waves)
+- **CP6 Wave 1 (4 Parallel File-Disjoint Batch 3 Witch Workers — ZERO touches to `SCOREBOARD.md`, `ledger.json`, or `tests/`):**
+  - **CP6-A (`docs/gauntlet/builds/witch/infernalist/*`):** Real YouTube/web/community research (`search_web`, canonical URLs only) + 2 distinct L1->Endgame **Witch — Infernalist** builds (e.g., Sceptre Minion Army `Skeletal Arsonist`/`Sniper` + `Beidat's Will`/`Loyal Hellhound` AND `Demon Form`/`Altered Flesh` Spell Caster — finalized via real PoE2 1.0 video/community evidence!).
+  - **CP6-B (`docs/gauntlet/builds/witch/blood_mage/*`):** Real YouTube/web/community research + 2 distinct L1->Endgame **Witch — Blood Mage** builds (e.g., `Sunder the Flesh [26383]` 15%-Base-Crit Spell Caster [`Spark`/`Bonestorm`/`Detonate Dead`/`Hexblast`] + `Crimson Power [31223]` / `Blood Barbs [26282]` Bleed/Life-Stacker — finalized via video/community evidence, honest passive regen vs leech sustain accounting!).
+  - **CP6-C (`docs/gauntlet/builds/witch/lich/*`):** Real YouTube/web/community research + 2 distinct L1->Endgame **Witch — Lich** builds (e.g., `Essence Drain` [`statSetIndex="2"`] + `Contagion` [`includeInFullDPS="false"`] + `Dark Effigy` Chaos DoT `Soulless Form [33570]`/`Eternal Life [28431]` AND `Necromantic Conduit [26085]` + `Blackened Heart [2877]` Unholy Might Crit/Spell or Minion hybrid — zero `LifeCost` with `Eternal Life`!).
+  - **CP6-D (`docs/gauntlet/builds/witch/abyssal_lich/*`):** Real YouTube/web/community research + 2 distinct L1->Endgame **Witch — Abyssal Lich** builds showcasing Abyssal Lich's switchable tree using exact base XML node IDs (`26085` `Umbral Well` Umbral Souls Spell/ES stacker + `2877` `Unwilling Offering` / `23352` `Rupture the Flesh` Physical/Chaos/Curse burst archetype — NEVER option IDs `41162`/`36863`/`390`!).
+- **CP6 Wave 2 (Serial — Dispatch 5 of 6):**
+  - **CP6-E (`docs/gauntlet/SCOREBOARD.md`, `docs/gauntlet/ledger.json` ONLY):** Aggregate all 8 new Batch 3 Witch builds (`11/27` ascendancies, `22` builds total) with exact Report Section 6 JSON == `ledger.json` == `SCOREBOARD.md` parity, 24/24 exact Batch 3 6-axis means, and `pytest -q tests/test_gauntlet_builds.py` passing `100%` under `strict_audit=True`!
+- **CP6 Wave 3 (Serial Read-Only — Dispatch 6 of 6):**
+  - **CP6-F (Independent Clean-Context Blind Evaluator):** Independently verify all 8 new Batch 3 Witch builds (+ confirm all 14 prior builds still pass `tests/test_gauntlet_builds.py`), `0` warnings, `0` `auditInvariants`, `0` illegal items/sockets/trailing-whitespace/`vertexaisearch` URLs, 100% prose-vs-live-L90-XML accuracy, exact Pinnacle parity, and strict rubric-anchored cold grades (`Reported - Blind <= 0.75` on all 48 new axes!) -> **`VERDICT: PASS`**, then run all 6 verification gates and path-scoped CP6 commit.
+
+### 9.6 Phase 3 Verification Commands (Run Separately in PowerShell)
+- **Session 5 — CP5 (2 parallel workers `CP5-A || CP5-B` -> audit diffs & mutations -> verify -> commit CP5):**
+  1. `python -m compileall -q src`
+  2. Full disjoint-shard `pytest` across ALL test files (248 prior + new CP5 tests, 0 skips)
+  3. `python tools/rehab/anti_slop_lint.py --repo . --changed-only --baseline .rehab-baseline.json`
+  4. `python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json`
+  5. `python -IB tools/rehab/verify_changes.py --fix --audit-defects`
+  6. `python -IB tools/rehab/check_continuity.py`
+  7. Path-scoped commit + log SHA in `plan.md` -> hand off cleanly to Session 6 (CP6).
+- **Session 6 — CP6 (Wave 1 `CP6-A..D`, Wave 2 `CP6-E`, Wave 3 `CP6-F` Blind Evaluator -> verify -> commit CP6):**
+  1. Same 6 verification gates (`verify_changes.py --audit-defects`) + `pytest -q tests/test_gauntlet_builds.py` covering all 22 disk XMLs under `strict_audit=True`.
+  2. Path-scoped commit + log SHA in `plan.md` -> ready for **Batch 4 (Sorceress: `Stormweaver`, `Chronomancer`, `Disciple of Varashta`)**.
+
+### 9.7 Phase 3 Cold Plan Review Resolutions (Binding)
+Independent cold review audited Section 9 against `src/pob2_mcp/lua/api/*`, `tests/*`, and `vendor/PathOfBuilding-PoE2` (`v0.26.0`) and returned **7 [BLOCKING]** + **5 [ADVISORY]** findings, ALL resolved directly in Sections 9.2–9.6 above:
+1. **[B1 Resolved]** Fixed `passives.lua` `isFreeAllocate` (`paidCost(path)`, `math.max(candidate.cost, 1)` div-by-zero fix, folded into `ordinary`) AND fixed `Abyssal Lich` `replace="Lich"` lockout via `sameAscendancy(spec, node)`.
+2. **[B2 Resolved]** Switched `gems.lua` to iterate `gem.grantedEffectList` (`eff and not eff.support and not eff.hideFromSideBar and eff.statSets and eff.statSets[1]`), fixed multi-`activeSkill` `describe()`/`optimise()`, and added explicit lowercase tag -> `SkillType` integer mapping in `priority()`.
+3. **[B3 Resolved]** Added `ENGINE_META_STATS` ignore set for `"Tree:"` `unmapped_skill_stat` scanning (protecting `Demon Form` & `Fire Spell on Hit`) and corrected skill names to `Covenant of Beidat/Ghorr/K'Tash`.
+4. **[B4 Resolved]** Replaced nonexistent `FireAverage` with `out = output.Minion or output` + `HitAverage` (`+ MainHand/OffHand`).
+5. **[B5 Resolved]** Pinned exact `env.enemyDB` enemy resistance computation vs `minPen` (`ElementalPenetrationMinimum`) for `penetration_floor_caveat`.
+6. **[B6 Resolved]** Corrected Abyssal Lich XML `<Spec nodes="...">` IDs to base Lich IDs (`26085`, `2877`, `23352`, `2516`) and explicitly banned option IDs (`41162`, `36863`, `390`, `11705`).
+7. **[B7 Resolved]** Added `src/pob2_mcp/lua/api/gem_compat.lua` (`<= 90L`) to `CP5-A` owned files so `gems.lua` stays safely `<= 370L` under `SLOP-002`.
+8. **[A1–A5 Resolved]** Removed `tests/test_support_guard.py` from `CP5-A`'s concurrent proof command, removed unused `damage_audit.lua` from `CP5-B`, cleaned draft Q&A prose, split CP5 mutation proofs to run individually, documented `Infernal Covenant [18158]` `<VariantOverride>`, and pinned `Elemental Penetration` test surface (`gems_supports`/`gems_apply`/`damage_audit`).
