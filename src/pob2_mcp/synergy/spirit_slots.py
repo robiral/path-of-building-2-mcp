@@ -253,6 +253,7 @@ def analyze_spirit_and_slots(
     total_spirit, reserved_spirit = _int(raw_spirit.get("total")), _int(raw_spirit.get("reserved"))
     unreserved_spirit = _int(raw_spirit.get("unreserved"), total_spirit - reserved_spirit)
     deficit = max(0, -unreserved_spirit)
+    required_spirit = total_spirit - unreserved_spirit
 
     groups, notables = list(raw_audit.get("groups") or []), set(raw_audit.get("allocatedNotables") or [])
     charms = raw_audit.get("charms") or {}
@@ -270,7 +271,7 @@ def analyze_spirit_and_slots(
     if unreserved_spirit < 0:
         warnings.append({
             "rule": "spirit_over_budget", "severity": "critical",
-            "message": f"Spirit over budget by {deficit} (reserved {reserved_spirit} / total {total_spirit}).",
+            "message": f"Spirit over budget by {deficit} (requires {required_spirit} / total {total_spirit}).",
         })
     if used_slots > max_slots:
         warnings.append({
@@ -303,12 +304,21 @@ def analyze_spirit_and_slots(
                         warnings.append({"rule": rec["rule"], "severity": rec["severity"], "gem": rec["gem"], "message": rec["reason"]})
 
     charm_limit = _int(charms.get("limit"), 1)
+    effective_limit = min(charm_limit, MAX_CHARM_SLOTS)
+    equipped = _int(charms.get("equipped"))
+    available = max(0, effective_limit - equipped)
+    excess = max(0, equipped - effective_limit)
+    if excess:
+        warnings.append({
+            "rule": "charm_slot_over_cap", "severity": "critical",
+            "message": f"Equipped charms exceed capacity ({equipped}/{effective_limit}). Active charms are unknown.",
+        })
     result: dict[str, Any] = {
         "className": raw_audit.get("className"), "ascendancy": ascendancy,
         "level": char_level, "targetLevel": effective_level, "enemyLevel": enemy_level,
         "spirit": {
             "total": total_spirit, "reserved": reserved_spirit, "unreserved": unreserved_spirit,
-            "deficit": deficit, "status": "over_budget" if unreserved_spirit < 0 else "ok",
+            "required": required_spirit, "deficit": deficit, "status": "over_budget" if unreserved_spirit < 0 else "ok",
             "campaignSpiritNote": CAMPAIGN_SPIRIT_NOTE,
             "groupReservations": _group_reservations(groups),
             "ascendancyModifiers": _ascendancy_spirit_notes(ascendancy, notables, charms),
@@ -319,8 +329,11 @@ def analyze_spirit_and_slots(
             "capNote": SLOT_CAP_NOTE,
         },
         "lineage": {"maxPerName": 1, "equipped": lineage_equipped, "duplicates": duplicates, "hasDuplicates": bool(duplicates)},
-        "charms": {"limit": charm_limit, "effectiveLimit": min(charm_limit, MAX_CHARM_SLOTS),
-                   "empty": _int(charms.get("empty")), "equipped": _int(charms.get("equipped"))},
+        "charms": {
+            "limit": charm_limit, "effectiveLimit": effective_limit, "equipped": equipped,
+            "nativeEmpty": charms.get("nativeEmpty", charms.get("empty")),
+            "empty": available, "available": available, "excess": excess,
+        },
         "gemLevelRecommendations": recommendations,
         "warnings": warnings,
         "ok": not any(w["severity"] == "critical" for w in warnings),

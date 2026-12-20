@@ -10,6 +10,25 @@ local function groupWeaponSets(group, wsCount)
 	return sets
 end
 
+local function nestedInGrant(group, gem, effect)
+	local base = group.gemList[1]
+	local owner = base.fromTree and group.sourceNode or base.fromItem and group.sourceItem
+	if not owner or not group.source or not base.enabled or base == gem or group.noSupports then return false end
+	local data = base.gemData
+	local meta = base.grantedEffect or (data and data.grantedEffect)
+	if not (meta and meta.skillTypes and meta.skillTypes[SkillType.Meta] and effect.skillTypes) then return false end
+	for _, grant in ipairs(owner.grantedSkills or {}) do
+		if grant.source == group.source and grant.skillId == meta.id then
+			local target = { activeEffect = { grantedEffect = effect, gemData = gem.gemData }, actor = U.env().player,
+				skillTypes = effect.skillTypes, minionSkillTypes = effect.minionSkillTypes }
+			for _, support in ipairs(data and data.additionalGrantedEffects or {}) do
+				if support.support and calcLib.canGrantedEffectSupportActiveSkill(support, target) then return true end
+			end
+		end
+	end
+	return false
+end
+
 local function classifyGroupSlot(group)
 	if not group.enabled then return false, nil end
 	local countGroup, excluded = false, nil
@@ -21,7 +40,7 @@ local function classifyGroupSlot(group)
 				if provided and not excluded then
 					local src = group.source or ((gemInst.fromTree or eff.fromTree) and "Tree" or "Item")
 					excluded = { skill = (gemInst.gemData and gemInst.gemData.name) or gemInst.nameSpec or eff.name, source = src }
-				elseif not provided then
+				elseif not provided and not nestedInGrant(group, gemInst, eff) then
 					countGroup = true
 				end
 			end
@@ -150,7 +169,8 @@ function M.audit_spirit_slots()
 		spirit = { total = output.Spirit or 0, reserved = output.SpiritReserved or 0, unreserved = output.SpiritUnreserved or 0 },
 		slots = { used = usedSlots, max = env.player.modDB:Sum("BASE", nil, "SkillSlots"), excludedFromCap = excludedFromCap },
 		lineageSupports = lineageSupports, duplicateLineage = duplicateLineage,
-		charms = { limit = charmLimit, empty = output.EmptyCharms ~= nil and output.EmptyCharms or math.max(0, charmLimit - equippedCharms), equipped = equippedCharms },
+		charms = { limit = charmLimit, equipped = equippedCharms, nativeEmpty = output.EmptyCharms or U.null,
+			empty = output.EmptyCharms or math.max(0, charmLimit - equippedCharms) },
 		allocatedNotables = allocatedNotables, groups = groups,
 	}
 end
