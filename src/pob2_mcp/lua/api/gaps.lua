@@ -2,12 +2,12 @@ local U = POBMCP.util
 local M = {}
 
 local FLAG_CHECKS = {
-	{ label = "Melee", types = { SkillType.Melee }, modFlag = ModFlag.Melee },
-	{ label = "Area", types = { SkillType.Area }, modFlag = ModFlag.Area },
-	{ label = "Projectile", types = { SkillType.Projectile }, modFlag = ModFlag.Projectile },
-	{ label = "Spell", types = { SkillType.Spell }, modFlag = ModFlag.Spell },
-	{ label = "Trap", types = { SkillType.Trapped, SkillType.ThrowsTrap, SkillType.TriggeredByTrap }, modFlag = ModFlag.Trap, keywordFlag = KeywordFlag.Trap },
-	{ label = "Totem", types = { SkillType.SummonsTotem, SkillType.UsedByTotem }, keywordFlag = KeywordFlag.Totem },
+	{ label = "Melee", types = { SkillType.Melee }, modFlag = ModFlag.Melee, baseFlag = "melee" },
+	{ label = "Area", types = { SkillType.Area }, modFlag = ModFlag.Area, baseFlag = "area" },
+	{ label = "Projectile", types = { SkillType.Projectile }, modFlag = ModFlag.Projectile, baseFlag = "projectile" },
+	{ label = "Spell", types = { SkillType.Spell }, modFlag = ModFlag.Spell, baseFlag = "spell" },
+	{ label = "Trap", types = { SkillType.Trapped, SkillType.ThrowsTrap, SkillType.TriggeredByTrap }, modFlag = ModFlag.Trap, keywordFlag = KeywordFlag.Trap, baseFlag = "trap" },
+	{ label = "Totem", types = { SkillType.SummonsTotem, SkillType.UsedByTotem }, keywordFlag = KeywordFlag.Totem, baseFlag = "totem" },
 	{ label = "Channelling", types = { SkillType.Channel }, skillFlag = "channelling" },
 }
 
@@ -43,19 +43,50 @@ local function visitMods(list, fn)
 	end
 end
 
+local function dealsNoDamage(set)
+	for _, key in ipairs(set and set.stats or {}) do if key == "base_deal_no_damage" then return true end end
+	for _, stat in ipairs(set and set.constantStats or {}) do if stat[1] == "base_deal_no_damage" then return true end end
+	return false
+end
+
+local function damagingBaseFlags(active, ge)
+	local effects = { ge }
+	for _, eff in ipairs(active and active.gemData and active.gemData.grantedEffectList or {}) do
+		if eff and eff ~= ge and not eff.support and not eff.hideFromSideBar then effects[#effects + 1] = eff end
+	end
+	local present, hasPopulated = {}, false
+	for _, eff in ipairs(effects) do
+		for _, set in ipairs(eff.statSets or {}) do
+			if not dealsNoDamage(set) and next(set.baseFlags or {}) ~= nil then
+				hasPopulated = true
+				for key, enabled in pairs(set.baseFlags) do if enabled then present[key] = true end end
+			end
+		end
+	end
+	return hasPopulated and present or nil
+end
+
 local function checkEmptyBaseFlags(skill, active, ge, globalMap, gaps)
 	local wrap = active.statSet
 	local statSet = wrap and wrap.statSet
 	if not statSet or next(statSet.baseFlags or {}) ~= nil then return end
 	local skillTypes, skillFlags, cfg = ge.skillTypes or skill.skillTypes or {}, wrap.skillFlags or {}, skill.skillCfg or {}
 	local cfgFlags, cfgKeys, declared, missing, missingChecks = cfg.flags or 0, cfg.keywordFlags or 0, {}, {}, {}
+	local damagingFlags = dealsNoDamage(statSet) and damagingBaseFlags(active, ge) or nil
 	for _, check in ipairs(FLAG_CHECKS) do
 		local matched = false
 		for _, st in ipairs(check.types) do if st and skillTypes[st] then matched = true break end end
 		if matched then
 			declared[#declared + 1] = check.label
-			if (check.modFlag and AND64(cfgFlags, check.modFlag) == 0) or (check.keywordFlag and AND64(cfgKeys, check.keywordFlag) == 0)
-				or (check.skillFlag and not skillFlags[check.skillFlag]) then
+			local isMissing
+			if damagingFlags and check.baseFlag then
+				isMissing = not damagingFlags[check.baseFlag]
+			else
+				isMissing = (check.modFlag and AND64(cfgFlags, check.modFlag) == 0)
+					or (check.keywordFlag and AND64(cfgKeys, check.keywordFlag) == 0)
+					or (check.skillFlag and not skillFlags[check.skillFlag])
+			end
+			if isMissing then
 				missing[#missing + 1], missingChecks[#missingChecks + 1] = check.label, check
 			end
 		end
@@ -175,7 +206,7 @@ local function checkTreeSkills(skill, env, globalMap, gaps)
 		local sg, ae = sk.socketGroup, sk.activeEffect
 		local sge = ae and ae.grantedEffect
 		local key = sge and (sge.id or sge.name)
-		if sk ~= skill and key and not seenSkills[key] and sg and sg.enabled and type(sg.source) == "string" and sg.source:sub(1, 5) == "Tree:" then
+		if key and not seenSkills[key] and sg and sg.enabled and type(sg.source) == "string" and sg.source:sub(1, 5) == "Tree:" then
 			seenSkills[key] = true
 			local set, unmapped, seen = (ae.statSet and ae.statSet.statSet) or (sge.statSets and sge.statSets[1]), {}, {}
 			if set then collectUnmapped(set.constantStats, true, set, sge, globalMap, unmapped, seen, ENGINE_META_STATS); collectUnmapped(set.stats, false, set, sge, globalMap, unmapped, seen, ENGINE_META_STATS) end

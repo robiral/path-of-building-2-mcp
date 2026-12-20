@@ -1,4 +1,5 @@
 local U = POBMCP.util
+local gemCompat = POBMCP.gemCompat or dofile(POBMCP_API_DIR .. "/gem_compat.lua")
 local M = {}
 
 local CONSTANT_TRAPS = {
@@ -41,10 +42,10 @@ local QOL_CONSTANTS = {
 }
 
 local DAMAGE_FLAGS = {
-	{ flag = ModFlag.Melee, label = "Melee" },
-	{ flag = ModFlag.Area, label = "Area" },
-	{ flag = ModFlag.Projectile, label = "Projectile" },
-	{ flag = ModFlag.Spell, label = "Spell" },
+	{ flag = ModFlag.Melee, label = "Melee", skillType = SkillType and SkillType.Melee, baseFlag = "melee" },
+	{ flag = ModFlag.Area, label = "Area", skillType = SkillType and SkillType.Area, baseFlag = "area" },
+	{ flag = ModFlag.Projectile, label = "Projectile", skillType = SkillType and SkillType.Projectile, baseFlag = "projectile" },
+	{ flag = ModFlag.Spell, label = "Spell", skillType = SkillType and SkillType.Spell, baseFlag = "spell" },
 }
 local DAMAGE_MASK = bit.bor(ModFlag.Melee, ModFlag.Area, ModFlag.Projectile, ModFlag.Spell)
 
@@ -125,10 +126,43 @@ local function hasAddSkillType(effect, target)
 	return false
 end
 
-local function hasEmptyBaseFlags(active)
+local function dealsNoDamage(set)
+	for _, key in ipairs(set and set.stats or {}) do
+		if key == "base_deal_no_damage" then return true end
+	end
+	for _, stat in ipairs(set and set.constantStats or {}) do
+		if stat[1] == "base_deal_no_damage" then return true end
+	end
+	return false
+end
+
+local function missingDamageFlags(active, mask)
+	if mask == 0 then return 0 end
 	local effect = active and active.grantedEffect
-	local set = effect and effect.statSets and effect.statSets[1]
-	return set ~= nil and next(set.baseFlags or {}) == nil
+	local first = effect and effect.statSets and effect.statSets[1]
+	if not first or next(first.baseFlags or {}) ~= nil then return 0 end
+	local skillTypes, present, hasPopulated = {}, {}, false
+	for _, eff in ipairs(gemCompat.activeEffects(active)) do
+		for st, enabled in pairs(eff.skillTypes or {}) do
+			if enabled then skillTypes[st] = true end
+		end
+		for _, set in ipairs(eff.statSets or {}) do
+			if not dealsNoDamage(set) and next(set.baseFlags or {}) ~= nil then
+				hasPopulated = true
+				for flagName, enabled in pairs(set.baseFlags) do
+					if enabled then present[flagName] = true end
+				end
+			end
+		end
+	end
+	if not hasPopulated then return mask end
+	local missing = 0
+	for _, item in ipairs(DAMAGE_FLAGS) do
+		if bit.band(mask, item.flag) ~= 0 and item.skillType and skillTypes[item.skillType] and not present[item.baseFlag] then
+			missing = bit.bor(missing, item.flag)
+		end
+	end
+	return missing
 end
 
 local function collectModFlags(entry, mask)
@@ -215,10 +249,11 @@ local function checkTrap(active, support)
 	if hasElementalPenetration(set) and not hasElementalTag(active) then
 		return "Elemental Penetration has no effect on non-elemental skill " .. (active and active.name or "active skill") .. " without elemental conversion"
 	end
-	if hasEmptyBaseFlags(active) then
-		local mask = damageFlagMask(effect, set)
-		if mask ~= 0 then
-			return "Requires ModFlag." .. formatFlags(mask) .. " damage flag missing on empty-baseFlags skill " .. active.name
+	local mask = damageFlagMask(effect, set)
+	if mask ~= 0 then
+		local missing = missingDamageFlags(active, mask)
+		if missing ~= 0 then
+			return "Requires ModFlag." .. formatFlags(missing) .. " damage flag missing on empty-baseFlags skill " .. active.name
 		end
 	end
 	return nil

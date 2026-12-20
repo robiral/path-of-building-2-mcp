@@ -183,7 +183,7 @@ end
 
 local function choose(ctx, kind, index, tag, notTag, minReqLevel)
 	local preferred = { Intelligence = "Lapis Amulet", Strength = "Amber Amulet", Dexterity = "Jade Amulet" }
-	local favorite = not minReqLevel and ({ [7] = preferred[ctx.attribute], [8] = "Ruby Ring", [9] = "Sapphire Ring", [10] = "Rawhide Belt" })[index] or nil
+	local favorite = not minReqLevel and ({ [7] = preferred[ctx.attribute], [8] = "Ruby Ring", [9] = "Sapphire Ring", [10] = "Rawhide Belt", [11] = "Topaz Ring" })[index] or nil
 	local choices = {}
 	for _, base in pairs(ctx.data.itemBases) do
 		local reqLv = base.req.level or 1
@@ -240,7 +240,8 @@ end
 
 local function resetCore(tab, ws, restore)
 	local saved, dirty = {}, false
-	for i, name in ipairs(slots) do
+	for i = 1, #slots + 1 do
+		local name = slots[i] or "Ring 3"
 		local s = tab.slots[i <= 2 and weaponSetSlotName(name, ws) or name]
 		if s then
 			if restore then
@@ -266,6 +267,9 @@ function M.equipment_apply(args)
 			for index, name in ipairs(slots) do
 				local slotName, kind, tag, notTag = slotSpec(spec, index, name, ws)
 				if kind then add(ctx, pending, slotName, choose(ctx, kind, index, tag, notTag)) end
+			end
+			if usable(ctx.tab.slots["Ring 3"]) then
+				add(ctx, pending, "Ring 3", choose(ctx, "Ring", 11))
 			end
 		end)
 		if not ok then
@@ -363,7 +367,8 @@ function POBMCP.upgradeBases(args, gear)
 		end
 	end
 	local items = {}
-	for index, name in ipairs(slots) do
+	for index = 1, #slots + 1 do
+		local name = slots[index] or "Ring 3"
 		local slotName = index <= 2 and weaponSetSlotName(name, ws) or name
 		local slot = tab.slots[slotName]
 		local item = slot and usable(slot) and tab.items[slot.selItemId]

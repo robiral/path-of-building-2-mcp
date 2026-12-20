@@ -14,6 +14,9 @@ usePowerCharges useFrenzyCharges useEnduranceCharges overridePowerCharges overri
 buffOnslaught buffArcaneSurge buffAdrenaline buffUnholyMight multiplierRage multiplierTailwind
 conditionLeeching conditionHitRecently conditionCritRecently conditionKilledRecently conditionUsingFlask
 enemyDistance enemyLevel enemyFireResist enemyColdResist enemyLightningResist enemyChaosResist
+multiplierNearbyAlly companionInPresence TotalCompanionLife summonCompanionEnableBuffs summonCompanionEnableCurses
+conditionEnemyHasOpenWeakness conditionOpenWeaknessEnemyPresence parryActive conditionParriedRecently
+conditionUsingCharm conditionGainedFrenzyChargeRecently windDancerStacks
 ]]):gmatch("%S+") do
 	allowed[key] = true
 end
@@ -82,7 +85,7 @@ function M.combat_apply(args)
 	if config == nil then config = {} end
 	validate(config)
 	local enemy = enemyName(args)
-	for key in pairs(options) do tab.input[key] = config[key] end
+	for key, spec in pairs(options) do if config[key] ~= nil then tab.input[key] = config[key] else tab.input[key] = spec.defaultState end end
 	tab.input.enemyIsBoss = enemies[enemy]
 	calculate(tab)
 	return { enemy = enemy, config = config, hypothetical = true, warnings = U.warnings() }
@@ -116,7 +119,7 @@ end
 local maintained = {
 	["Arctic Armour"] = true, ["Alchemist's Boon"] = true, ["Overwhelming Presence"] = true,
 	Archmage = true, Transience = true, Discipline = true, Impurity = true, Warmth = true,
-	["Purity of Fire"] = true, ["Purity of Ice"] = true, ["Purity of Lightning"] = true,
+	["Purity of Fire"] = true, ["Purity of Ice"] = true, ["Purity of Lightning"] = true, ["Wind Dancer"] = true,
 }
 
 function POBMCP.maintainedBuff(effect)

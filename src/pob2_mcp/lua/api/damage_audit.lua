@@ -1,6 +1,7 @@
 local U, H = POBMCP.util, POBMCP.handlers
 local gaps = dofile(POBMCP_API_DIR .. "/gaps.lua")
 local invariants = dofile(POBMCP_API_DIR .. "/audit_invariants.lua")
+local skills = dofile(POBMCP_API_DIR .. "/combat_skills.lua")
 POBMCP.auditInvariants = invariants
 local M = {}
 
@@ -52,21 +53,27 @@ local function requirements(output, reasons)
 end
 
 local function measure()
-	local skill = U.env().player.mainSkill
-	local values = native(U.output())
-	local average = skill.activeEffect.statSet.skillFlags.showAverage or skill.skillData.showAverage
-	local metric = "unavailable"
+	local skill, out = U.env().player.mainSkill, U.output()
+	local values = native(out)
+	local flags = skill.activeEffect.statSet.skillFlags
+	local average = flags.showAverage or skill.skillData.showAverage
+	local metric, dps = "unavailable", nil
 	if (values.FullDPS or 0) > 0 then
-		metric = "FullDPS"
-	elseif not average and values.CombinedDPS then
-		metric = "CombinedDPS"
+		metric, dps = "FullDPS", values.FullDPS
+	elseif not average and (values.CombinedDPS or 0) > 0 then
+		metric, dps = "CombinedDPS", values.CombinedDPS
+	elseif average then
+		local fb = skills.showAverageFallback(skill, flags, out)
+		if fb ~= nil then
+			metric, dps = fb.metric, fb.dps
+		end
 	end
 	local reasons = {}
 	requirements(values, reasons)
 	local problem = U.mainSkillProblem()
 	if problem then table.insert(reasons, problem) end
 	if metric == "unavailable" then table.insert(reasons, "No DPS rate available. Average hit excluded.") end
-	return { native = values, metric = metric, dps = values[metric], averageMode = not not average,
+	return { native = values, metric = metric, dps = dps, averageMode = not not average,
 		warnings = U.warnings(), unverified = #reasons > 0, reasons = reasons }
 end
 
