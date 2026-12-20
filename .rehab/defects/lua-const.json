@@ -1,0 +1,17 @@
+{
+  "root_cause": "The LuaJIT compatibility layer skipped initialized const declarations, leaving stock LuaJIT to parse const as a variable before the first binding.",
+  "prevention": "Recognize initialized name lists before the operator fast return and lower only the declaration token to local. LuaJIT execution and byte comparisons cover multiple returns, scope, adjacent extensions and ordinary identifiers.",
+  "scope": "Searched repository Python and Lua sources for downlevel callers and candidate filters. Both host loading paths use the same engine cache and syntax rewriter. One missing rewrite affected four declarations in desktop 0.27.0 Item.lua and CalcOffence.lua. Client sources remain unchanged.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/luasyntax.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_lua_const.py",
+    "command": "python -m pytest -q tests/test_lua_const.py tests/test_luasyntax.py",
+    "failure": "Before repair three cases failed. LuaJIT expected '=' near a and twice, and downlevel returned None for an initialized declaration.",
+    "success": "All 24 focused tests passed after restoring each fault.",
+    "mutation": "Rejecting a comma failed near a. Skipping chunks with operators failed near twice. Resetting changed returned None. Disabling the previous-token exclusions produced local local. Each isolated test passed immediately after reversing its one-line fault.",
+    "sha256": "52f566dc94b703f40cff95384d160c5a17f648961f94ab6155deaccc1f70992c"
+  }
+}

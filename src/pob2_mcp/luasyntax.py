@@ -2,7 +2,8 @@
 
 Path of Building ships a LuaJIT fork that accepts compound assignment
 (``x += 1``, ``s ..= "a"``), safe navigation (``a?.b``, ``a?.:m()``,
-``a?[k]``), ``continue`` and short lambdas (``|a, b| -> expr``). The embedded LuaJIT used here does not, so sources containing
+``a?[k]``), ``const`` declarations, ``continue`` and short lambdas (``|a, b| -> expr``).
+The embedded LuaJIT used here does not, so sources containing
 those forms are rewritten before they are compiled.
 """
 
@@ -32,6 +33,7 @@ _NAME = re.compile(rb"[A-Za-z_][A-Za-z0-9_]*")
 _LONG_OPEN = re.compile(rb"\[(=*)\[")
 _CANDIDATE = re.compile(rb"\?[.:\[]|(?:[-+*/%^]|\.\.)=|\|\s*->")
 _CONTINUE = re.compile(rb"\bcontinue\b")
+_CONST = re.compile(rb"\bconst\b")
 _OPEN = {b"(": b")", b"[": b"]", b"{": b"}"}
 _CLOSE = {v: k for k, v in _OPEN.items()}
 
@@ -322,13 +324,37 @@ def _rewrite_continue(src: bytes) -> bytes:
     return src
 
 
+def _is_const_declaration(tokens: list[Token], i: int) -> bool:
+    if tokens[i].kind != "name" or tokens[i].text != b"const":
+        return False
+    prev = tokens[i - 1].text if i else b""
+    if prev in _BINARY or prev in _COMPOUND or prev in (b".", b":", b"local", b",", b"=", b"goto", b"not", b"#"):
+        return False
+    j = i + 1
+    while j + 1 < len(tokens) and tokens[j].kind == "name":
+        if tokens[j + 1].text != b",":
+            return tokens[j + 1].text == b"="
+        j += 2
+    return False
+
+
+def _rewrite_const(src: bytes) -> bytes:
+    tokens = tokenize(src)
+    out = bytearray(src)
+    for i, tok in enumerate(tokens):
+        if _is_const_declaration(tokens, i):
+            out[tok.start : tok.end] = b"local"
+    return bytes(out)
+
+
 def downlevel(src: bytes) -> bytes | None:
     """Return rewritten source, or None when no extension syntax is present."""
-    changed = False
+    original = src
+    if _CONST.search(src):
+        src = _rewrite_const(src)
     if _CONTINUE.search(src):
-        rewritten = _rewrite_continue(src)
-        changed = rewritten != src
-        src = rewritten
+        src = _rewrite_continue(src)
+    changed = src != original
     if not _CANDIDATE.search(src):
         return src if changed else None
     while True:
