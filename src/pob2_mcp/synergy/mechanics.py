@@ -26,14 +26,9 @@ def spirit_item(
 
 
 def pkg(
-    id: str,
-    ascendancies: list[str] | tuple[str, ...],
-    classes: list[str] | tuple[str, ...],
-    skills: list[str] | tuple[str, ...],
-    tags: list[str] | tuple[str, ...],
-    title: str,
-    clear_loop: list[str] | tuple[str, ...],
-    boss_loop: list[str] | tuple[str, ...],
+    id: str, ascendancies: list[str] | tuple[str, ...], classes: list[str] | tuple[str, ...],
+    skills: list[str] | tuple[str, ...], tags: list[str] | tuple[str, ...], title: str,
+    clear_loop: list[str] | tuple[str, ...], boss_loop: list[str] | tuple[str, ...],
     parallel_enablers: list[dict[str, Any]] | tuple[dict[str, Any], ...] = (),
     protected_supports: list[dict[str, str]] | tuple[dict[str, str], ...] = (),
     spirit_stack: list[dict[str, Any]] | tuple[dict[str, Any], ...] = (),
@@ -44,48 +39,41 @@ def pkg(
 ) -> dict[str, Any]:
     """Construct a normalized PoE2 1.0 synergy package dict."""
     return {
-        "id": id,
-        "ascendancies": list(ascendancies),
-        "classes": list(classes),
-        "skills": list(skills),
-        "tags": [t.lower() for t in tags],
-        "title": title,
-        "clearLoop": list(clear_loop),
-        "bossLoop": list(boss_loop),
-        "parallelEnablers": list(parallel_enablers),
-        "protectedSupports": list(protected_supports),
-        "spiritStack": list(spirit_stack),
-        "companionAndUniqueKits": list(companion_and_unique_kits),
-        "weaponSetHints": list(weapon_set_hints),
-        "antiSynergies": list(anti_synergies),
-        "notes": list(notes),
+        "id": id, "ascendancies": list(ascendancies), "classes": list(classes),
+        "skills": list(skills), "tags": [t.lower() for t in tags], "title": title,
+        "clearLoop": list(clear_loop), "bossLoop": list(boss_loop),
+        "parallelEnablers": list(parallel_enablers), "protectedSupports": list(protected_supports),
+        "spiritStack": list(spirit_stack), "companionAndUniqueKits": list(companion_and_unique_kits),
+        "weaponSetHints": list(weapon_set_hints), "antiSynergies": list(anti_synergies), "notes": list(notes),
     }
 
 
 _STATE_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...], tuple[str, ...]], ...] = (
-    ("frenzy_charge", (), ("SkillConsumesFrenzyChargesOnUse",), (r"gain\w*\s+\S*\s*frenzy charge", r"combat frenzy", r"sniper's mark", r"charge_profusion", r"additional charge"), (r"consum\w*\s+(?:\w+\s+){0,2}frenzy", r"expend\w*\s+(?:\w+\s+){0,2}frenzy", r"spend\w*\s+(?:\w+\s+){0,2}frenzy", r"charge regulation")),
-    ("power_charge", (), ("SkillConsumesPowerChargesOnUse",), (r"gain\w*\s+(?:\w+\s+){0,2}power charge", r"profane ritual", r"killing palm", r"power charge\w*\s+on ", r"unwilling offering"), (r"consum\w*\s+(?:\w+\s+){0,2}power charge", r"expend\w*\s+(?:\w+\s+){0,2}power charge", r"charged staff", r"falling thunder", r"flicker strike", r"charge regulation")),
-    ("endurance_charge", (), ("SkillConsumesEnduranceChargesOnUse",), (r"gain\w*\s+(?:\w+\s+){0,2}endurance charge", r"endurance charge\w*\s+on "), (r"consum\w*\s+(?:\w+\s+){0,2}endurance", r"expend\w*\s+(?:\w+\s+){0,2}endurance", r"charge regulation")),
-    ("rage", (), (), (r"gain\w*\s+(?:\w+\s+){0,2}\brage\b", r"rage_on_hit", r"\bberserk\b", r"\bmaul\b", r"\bbloodthirst\b", r"raging cry"), (r"consum\w*\s+(?:\w+\s+){0,2}\brage\b", r"spend\w*\s+(?:\w+\s+){0,2}\brage\b", r"lose\w*\s+(?:\w+\s+){0,2}\brage\b", r"walking calamity")),
-    ("glory", (), (), (r"gain\w*\s+(?:\w+\s+){0,2}\bglory\b", r"\bglory\b\s+per", r"war banner", r"dread banner", r"defiance banner"), (r"consum\w*\s+(?:\w+\s+){0,2}\bglory\b", r"requires\s+(?:\w+\s+){0,2}\bglory\b", r"hammer of the gods", r"ancestral cry", r"\bapocalypse\b", r"walking calamity")),
-    ("valour", (), (), (r"\bvalour\b", r"\bbanner\b"), (r"consum\w*\s+(?:\w+\s+){0,2}\bvalour\b", r"plant\w*\s+(?:\w+\s+){0,2}banner", r"war banner", r"dread banner", r"defiance banner")),
-    ("combo", (), (), (r"build\w*\s+(?:\w+\s+){0,2}\bcombo\b", r"gain\w*\s+(?:\w+\s+){0,2}\bcombo\b", r"combo_index"), (r"combo_stack", r"required_number_of_combo", r"consum\w*\s+(?:\w+\s+){0,2}\bcombo\b", r"tempest bell", r"mantra of destruction")),
+    ("frenzy_charge", (), ("SkillConsumesFrenzyChargesOnUse",), (r"(?:gain\w*|grant\w*)\s+(?:\w+\s+){0,2}frenzy charge", r"skill_grant_x_frenzy_charges", r"combat frenzy", r"sniper's mark", r"frenzy_charge_per_rage_consumed"), (r"(?:consum\w*|expend\w*|spend\w*)\s+(?:\w+\s+){0,2}frenzy", r"charge regulation")),
+    ("power_charge", (), ("SkillConsumesPowerChargesOnUse",), (r"(?:gain\w*|grant\w*)\s+(?:\w+\s+){0,2}power charge", r"profane ritual", r"killing palm", r"power charge\w*\s+on ", r"unwilling offering"), (r"(?:consum\w*|expend\w*)\s+(?:\w+\s+){0,2}power charge", r"charged staff", r"falling thunder", r"flicker strike", r"charge regulation")),
+    ("endurance_charge", (), ("SkillConsumesEnduranceChargesOnUse",), (r"(?:gain\w*|grant\w*)\s+(?:\w+\s+){0,2}endurance charge", r"skill_grant_x_endurance_charges", r"endurance charge\w*\s+on "), (r"(?:consum\w*|expend\w*)\s+(?:\w+\s+){0,2}endurance", r"active_skill_requires_x_endurance_charges", r"charge regulation")),
+    ("rage", (), ("ConsumesRage",), (r"(?:gain\w*|generat\w*|grant\w*)\s+(?:\w+\s+){0,3}\brage\b", r"rage_on_hit", r"gain_x_rage", r"grant_x_rage", r"rage_regeneration", r"\bmaul\b", r"\bbloodthirst\b", r"raging cry"), (r"(?:consum\w*|spend\w*)\s+(?:\w+\s+){0,4}\brage\b", r"per_rage_consumed", r"\bberserk\b", r"walking calamity")),
+    ("glory", ("CanGainGlory",), (), (r"(?:gain\w*|build\w*|generat\w*)\s+(?:\w+\s+){0,2}\bglory\b", r"generates_.*_glory", r"\bglory\b\s+per", r"war banner", r"dread banner", r"defiance banner"), (r"(?:consum\w*|requires|using|maximum)\s+(?:\w+\s+){0,2}\bglory\b", r"active_skill_requires_x_glory", r"hammer of the gods", r"ancestral cry", r"\bapocalypse\b", r"walking calamity", r"liberator's chariot", r"\bsandblast\b", r"war banner", r"dread banner", r"defiance banner")),
+    ("valour", (), (), (r"(?:gain\w*|generat\w*)\s+(?:\w+\s+){0,2}\bvalour\b", r"honourbound"), (r"consum\w*\s+(?:\w+\s+){0,2}\bvalour\b", r"consumes_x_valour", r"honourbound")),
+    ("combo", (), ("ComboStacking",), (r"(?:build\w*|gain\w*)\s+(?:\w+\s+){0,2}\bcombo\b",), (r"combo_stack", r"required_number_of_combo", r"consum\w*\s+(?:\w+\s+){0,2}\bcombo\b", r"tempest bell", r"mantra of destruction")),
     ("darkness", (), (), (r"gain\w*\s+(?:\w+\s+){0,2}\bdarkness\b", r"blade of night", r"grim bargain", r"cloak of darkness", r"grasp of darkness"), (r"consum\w*\s+(?:\w+\s+){0,2}\bdarkness\b", r"\beclipse\b", r"per\s+\bdarkness\b")),
-    ("ready_stance", ("EntersReadiedStance",), ("ReadiedSkill",), (r"readied stance", r"ready stance", r"bloodied blade"), (r"from_readied_stance", r"from readied stance", r"maintains_readied_stance")),
-    ("blood_stance", (), ("ConsumesCoating",), (r"blood stance", r"blood.?coated", r"bloodied blade", r"blood of the arena"), (r"blood_coated_perforate", r"blood_slash", r"consumes_coating")),
-    ("sand_stance", ("CreatesSandDisk",), (), (r"sand stance", r"sand disk", r"sand_disk"), (r"\bsandblast\b", r"detonat\w*\s+(?:\w+\s+){0,2}sand", r"consum\w*\s+(?:\w+\s+){0,2}sand")),
-    ("parried", (), ("SkillConsumesParried",), (r"\bparry\b", r"shattering parry", r"inflict\w*\s+parried", r"apply\s+parried"), (r"consume_parried", r"parried target", r"parried enem", r"exploit weakness")),
-    ("pin", (), (), (r"support_pin", r"\bpin\b", r"\bpinning\b", r"pin buildup", r"siege cascade"), (r"pinned enem", r"against pinned", r"breaking pin", r"combat frenzy")),
-    ("heavy_stun", (), (), (r"heavy stun", r"stun buildup", r"heavily stun", r"seismic cry"), (r"heavily stunned", r"heavy.?stunned", r"exploit weakness", r"hammer of the gods")),
-    ("primed_stun", (), (), (r"\bbrink\b", r"primed for\s+(?:heavy\s+)?stun", r"cannot heavy stun"), (r"primed for\s+(?:heavy\s+)?stun", r"\bboneshatter\b")),
-    ("freeze", (), ("SkillConsumesFreeze",), (r"\bfreezes?\b", r"\bfreezing\b", r"permafrost", r"ice strike", r"shattering palm", r"chaotic freeze"), (r"consum\w*\s+(?:\w+\s+){0,2}freeze", r"frozen enem", r"shatter\w*\s+(?:\w+\s+){0,2}frozen", r"fragmentation rounds", r"glacial cascade", r"combat frenzy", r"\bsnap\b")),
-    ("shock", (), ("SkillConsumesShock",), (r"\bshock\b", r"\bshocking\b", r"galvanic", r"voltaic", r"plasma blast", r"orb of storms", r"lightning arrow", r"\bspark\b"), (r"consum\w*\s+(?:\w+\s+){0,2}\bshock\b", r"shocked enem", r"shockburst", r"lightning conduit", r"cast on elemental ailment")),
+    ("ready_stance", ("EntersReadiedStance",), ("ReadiedSkill",), (), (r"from_readied_stance", r"from readied stance", r"maintains_readied_stance")),
+    ("blood_stance", (), ("ConsumesCoating",), (r"blood\s+(?:and\s+sand\s+)?stance",), (r"blood_coated_", r"(?:in|from)\s+blood stance", r"consumes_coating")),
+    ("sand_stance", (), ("ConsumesCoating",), (r"sand\s+stance", r"sand\s+disk"), (r"sand_coated_", r"(?:in|from)\s+sand stance", r"consumes_coating")),
+    ("sand_disk", ("CreatesSandDisk",), (), (r"is_sand_disk_stat_set",), (r"detonat\w*\s+(?:\w+\s+){0,2}sand\s+disk",)),
+    ("blind", (), (), (r"chance_to_blind_on_hit", r"blind_on_hit", r"\bblind(?:s|ing)?\s+(?:enemies|targets|on hit)", r"flash grenade", r"surprise attack"), (r"blinded\s+(?:enem|target)", r"vs_blinded_enemies", r"a_blinded_enemy", r"\bblindside\b", r"sand and death")),
+    ("parried", ("AppliesParried",), ("SkillConsumesParried",), (r"base_skill_applies_parry",), (r"consume_parried", r"parried target", r"parried enem", r"when_applying_parry")),
+    ("pin", (), (), (r"support_pin_physical_damage_can_pin", r"pin buildup", r"pinning\s+(?:enem|target)", r"siege cascade", r"\bentangle\b"), (r"pinned enem", r"pinned_enemies", r"targets pinned", r"against pinned", r"breaking pin", r"combat frenzy")),
+    ("heavy_stun", (), (), (r"\bcrushing_blow\b", r"heavy stun(?:ning)?\s+(?:them|enemies|targets)", r"will heavy stun", r"cause a heavy stun", r"heavily stun\b", r"significant stun buildup", r"seismic cry"), (r"heavily stunned", r"currently heavy stunned", r"against heavy.?stunned", r"per_heavy_stun", r"hammer of the gods")),
+    ("primed_stun", (), (), (r"\bbrink\b", r"cannot_cause_stun_but_allow_stun_buildup", r"cannot themselves heavy stun"), (r"primed for\s+(?:heavy\s+)?stun", r"\bcrushing_blow\b", r"\bboneshatter\b")),
+    ("freeze", (), ("SkillConsumesFreeze",), (r"\bfreezes?\b", r"\bfreezing\b", r"permafrost", r"ice strike", r"shattering palm", r"chaotic freeze"), (r"consum\w*\s+(?:\w+\s+){0,2}freeze", r"frozen enem", r"shatter\w*\s+(?:\w+\s+){0,2}frozen", r"fragmentation rounds", r"glacial cascade", r"combat frenzy", r"cast on elemental ailment", r"cast_on_freeze", r"\bsnap\b")),
+    ("shock", (), ("SkillConsumesShock",), (r"\bshock\b", r"\bshocking\b", r"galvanic", r"voltaic", r"plasma blast", r"orb of storms", r"lightning arrow", r"\bspark\b"), (r"consum\w*\s+(?:\w+\s+){0,2}\bshock\b", r"shocked enem", r"shockburst", r"lightning conduit", r"cast on elemental ailment", r"cast_on_shock")),
     ("electrocute", (), (), (r"\belectrocut\w+",), (r"electrocuted enem", r"combat frenzy")),
-    ("ignite", (), ("SkillConsumesIgnite",), (r"\bignites?\b", r"\bigniting\b", r"flame wall", r"infernal cry", r"incinerate", r"firestorm", r"oil grenade", r"temper weapon"), (r"consum\w*\s+(?:\w+\s+){0,2}\bignite\b", r"ignited enem", r"cast on elemental ailment")),
-    ("bleed", (), ("SkillConsumesBleed", "SkillConsumesBleeding"), (r"\bbleeds?\b", r"\bbleeding\b", r"aggravat", r"\bperforate\b", r"\brake\b", r"exsanguinate", r"blood boil"), (r"bleeding enem", r"blood_loss", r"blood loss", r"blood hunt", r"haemocrystals", r"open wound", r"bloodthirst", r"herald of blood", r"\bsandblast\b")),
-    ("poison", (), (), (r"\bpoisons?\b", r"\bpoisoning\b", r"gas arrow", r"gas grenade", r"viper strike", r"toxic growth"), (r"poisoned enem", r"consum\w*\s+(?:\w+\s+){0,2}poison", r"plague bearer", r"toxic growth", r"acidic concoction", r"herald of plague")),
+    ("ignite", (), ("SkillConsumesIgnite",), (r"\bignites?\b", r"\bigniting\b", r"flame wall", r"infernal cry", r"incinerate", r"firestorm", r"oil grenade", r"temper weapon"), (r"consum\w*\s+(?:\w+\s+){0,2}\bignite\b", r"ignited enem", r"cast on elemental ailment", r"cast_on_ignite")),
+    ("bleed", (), ("SkillConsumesBleed", "SkillConsumesBleeding"), (r"inflict\w*\s+bleeding", r"caus\w*\s+bleeding", r"attacks_inflict_bleeding_on_hit", r"base_chance_to_inflict_bleeding", r"aggravat\w*\s+bleed", r"\bperforate\b", r"\brake\b", r"exsanguinate", r"blood boil"), (r"bleeding enem", r"bleeding target", r"while_bleeding", r"blood_loss", r"blood loss", r"blood hunt", r"haemocrystals", r"open wound", r"bloodthirst", r"herald of blood")),
+    ("poison", (), (), (r"burst of poison", r"inflict\w*\s+(?:\w+\s+)?poison", r"poisons_without_hit", r"\bpoisoning\b", r"gas arrow", r"gas grenade", r"viper strike", r"toxic growth", r"poisonburst"), (r"poisoned enem", r"consum\w*\s+(?:\w+\s+){0,2}poison", r"plague bearer", r"toxic growth", r"acidic concoction", r"herald of plague", r"\bcorrosion\b")),
     ("necrotic_poison", (), (), (r"necrotic poison", r"acidic concoction"), (r"necrotic poison", r"dark effigy")),
-    ("armour_break", (), ("ConsumesFullyBrokenArmour", "SkillConsumesFullyBrokenArmour"), (r"break\w*\s+armour", r"armour.?break", r"armour piercing", r"\bcorrosion\b", r"uruk's smelting", r"\bsplinter\b"), (r"fully broken armour", r"broken armour", r"high velocity rounds", r"\bsunder\b", r"exploit weakness")),
+    ("armour_break", (), ("ConsumesFullyBrokenArmour",), (r"(?<!fully\s)\bbreak(?:s|ing)?\s+(?:target\s+)?armour", r"armour broken when hit", r"break_x_armour", r"x_armour_break", r"armour_break_for_%", r"armour piercing", r"armour breaker", r"\bcorrosion\b", r"rending apex", r"eroding sands", r"breaking pin", r"shattering parry"), (r"fully broken armour", r"broken armour", r"consume_enemy_fully_broken_armour", r"high velocity rounds", r"\bsunder\b", r"exploit weakness")),
     ("impale", (), (), (r"\bimpales?\b", r"\bimpaling\b", r"ethereal knives", r"whirling blades"), (r"impaled enem", r"extract\w*\s+(?:\w+\s+){0,2}impale", r"maligaro's extraction")),
     ("wither", (), (), (r"\bwither\w*",), (r"\bwithered\b", r"essence drain", r"dark effigy", r"soulrend")),
     ("decay", (), (), (r"\bdecay\w*", r"herald of chayula"), (r"dark effigy", r"chaos\s+damage over time")),
@@ -96,28 +84,51 @@ _STATE_RULES: tuple[tuple[str, tuple[str, ...], tuple[str, ...], tuple[str, ...]
     ("cold_infusion", (), (), (r"cold.?infusion", r"frost bomb"), (r"consumes_a_cold_infusion", r"cold.?infused", r"\bspark\b", r"ice nova")),
     ("lightning_infusion", (), (), (r"lightning.?infusion", r"orb of storms"), (r"consumes_a_lightning_infusion", r"lightning.?infused", r"\barc\b", r"ball lightning")),
     ("remnant", (), (), (r"\bremnant\b", r"life remnants", r"mana remnants", r"into the breach", r"siphon elements", r"grim feast"), (r"consum\w*\s+(?:\w+\s+){0,2}remnant", r"pick up\s+(?:\w+\s+){0,2}remnant", r"blood reservoir")),
-    ("chilled_ground", (), (), (r"chilled.?ground", r"frostbolt", r"frost wall", r"frost bomb"), (r"chilled.?ground\s+burst", r"navira's fracturing")),
+    ("chilled_ground", (), (), (r"chilled.?ground", r"frostbolt", r"frost wall", r"frost bomb"), (r"chilled.?ground\s+burst", r"navira")),
     ("shocked_ground", (), (), (r"shocked.?ground", r"storm lance", r"thunderstorm", r"whirling slash"), (r"shocked.?ground\s+pick", r"\btwister\b")),
     ("ignited_ground", (), (), (r"ignited.?ground", r"oil grenade", r"flame wall"), (r"ignited.?ground\s+detonat", r"explosive shot")),
     ("jagged_ground", (), (), (r"jagged.?ground", r"earthquake", r"earthshatter"), (r"jagged.?ground\s+erupt", r"shockwave totem", r"seismic cry")),
-    ("fissure", ("CreatesFissure",), (), (r"\bfissure\b", r"shield wall", r"branching fissures", r"\bsunder\b", r"glacial cascade"), (r"erupt\w*\s+(?:\w+\s+){0,2}fissure", r"fissure\s+erupt", r"shockwave totem", r"seismic cry", r"infernal cry")),
+    ("fissure", ("CreatesFissure",), (), (r"\bfissure\b", r"branching fissures", r"\bsunder\b", r"glacial cascade"), (r"erupt\w*\s+(?:\w+\s+){0,2}fissure", r"fissure\s+erupt", r"shockwave totem", r"seismic cry", r"infernal cry")),
     ("gas_cloud", (), (), (r"gas.?cloud", r"gas grenade", r"gas arrow", r"poison cloud"), (r"detonat\w*\s+(?:\w+\s+){0,2}gas", r"ignit\w*\s+(?:\w+\s+){0,2}gas", r"explosive shot", r"flame wall", r"explosive grenade")),
-    ("bell", ("CreatesBell",), (), (r"tempest bell", r"bell_hit_limit", r"hollow focus"), (r"strike\s+(?:\w+\s+){0,2}bell", r"ice strike", r"tempest flurry", r"storm wave", r"whirling assault")),
+    ("bell", ("IsTempestBell",), (), (r"tempest bell", r"bell_hit_limit", r"hollow focus"), (r"strike\s+(?:\w+\s+){0,2}bell", r"ice strike", r"tempest flurry", r"storm wave", r"whirling assault")),
     ("orb_lightning", (), (), (r"orb of storms", r"lightning rod", r"lightning_rod"), (r"chains?\s+to\s+(?:\w+\s+){0,2}rod", r"lightning_rod", r"\bspark\b", r"\barc\b", r"lightning arrow")),
     ("flame_wall_proj", (), (), (r"flame wall", r"projectiles?\s+(?:\w+\s+){0,3}pass through"), (r"raging spirits", r"\bspark\b", r"lightning arrow", r"gas arrow")),
-    ("companion_ally", ("CreatesCompanion",), (), (r"\bcompanion\b", r"summon squire", r"tame beast", r"wild protector", r"manifest weapon", r"infernal hound"), (r"allies in your presence", r"uruk's smelting", r"romira's requital", r"\bloyalty\b")),
+    ("companion_ally", ("CreatesCompanion",), (), (r"\bcompanion\b", r"summon squire", r"tame beast", r"wild protector", r"manifest weapon", r"infernal hound"), (r"allies in your presence", r"romira's requital", r"\bloyalty\b")),
     ("minion_offering", ("CreatesMinion",), (), (r"\bskeletal\b", r"raging spirits", r"\bunearth\b", r"\bskeleton\b"), (r"\boffering\b", r"pain offering", r"soul offering", r"bone offering", r"\bmuster\b")),
     ("corpse", (), (), (r"create\w*\s+(?:\w+\s+){0,2}corpse", r"\bunearth\b", r"spawn\w*\s+(?:\w+\s+){0,2}corpse"), (r"consum\w*\s+(?:\w+\s+){0,2}corpse", r"detonate dead", r"profane ritual", r"raise zombie")),
     ("stealth", (), (), (r"\bstealth\b", r"\bshroud\b", r"veil of night"), (r"from stealth", r"while in stealth", r"ethereal knives", r"\beclipse\b")),
-    ("trap_hazard", ("Trap", "Hazard"), (), (r"\btrap\b", r"\bhazard\b", r"\bcaltrops\b", r"weaver's trap", r"dart traps"), (r"detonat\w*\s+(?:\w+\s+){0,2}trap", r"trigger\w*\s+(?:\w+\s+){0,2}trap", r"concussive trap")),
+    ("trap_hazard", ("ThrowsTrap", "TriggeredByTrap", "Hazard"), (), (r"\btrap\b", r"\bhazard\b", r"\bcaltrops\b", r"weaver's trap", r"dart traps"), (r"detonat\w*\s+(?:\w+\s+){0,2}trap", r"trigger\w*\s+(?:\w+\s+){0,2}trap", r"concussive trap")),
+)
+
+_STANCE_PRODUCER_TYPES = frozenset(("EntersReadiedStance",))
+_REQ_TO_CONSUME: tuple[tuple[str, str], ...] = (("CreatesSandDisk", "sand_disk"), ("AppliesParried", "parried"))
+_MECHANIC_SCALER_RULES: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    (("armour_break",), (r"armour_break_amount_\+%", r"on_fully_armour_breaking")),
+    (("blind",), (r"blind_effect_\+%",)),
+    (("bleed",), (r"damage_taken_while_bleeding_\+%", r"base_bleed_duration_\+%")),
+    (("rage",), (r"rage_effect_\+%",)),
 )
 
 _NEGATIVE_STAT_GUARD: tuple[tuple[str, str], ...] = (
     ("never_freeze", "freeze"), ("cannot_freeze", "freeze"), ("cannot_break_armour", "armour_break"),
     ("base_cannot_apply_parried", "parried"), ("never_shock", "shock"), ("cannot_shock", "shock"),
-    ("never_ignite", "ignite"), ("cannot_ignite", "ignite"), ("cannot_bleed", "bleed"),
+    ("never_ignite", "ignite"), ("cannot_ignite", "ignite"), ("cannot_cause_bleeding", "bleed"),
+    ("cannot_inflict_blind", "blind"), ("cannot_stun", "heavy_stun"),
+    ("cannot_cause_stun_but_allow_stun_buildup", "heavy_stun"),
 )
 _DAMAGE_TYPES = frozenset(("fire", "cold", "lightning", "chaos", "physical"))
+
+_SUPPORT_HINTS = {
+    "ancestral crescendo": "Ancestrally boosts the Final Strike of a supported combination. Check the Ancestrally Boosted hit separately.",
+    "breaking pin": "Breaks Armour on hitting targets Pinned by the supported skill.",
+    "eroding sands": "Sand Disks from supported skills break Armour on hit.",
+    "rending apex": "Final Strike hits break Armour.",
+    "blinding potency": "Increases Blind effect. Requires a Blind source.",
+    "surprise attack": "Inflicts Blind on hit against targets on full Life.",
+    "blindside": "Improves critical hits against Blinded targets. Cannot inflict Blind.",
+    **{f"armour demolisher{tier}": "Increases Armour Break from the supported skill." for tier in ("", " i", " ii")},
+}
+
 
 _SCALE_TAGS = (
     "attack", "spell", "melee", "projectile", "area", "slam", "strike", "physical", "fire", "cold",
@@ -134,10 +145,23 @@ def _skill_corpus(raw: dict[str, Any]) -> str:
     return " ".join(parts).lower()
 
 
+def _negative_blocked_states(raw: dict[str, Any], corpus: str) -> set[str]:
+    sets: list[set[str]] = []
+    for ss in raw.get("statSets") or ():
+        names = {str(s).lower() for s in (ss.get("stats") or ())}
+        names.update(str(pair.get("stat") or "").lower() for pair in (ss.get("constantStats") or ()))
+        sets.append(names)
+    if not sets:
+        return {state for neg, state in _NEGATIVE_STAT_GUARD if neg in corpus}
+    damaging = [s for s in sets if "base_deal_no_damage" not in s and "display_statset_no_hit_damage" not in s]
+    active = damaging or sets
+    return {state for neg, state in _NEGATIVE_STAT_GUARD if all(neg in s for s in active)}
+
+
 def _detect_triggers(raw: dict[str, Any], corpus: str, types: set[str]) -> list[str]:
     out: set[str] = set()
     name, tags = (raw.get("name") or "").lower(), set(raw.get("tags") or ())
-    if "Triggers" in types or "meta" in tags or name.startswith(("cast on ", "fire spell on ")):
+    if bool(types & {"TriggersOtherSkill", "Meta"}) or "meta" in tags or name.startswith(("cast on ", "fire spell on ")):
         out.add("meta_trigger")
     checks = (
         ("on_elemental_ailment", "ailment" in name or "elemental ailment" in corpus),
@@ -158,22 +182,28 @@ def _detect_triggers(raw: dict[str, Any], corpus: str, types: set[str]) -> list[
 
 
 def _classify_role(
-    raw: dict[str, Any], tags: set[str], types: set[str], produces: list[str], consumes: list[str], triggers: list[str]
+    raw: dict[str, Any], tags: set[str], types: set[str],
+    produces: list[str], consumes: list[str], triggers: list[str], mech_scales: set[str],
 ) -> str:
     if raw.get("support"):
-        return "support_enabler" if (produces or consumes or triggers) else "support_damage"
-    if "meta_trigger" in triggers:
-        return "trigger"
-    if "curse" in tags or "mark" in tags or "AppliesCurse" in types or "Mark" in types:
-        return "curse_mark"
+        return "support_enabler" if (produces or consumes or triggers or mech_scales) else "support_damage"
+    name = (raw.get("name") or "").lower()
+    if "companion" in tags or "CreatesCompanion" in types or "CreatesMinion" in types or ("minion" in tags and not (tags & {"attack", "spell"})):
+        return "companion_minion"
     if "warcry" in tags or "Warcry" in types:
         return "warcry"
-    if "companion" in tags or "minion" in tags or "CreatesCompanion" in types:
-        return "companion_minion"
-    if ("persistent" in tags and tags & {"buff", "aura", "herald", "banner"}) or (
-        "HasReservation" in types and not (tags & {"attack", "spell"})
+    if "curse" in tags or "mark" in tags or "AppliesCurse" in types or "Mark" in types or name == "hand of chayula":
+        return "curse_mark"
+    if "totem" in tags or "SummonsTotem" in types:
+        return "totem"
+    is_energy_trigger = "GeneratesEnergy" in types or "trigger" in tags or name.startswith(("cast on ", "fire spell on "))
+    if not is_energy_trigger and (
+        ("persistent" in tags and tags & {"buff", "aura", "herald", "banner"})
+        or ("HasReservation" in types and not (tags & {"attack", "spell"}))
     ):
         return "aura_buff"
+    if "meta_trigger" in triggers:
+        return "trigger"
     desc = (raw.get("description") or "").lower()
     if consumes and ("detonat" in desc or "explod" in desc or "shatter" in desc):
         return "detonator"
@@ -246,6 +276,8 @@ def classify_skill_mechanics(raw_inspect: dict[str, Any]) -> dict[str, Any]:
     """Turn a live PoB2 skill_inspect payload into deterministic mechanical metadata."""
     tags = {t.lower() for t in (raw_inspect.get("tags") or ())}
     types = set(raw_inspect.get("skillTypes") or ())
+    req_types = set(raw_inspect.get("requireSkillTypes") or ())
+    add_types = set(raw_inspect.get("addSkillTypes") or ())
     corpus = _skill_corpus(raw_inspect)
     produces, consumes, explicit_produces = set(), set(), set()
 
@@ -255,14 +287,20 @@ def classify_skill_mechanics(raw_inspect: dict[str, Any]) -> dict[str, Any]:
             explicit_produces.add(state)
         if by_type or any(re.search(p, corpus) for p in p_pats):
             produces.add(state)
-        if any(t in types for t in c_types) or any(re.search(p, corpus) for p in c_pats):
+        if any(t in types or t in add_types for t in c_types) or any(re.search(p, corpus) for p in c_pats):
             consumes.add(state)
 
-    for neg_stat, blocked_state in _NEGATIVE_STAT_GUARD:
-        if neg_stat in corpus:
-            produces.discard(blocked_state)
+    for req_t, state in _REQ_TO_CONSUME:
+        if req_t in req_types:
+            consumes.add(state)
+    # INVARIANT: Only EntersReadiedStance skills produce Ready/Blood/Sand Stances; CreatesSandDisk produces sand_disk only.
+    if not (types & _STANCE_PRODUCER_TYPES):
+        produces.difference_update({"ready_stance", "blood_stance", "sand_stance"})
+    if "ActiveBlock" in types or "always_light_stun" in corpus:
+        produces.discard("heavy_stun")
+    produces -= _negative_blocked_states(raw_inspect, corpus)
     if "HasReservation" in types and not (tags & {"attack", "spell"}):
-        produces -= (consumes & {"freeze", "electrocute", "pin"}) - explicit_produces
+        produces -= (consumes & {"freeze", "shock", "ignite", "electrocute", "pin"}) - explicit_produces
     if "GeneratesCharges" in types and not (produces & {"frenzy_charge", "power_charge", "endurance_charge"}):
         produces.add("frenzy_charge")
     if "CreatesGroundEffect" in types and not (produces & {"chilled_ground", "shocked_ground", "ignited_ground", "jagged_ground"}):
@@ -270,14 +308,21 @@ def classify_skill_mechanics(raw_inspect: dict[str, Any]) -> dict[str, Any]:
             if elem in tags:
                 produces.add(st)
 
+    mech_scales: set[str] = set()
+    for states, pats in _MECHANIC_SCALER_RULES:
+        if any(re.search(p, corpus) for p in pats):
+            mech_scales.update(states)
+    if "GeneratesCharges" in req_types:
+        mech_scales.update(("generates_charges", "frenzy_charge", "power_charge", "endurance_charge"))
+
     triggers = _detect_triggers(raw_inspect, corpus, types)
-    scales_with = sorted(tag for tag in _SCALE_TAGS if tag in tags)
+    scales_with = sorted({tag for tag in _SCALE_TAGS if tag in tags} | mech_scales)
     prod_list, cons_list = sorted(produces), sorted(consumes)
     evidence = _state_evidence(raw_inspect, types, corpus)
-    role = _classify_role(raw_inspect, tags, types, list(evidence["productionEvidence"] or evidence["supportEvidence"]), list(evidence["useEvidence"]), triggers)
+    role = _classify_role(raw_inspect, tags, types, list(evidence["productionEvidence"] or evidence["supportEvidence"]), list(evidence["useEvidence"]), triggers, mech_scales)
 
     name_low = (raw_inspect.get("name") or "").lower()
-    enabler_reason = _PROTECTED_HINTS.get(name_low)
+    enabler_reason = _SUPPORT_HINTS.get(name_low) or _PROTECTED_HINTS.get(name_low)
     empty_flags = bool((raw_inspect.get("blindSpots") or {}).get("emptyBaseFlags"))
     protected_flag = enabler_reason is not None or role in {"enabler", "curse_mark", "warcry", "aura_buff", "support_enabler"}
     if protected_flag and enabler_reason is None:
@@ -355,20 +400,14 @@ def extract_skill_blind_spots(raw_inspect: dict[str, Any]) -> list[dict[str, Any
     notes: list[dict[str, Any]] = []
     if spots.get("emptyBaseFlags"):
         empty_labels = [ss.get("label") or name for ss in stat_sets if ss.get("emptyBaseFlags")]
-        notes.append({
-            "kind": "empty_base_flags", "severity": "warning", "detail": empty_labels,
-            "summary": f"{name} has empty PoB2 baseFlags on {len(empty_labels)} statSet(s); single-skill DPS reads 0 or omits it.",
-        })
+        notes.append({"kind": "empty_base_flags", "severity": "warning", "detail": empty_labels,
+                      "summary": f"{name} has empty PoB2 baseFlags on {len(empty_labels)} statSet(s); single-skill DPS reads 0 or omits it."})
     unmapped = list(spots.get("unmappedSkillStats") or ())
     if unmapped:
-        notes.append({
-            "kind": "unmapped_skill_stats", "severity": "warning", "detail": unmapped[:12],
-            "summary": f"{name} has {len(unmapped)} unmapped PoB2 SkillStatMap stat(s) not modeled in DPS.",
-        })
+        notes.append({"kind": "unmapped_skill_stats", "severity": "warning", "detail": unmapped[:12],
+                      "summary": f"{name} has {len(unmapped)} unmapped PoB2 SkillStatMap stat(s) not modeled in DPS."})
     if spots.get("multiStatSet"):
         labels = [ss.get("label") or name for ss in stat_sets]
-        notes.append({
-            "kind": "multi_stat_set", "severity": "info", "detail": labels,
-            "summary": f"{name} has {len(labels)} statSets; default StatSet 1 can understate secondary explosions/stages.",
-        })
+        notes.append({"kind": "multi_stat_set", "severity": "info", "detail": labels,
+                      "summary": f"{name} has {len(labels)} statSets; default StatSet 1 can understate secondary explosions/stages."})
     return notes

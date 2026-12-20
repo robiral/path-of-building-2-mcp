@@ -10,6 +10,7 @@ from pydantic import Field
 
 from .app import engines, run, server, to_text
 from .engine import PobError
+from .synergy.consistency import analyze_build_mechanics
 from .synergy.graph import enrich_skill_inspect, query_synergies
 from .synergy.spirit_slots import analyze_spirit_and_slots
 from .synergy.weapon_swap import analyze_weapon_swap
@@ -74,13 +75,24 @@ async def find_synergies(
 
 
 @server.tool()
+async def audit_mechanics() -> str:
+    """Audit active mechanic producers, orphaned passives/supports/config, Meta 5-socket limits and bare granted skills."""
+    raw = await run("audit_mechanics")
+    return to_text(analyze_build_mechanics(raw))
+
+
+@server.tool()
 async def audit_spirit_and_slots(
     target_level: Level | None = None,
     enemy_level: Annotated[int, Field(ge=1, le=100)] = 82,
 ) -> str:
-    """Audit Spirit budget, 9-slot cap, Lineage 1-per-name cap and utility gem-level/quality rules."""
+    """Audit Spirit budget, 9-slot cap, Lineage cap, Meta 5-socket limits, bare granted skills and utility gem rules."""
     raw = await run("audit_spirit_slots")
-    return to_text(analyze_spirit_and_slots(raw, target_level=target_level, enemy_level=enemy_level))
+    raw_mech = await run("audit_mechanics")
+    mech = analyze_build_mechanics(raw_mech)
+    return to_text(
+        analyze_spirit_and_slots(raw, target_level=target_level, enemy_level=enemy_level, mech_audit=mech)
+    )
 
 
 @server.tool()

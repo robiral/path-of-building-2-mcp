@@ -8,6 +8,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from . import knowledge
 from .app import engines, run, server, to_text
 from .engine import PobError
+from .synergy.consistency import analyze_build_mechanics
 from .synergy.graph import query_synergies
 from .toolset_budget import Amount
 
@@ -219,8 +220,10 @@ async def build_advice(
         raise ToolError(str(exc)) from exc
     if current:
         evidence["loadout"] = await run("catalog_loadout")
+        evidence["mechanicAudit"] = analyze_build_mechanics(await run("audit_mechanics"))
         calls.append({"tool": "combat_report", "args": {"enemy": "boss"}})
         calls.append({"tool": "audit_spirit_and_slots", "args": {}})
+        calls.append({"tool": "audit_mechanics", "args": {}})
         calls.append({"tool": "suggest_weapon_swap", "args": {}})
     else:
         evidence["route"] = await _route(ascendancy, archetype, exact, tags, budget_mode, focus)

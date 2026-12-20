@@ -37,17 +37,17 @@ CASTER_PACKAGES: list[dict] = [
     ),
     pkg(
         id="sorceress_disciple_varashta_djinn", ascendancies=["Disciple of Varashta"], classes=["Sorceress"],
-        skills=["Navira's Fracturing", "Kelari's Brutality", "Kelari's Deception", "Kelari's Judgement", "Ruzhan's Zealotry", "Frostbolt", "Ice Nova"],
+        skills=["Navira, the Last Mirage", "Kelari, the Tainted Sands", "Kelari's Malediction", "Ruzhan, the Blazing Sword", "Frostbolt", "Ice Nova"],
         tags=["minion", "companion", "cold", "fire", "chilled_ground", "command", "exposure"],
         title="Sorceress Disciple of Varashta — Djinn Commands (Navira, Kelari & Ruzhan)",
-        clear_loop=["Paint Chilled Ground via low-level Frostbolt / Ice Nova -> command Navira's Fracturing burst; or Staff+Focus Ruzhan's Zealotry auto-Exposure"],
-        boss_loop=["Pain Offering + Kelari's Brutality -> chained Kelari's Deception clones + Kelari's Judgement (Commandment support removes command downsides)"],
-        parallel_enablers=[enabler("Navira's Fracturing", ("Commandment",), "detonator", "0-Spirit Water Djinn burst on Chilled Ground"), enabler("Kelari's Deception", ("Commandment",), "payoff", "0-Spirit Sand Djinn clone chain"), enabler("Kelari's Judgement", ("Commandment",), "payoff", "0-Spirit Sand Djinn slam finisher"), enabler("Ruzhan's Zealotry", (), "exposure_enabler", "0-Spirit Fire Djinn exposure"), enabler("Pain Offering", (), "enabler", "Boosts Djinn/minion burst")],
-        protected_supports=[protected("Commandment", "Kelari's Judgement", "Removes Djinn command downsides with zero penalty")],
-        spirit_stack=[spirit_item("Navira's Fracturing", 0, ("Commandment",), "Tree-granted", "All Djinn skills cost 0 Spirit"), spirit_item("Skeletal Arsonist", 30, (), "Max level L20+", "Keep persistent skeletons max-level for 60-67% lower Spirit")],
+        clear_loop=["Paint Chilled Ground via low-level Frostbolt / Ice Nova -> command Navira, the Last Mirage bursts; or Staff+Focus Ruzhan, the Blazing Sword + Kelari's Malediction corpse beetles"],
+        boss_loop=["Pain Offering + Kelari, the Tainted Sands (Critical Weakness + Commandment CDR) + Navira, the Last Mirage + Ruzhan, the Blazing Sword command rotation"],
+        parallel_enablers=[enabler("Navira, the Last Mirage", ("Commandment",), "companion", "0-Spirit Water Djinn (CommandableMinion) — Commandment boosts command CDR"), enabler("Kelari, the Tainted Sands", ("Commandment",), "companion", "0-Spirit Sand Djinn (CommandableMinion) — Critical Weakness & command bursts"), enabler("Ruzhan, the Blazing Sword", ("Commandment",), "companion", "0-Spirit Flame Djinn (CommandableMinion) — Fire command bursts"), enabler("Kelari's Malediction", (), "companion", "0-Spirit Corpse Beetle minion (not CommandableMinion; do not pair with Commandment)"), enabler("Pain Offering", (), "enabler", "Boosts Djinn/minion burst")],
+        protected_supports=[protected("Commandment", "Kelari, the Tainted Sands", "Massively boosts Command skill cooldown recovery on CommandableMinion Djinns"), protected("Commandment", "Navira, the Last Mirage", "Accelerates Navira Water Djinn Command cooldown recovery"), protected("Commandment", "Ruzhan, the Blazing Sword", "Accelerates Ruzhan Flame Djinn Command cooldown recovery")],
+        spirit_stack=[spirit_item("Navira, the Last Mirage", 0, ("Commandment",), "Tree-granted", "All Djinn summons cost 0 Spirit"), spirit_item("Skeletal Arsonist", 30, (), "Max level L20+", "Keep persistent skeletons max-level for 60-67% lower Spirit")],
         companion_and_unique_kits=["Instruments of Power allows Staff + Focus simultaneously; The Raven's Flock + Sacred Rituals (60% ES -> Armour)"],
         weapon_set_hints=["Keep Chilled Ground painters low-level and Skeletal Minions max-level across both weapon sets"],
-        anti_synergies=["Do not down-level persistent Skeletons alongside Djinn commands (L1 costs 90 Spirit vs 30 at L20)"],
+        anti_synergies=["Do not down-level persistent Skeletons alongside Djinn commands (L1 costs 90 Spirit vs 30 at L20)", "Commandment requires CommandableMinion (only Navira, the Last Mirage; Kelari, the Tainted Sands; Ruzhan, the Blazing Sword — NOT Kelari's Malediction)"],
         notes=["Disciple of Varashta has 8 unmapped ascendancy lines in PoB2 v0.26.0."],
     ),
     pkg(
@@ -274,12 +274,16 @@ CROSS_TAG_PACKAGES: list[dict] = [
     ),
     pkg(
         id="cross_armour_break_payoffs", ascendancies=[], classes=[],
-        skills=["Armour Piercing Rounds", "High Velocity Rounds", "Sunder", "Shield Wall"],
+        skills=["Armour Piercing Rounds", "High Velocity Rounds", "Sunder", "Shield Wall", "Perforate"],
         tags=["armour_break", "physical", "slam", "crossbow"], title="Cross-Tag — Armour Break Setup + Consumption Payoffs",
         clear_loop=["Build Armour Break with Armour Piercing Rounds. Check for Fully Broken Armour before switching."],
         boss_loop=[
             "At Fully Broken Armour, High Velocity Rounds applies Riven Armour and Sunder applies Sundered Armour.",
             "Alternative: link Exploit Weakness to a compatible hit. " + EXPLOIT,
+        ],
+        protected_supports=[
+            protected("Exploit Weakness", "Perforate", EXPLOIT),
+            protected("Uruk's Smelting", "Armour Piercing Rounds", "Strengthens existing Armour Break. Verify a full break separately."),
         ],
     ),
     pkg(

@@ -346,8 +346,10 @@ function M.calc_what_if(args)
 	local keep = args.keep == true
 	local limit = (args.limit == nil or args.limit == U.null) and 60 or args.limit
 	local xml, savedHistory, before = U.saveXML(), { unpack(U.history) }, U.statSnapshot()
-	local results, changes, sidebar = {}
+	local wantMech = args.includeMechanicDiff == true and POBMCP.auditMechanics ~= nil
+	local results, changes, sidebar, beforeMech, afterMech = {}
 	local ok, err = pcall(function()
+		if wantMech then beforeMech = POBMCP.auditMechanics() end
 		for i, op in ipairs(ops) do
 			local method = op.method
 			if not WHAT_IF_METHODS[method] then
@@ -365,6 +367,7 @@ function M.calc_what_if(args)
 		end
 		changes = U.statDiff(before, U.statSnapshot(), limit)
 		sidebar = U.sidebar()
+		if wantMech then afterMech = POBMCP.auditMechanics() end
 	end)
 	if not ok or not keep then
 		U.loadXML(xml, U.build().buildName)
@@ -372,7 +375,9 @@ function M.calc_what_if(args)
 		U.history = savedHistory
 	end
 	if not ok then error(err, 0) end
-	return { kept = keep, operations = results, statChanges = changes, sidebarAfter = sidebar }
+	local out = { kept = keep, operations = results, statChanges = changes, sidebarAfter = sidebar }
+	if beforeMech and afterMech then out.mechanicSnapshot = { before = beforeMech, after = afterMech } end
+	return out
 end
 
 U.serializeSections = serializeSections

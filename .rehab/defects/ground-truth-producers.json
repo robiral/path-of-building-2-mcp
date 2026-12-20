@@ -1,0 +1,21 @@
+{
+  "root_cause": "Skill mechanic classification inferred stance, ailment, glory and charge producers from broad name/description regexes without checking PoB2 SkillType flags, per-statSet negative stat guards (such as cannot_cause_bleeding or cannot_freeze), or support scalers vs producers, and curated packages contained illegal or nonexistent gem pairings (Bloodthirst on Berserk, Open Wound II on Summon Squire, Branching Fissures I on Shield Wall, Exploit Weakness on Sunder, Commandment on Kelari's Malediction, and obsolete Splinter/Combust/Djinn names).",
+  "prevention": "Classify producers, consumers, scalers and roles from PoB2 SkillType/requireSkillTypes and per-statSet constantStats/stats in mechanics.py, gating stance producers on EntersReadiedStance and evaluating negative stat guards per damaging statSet. Validate all 37 curated synergy packages and 83 curated active-support pairings directly against PoB2 calcLib.canGrantedEffectSupportActiveSkill in tests/test_ground_truth_mechanics.py.",
+  "scope": "Searched src/pob2_mcp/synergy/mechanics.py, rules_martial.py, rules_caster.py, and all 37 curated packages (MARTIAL_PACKAGES, CASTER_PACKAGES, CROSS_TAG_PACKAGES) against PoB2 v0.26.0 skill_inspect data and calcLib compatibility checks. Fixed 3 classifier defects (stance/ailment/glory producer rules, per-statSet negative guards, scaler-vs-producer separation) and 5 curated-package illegality/naming defects across rules_martial.py and rules_caster.py.",
+  "found": 8,
+  "fixed": 8,
+  "paths": [
+    "src/pob2_mcp/synergy/mechanics.py",
+    "src/pob2_mcp/synergy/rules_martial.py",
+    "src/pob2_mcp/synergy/rules_caster.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_ground_truth_mechanics.py",
+    "command": "python -m pytest -q tests/test_ground_truth_mechanics.py",
+    "failure": "Before the fix, Sandblast was misclassified as a stance/bleed producer, scalers like Armour Demolisher II and Blinding Potency were conflated with producers, Banners reported valour instead of glory, and curated packages recommended illegal pairings (Berserk<-Bloodthirst, Summon Squire<-Open Wound II, Shield Wall<-Branching Fissures I, Sunder<-Exploit Weakness, Kelari's Malediction<-Commandment) plus nonexistent Splinter/Combust/Djinn names.",
+    "success": "Restored suite passed on PoB2 v0.26.0 with 1 passed, 0 skipped (18.52s). All ground-truth producer/consumer/scaler/role assertions passed, all 5 known illegal pairings were rejected by calcLib, and all 83/83 curated pairings across 37 packages passed engine legality and <=5 socket checks.",
+    "mutation": "In src/pob2_mcp/synergy/mechanics.py changed _STANCE_PRODUCER_TYPES = frozenset((\"EntersReadiedStance\",)) to frozenset((\"EntersReadiedStance\", \"CreatesSandDisk\")). Targeted test test_ground_truth_producers_and_legal_supports exited with code 1 at tests/test_ground_truth_mechanics.py:84 with AssertionError: assert not (({'blood_stance', 'ready_stance', 'sand_stance'} | {'bleed'}) & {'glory', 'sand_disk', 'sand_stance'}). Reversed edit byte-for-byte and full file passed (1 passed, 0 skipped, exit code 0).",
+    "sha256": "c8a74776bae822ab1e8c8519cf91298ff024b4579c78023d376a3325229fa3c0"
+  }
+}

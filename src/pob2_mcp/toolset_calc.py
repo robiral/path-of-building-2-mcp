@@ -8,7 +8,8 @@ from typing import Annotated, Any
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
-from .app import run_text, server
+from .app import run, run_text, server, to_text
+from .synergy.consistency import analyze_build_mechanics, diff_mechanic_consistency
 
 Actor = Annotated[str, Field(description="'player' or 'minion'")]
 
@@ -97,7 +98,7 @@ async def what_if(
     keep: Annotated[bool, Field(description="Keep the changes instead of reverting")] = False,
     limit: Annotated[int, Field(ge=1, le=300)] = 60,
 ) -> str:
-    """Apply several changes, report the combined stat changes and resulting sidebar, then revert (unless keep=true)."""
+    """Apply several changes, report stat and mechanic impact diffs plus resulting sidebar, then revert (unless keep=true)."""
     converted = []
     for i, op in enumerate(operations, 1):
         tool = op.get("tool") or op.get("method")
@@ -106,4 +107,15 @@ async def what_if(
             raise ToolError(f"Operation {i}: '{tool}' is not allowed. Allowed: {', '.join(sorted(WHAT_IF_TOOLS))}")
         args = {_camel(k): v for k, v in (op.get("args") or {}).items() if v is not None}
         converted.append({"method": method, "args": args})
-    return await run_text("calc_what_if", operations=converted, keep=keep or None, limit=limit)
+    raw = await run(
+        "calc_what_if",
+        operations=converted,
+        keep=keep or None,
+        limit=limit,
+        includeMechanicDiff=True,
+    )
+    snap = raw.pop("mechanicSnapshot", None)
+    if isinstance(snap, dict) and snap.get("before") and snap.get("after"):
+        raw["editImpact"] = diff_mechanic_consistency(snap["before"], snap["after"])
+        raw["mechanicAudit"] = analyze_build_mechanics(snap["after"])
+    return to_text(raw)
