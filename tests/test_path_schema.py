@@ -1,7 +1,7 @@
 """Passive comparison and allocation contracts through the MCP registry."""
 
 import asyncio
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, call
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
@@ -26,6 +26,8 @@ def test_schema(monkeypatch):
 
     dispatch = AsyncMock(return_value="{}")
     monkeypatch.setattr(toolset_assembly, "run_text", dispatch)
+    assembly = AsyncMock(side_effect=lambda *args, **kwargs: {})
+    monkeypatch.setattr(toolset_assembly, "run", assembly)
     for invalid in ([], list(range(1, 14)), [1, 1], [0], [-1], [True], [1.5], ["1"]):
         with pytest.raises(ToolError):
             asyncio.run(server.call_tool(compare.name, {"nodes": invalid}))
@@ -33,16 +35,26 @@ def test_schema(monkeypatch):
         with pytest.raises(ToolError):
             asyncio.run(server.call_tool(compare.name, {"nodes": [1], **invalid}))
     dispatch.assert_not_awaited()
+    assembly.assert_not_awaited()
 
     asyncio.run(server.call_tool(compare.name, {"nodes": [1]}))
     dispatch.assert_awaited_once_with(compare.name, nodes=[1], floors=None, goal="mixed")
     automatic = dict(auto=True, skill="Spark")
     asyncio.run(server.call_tool("assemble_build", {"passives": automatic}))
-    dispatch.assert_awaited_with("assembly_apply", passives=dict(automatic, goal="mixed"))
+    assert assembly.await_args_list == [
+        call("audit_mechanics"),
+        call("assembly_apply", passives=dict(automatic, goal="mixed", includeQuestPoints=False)),
+        call("audit_mechanics"),
+    ]
+    assembly.reset_mock()
     options = dict(goal="mapping", floors={"Life": 900, "ChaosResist": -10.5})
     destinations = list(range(12, 0, -1))
     asyncio.run(server.call_tool(compare.name, dict(nodes=destinations, **options)))
     dispatch.assert_awaited_with(compare.name, nodes=destinations, **options)
     passives = dict(auto=True, skill="Spark", **options)
     asyncio.run(server.call_tool("assemble_build", {"passives": passives}))
-    dispatch.assert_awaited_with("assembly_apply", passives=passives)
+    assert assembly.await_args_list == [
+        call("audit_mechanics"),
+        call("assembly_apply", passives=dict(passives, includeQuestPoints=False)),
+        call("audit_mechanics"),
+    ]
