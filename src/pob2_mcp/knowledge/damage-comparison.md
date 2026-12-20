@@ -36,6 +36,43 @@
    `withoutConditions` and `boss`. Never rewrite native PoB2 numbers to
    compensate; report the exact native figures alongside any `engineGaps` note.
 
+## Rotation and uptime for every build
+
+Use the player's reported play pattern for the primary estimate. Keep the
+clean audit as a control. Separate mapping from a lone boss. For each:
+
+1. List the opener, repeating actions, triggered skills, companions, persistent
+   effects, swaps, movement and finish. Record which have reported uptime,
+   measured rates, assumed timings or unknown contributions. An always
+   available trigger still needs an eligible event and a target in range.
+2. Split the encounter into non-overlapping windows for ramp, established
+   play, interruptions and recovery. Use actual joint buff states. For a
+   known timeline, weight each window by seconds divided by encounter length.
+   If time to cap is unknown, give separate ramp and capped scenarios.
+   Never turn "high" into permanent maximum or multiply correlated uptimes.
+3. Use combat_options and combat_report with explicit states for supported
+   settings. Include persistent conditions in each relevant state. Confirm
+   their effect in PoB. For settings outside that interface, measure on
+   temporary copies. Use skill_stats for each source on its actual weapon
+   set. Validate cooldowns, animation time, resources and the cost of the
+   entire sequence, including charge and buff maintenance. State which
+   recovery beyond regeneration the proposed cadence needs.
+4. Sum distinct hit events using average damage times landed events only
+   when the average is conditional on landing. If it already includes
+   misses, use attempts. Integrate persistent damage through expiry, even
+   while moving. Respect shared limits across sources. For Perforate use
+   bleed_report with successful contacts per cycle, separate from uses.
+   Never add competing strongest-only bleeds or count a native overlap twice.
+5. Divide total damage by elapsed encounter seconds, including downtime.
+   Account for concurrent actors once, separately from player action time.
+   Track accumulated resources consumed by delayed payouts and count each
+   payout once. Apply cull only at the first eligible finishing hit. Report
+   time to kill or effective life removed separately from hit and DoT rates.
+6. Report the component breakdown and missing terms. When contact, minion
+   targeting or overlap is unknown, vary those inputs or mark the subtotal
+   partial. Do not zero a player-reported buff just because clean-boss
+   automation excludes it. Compare upgrades on the same timeline.
+
 ## Historical example from Fubgun
 
 Both exports use tree `0_3` and level 99 Deadeye Lightning Arrow.
