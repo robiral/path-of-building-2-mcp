@@ -394,4 +394,215 @@ Cold read-only review verified `plan.md` across all 5 planner checks and returne
     - `python -IB tools/rehab/verify_changes.py --audit-defects`: PASS (`20 changed paths, 0 failures`)
     - `python -IB tools/rehab/check_continuity.py`: PASS (`controls: 40, routes: 22, skills: 2`)
     - `vendor/PathOfBuilding-PoE2`: clean (`status --porcelain` empty); `.rehab-baseline.json`: unchanged (empty).
-  - **Next Handoff:** Ready for **Batch 2 (Warrior — Titan, Warbringer, Smith of Kitava)** in a fresh Lead session after path-scoped CP2 commit of all 20 explicit CP2 files.
+  - **CP2 Commit SHAs:** `0378757` (Batch 1 20-file path-scoped commit) + `305cfa7` (trailing-whitespace cleanup on 6 Batch 1 PoB2 XML exports; `verify_changes.py --base 152b7f0 --audit-defects`: `43 changed paths, 0 failures`, `235` total tests passing with 0 skips).
+
+---
+
+## 8. Phase 2 Amendment — CP3 (MCP Progression, Basetype/Attribute Realism & Audit Invariants) & CP4 (Batch 1 Retrofit + Batch 2 Warrior Gauntlet)
+
+### 8.1 Updated Baseline Snapshot (at `305cfa7`)
+- Branch `feat/ascendancy-build-gauntlet` at `305cfa7`, clean working tree, `vendor/PathOfBuilding-PoE2` clean at `v0.26.0`, `.rehab-baseline.json` empty.
+- Collected & passing tests: **235 passed, 0 failed, 0 skipped** (222 original + 9 CP1 + 4 CP2).
+- Critical `SLOP-002` (`<= 400L`) headroom map before CP3 edits:
+  - **DO NOT TOUCH:** `src/pob2_mcp/lua/api/util.lua` (`398L`, 2L margin).
+  - **SPLIT / EXTRACT REQUIRED:** `tests/test_gauntlet_builds.py` (`390L` -> extract helpers to `tests/gauntlet_checks.py`), `src/pob2_mcp/lua/api/gems.lua` (`381L` -> extract attribute/buff budgeting to `attribute_budget.lua`, keep `<= 395L`), `src/pob2_mcp/lua/api/combat.lua` (`376L` -> extract paired-trap / `showAverage` logic to `combat_skills.lua`, keep `<= 395L`).
+  - Safe headroom: `toolset_generate.py` (312L), `equipment.lua` (312L), `optimize.lua` (291L), `passives.lua` (290L), `crafting.lua` (177L), `support_guard.lua` (170L), `generate.lua` (143L), `toolset_assembly.py` (142L), `weapon_profiles.lua` (139L), `progression.lua` (128L), `damage_audit.lua` (123L).
+
+### 8.2 Phase 2 Binary Acceptance Criteria (AC7–AC12)
+- **AC7 (Full Acts 1–6 + Multi-Endgame Stages & Opt-In Quest Passive Books — 100% Backwards-Compatible):**
+  - Default `generate_build(..., endgame_tiers=False, include_quest_points=False)` and `passives_apply` (without `includeQuestPoints=true`) preserve ALL legacy 7-stage & `points <= level - 1` contracts (`test_generate.py`, `test_progression_options.py`, `test_passives.py:38`, `test_stage_affix_limits.py`, `test_campaign_spirit.py`, `test_full_progression.py`, `test_crafting_flow.py`).
+  - Opt-in `endgame_tiers=True` extends `_schedule()` beyond Acts 1–6 (`levels = 12, 25, 38, 50, 60, 65`) with distinct Waystone/Endgame stages capped at `target_level` (all clamping `penalty = max(-60, 10 - 10 * stage)`):
+    - Stage 7 `Early Maps` (L75, `itemLevel = 75`, `maxAffixes = 4`, Ele Res `>= 75`, Chaos Res `>= 0`)
+    - Stage 8 `Mid Maps` (L82, `itemLevel = 79`, `maxAffixes = 5`, Ele Res `>= 75`, Chaos Res `>= 35`)
+    - Stage 9 `T15 Pinnacle` (L90, `itemLevel = 82`, `maxAffixes = 6`, Ele Res `>= 75`, Chaos Res `>= 75`)
+    - Stage 10 `Chase` (L95+, included only when `target_level >= 95`, `itemLevel = 84`, `maxAffixes = 6`, Ele/Chaos `>= 75`)
+    - The final included endgame stage sets `level = target` (so `target_level = 92` ends at Stage 9 `T15 Pinnacle` L92; `target_level = 95..100` ends at Stage 10 `Chase` L95..100).
+  - Opt-in `include_quest_points=True` (`includeQuestPoints=true` on `passives_apply`) adds earned PoE2 `QuestRewards.lua` passive book points using the exact 12 `(act, area_level, points)` tuples: `((1,10,2),(1,12,2),(2,25,2),(2,28,2),(3,34,2),(3,44,2),(4,51,2),(4,51,2),(5,61,2),(5,62,2),(5,64,2),(6,62,2))` (`sum(p for a, lvl, p in _QUEST_PASSIVES if a <= stage and level >= lvl)` in Python matching `quest.Act <= stage and level >= quest.AreaLevel` in `passives.lua` — totaling `24` by L64+, so L90 cap = `89 + 24 = 113` and L100 cap = `99 + 24 = 123`).
+  - `_verify()` validates linked loadouts and resistance penalties against the cumulative `expectedPenalties = {r["name"]: r["penalty"] for r in route[:index]}` map, and uses `isEndgame = (index == len(route) and index >= 7)` for the `"Requested skill unavailable at Endgame"` gate (`test_generate.py:155`).
+- **AC8 (Data-Driven Attribute/Defense Profiling, Post-Passive Base Upgrading, Strict Basetype Level/ilvl Curves & Gem/Support Attribute Budgeting):**
+  - `weapon_profiles.lua` provides full class + optional ascendancy (`nil`-safe for 3-arg calls in `tests/test_weapon_profiles.py:130`) + weapon + skill attribute & defense profiling (`attr`, `secondaryAttr`, `defences` covering pure `Armour`/`Evasion`/`EnergyShield` and hybrid `AR/EV`, `EV/ES`, `AR/ES` across all 10 classes & 27 ascendancies).
+  - `equipment.lua` & `optimize.lua` strictly enforce `base.req.level <= stage_level`, post-craft `item.requirements.level <= stage_level`, stage-appropriate `item_level` caps (`args.itemLevel or args.level`, preserving `test_slot_search.py:39-40` `math.min(level, item_level)` clamp at `generation=True`), and `mod.extra == nil` implicit screening (exempting Charm innate trigger).
+  - `attribute_budget.lua` (new, `<= 260L`) implements:
+    1. Cumulative support gem attribute budgeting (`+5` Str/Dex/Int per Red/Green/Blue support gem across all enabled groups, matching `CalcPerform.lua:2150-2175`).
+    2. Travel attribute node flexing: resolves attribute indices via `spec:GetAttributeIndexForNodeId(nodeId, attrName)` (never hardcoding `1/2/3`), calls `spec:SwitchAttributeNode(nodeId, idx)`, immediately applies `if spec.hashOverrides[nodeId] then spec:ReplaceNode(spec.nodes[nodeId], spec.hashOverrides[nodeId]) end` (matching `ImportTab.lua:986-991` so live stats update immediately without XML reload), then calls `U.recalc()` (mirroring `ReplaceNode` on rollback).
+    3. Off-attribute secondary/buff gem level capping (`args.includeInFullDPS == false` / `gem.tags.buff`) so utility/reservation gems stay wearable without creating attribute bottlenecks.
+    4. Transactional post-passive basetype upgrade pass (`POBMCP.upgradeBases(args, gear)` invoked in `generate.lua` right after `passives_apply` and BEFORE `selectSupports`/`progress()` so `test_full_progression.py` `baselineDPS` chain and `len(optimizations) == 10` remain 100% intact), upgrading wearable core gear bases once stage passives unlock higher Str/Dex/Int while verifying `U.mainSkillProblem() == nil`, `SpiritUnreserved >= 0`, `args.floors` non-regression, and WS1/WS2 attribute legality (rollback-safe).
+- **AC9 (Build-Audit Invariants, Trigger/Cooldown Support Guard & Paired Trap / Non-Channel `showAverage` Combat Support):**
+  - `audit_invariants.lua` (new, `<= 280L`) wired into `damage_audit.lua` as `report.auditInvariants` (leaving `report.engineGaps` untouched so `test_engine_gaps.py::test_perforate_and_unparsed_passives` `clean_gaps == []` stays 100% green!) returns `{ code, severity, subject, summary, detail }` entries for:
+    1. `unlock_constraint_violation`: any allocated passive whose `node.unlockConstraint` prerequisite `nodes` are not all allocated (`spec.allocNodes[id] == nil`) or whose `unlockConstraint.ascendancy` does not match `spec.curAscendClassBaseName`.
+    2. `orphaned_mechanic`: dead passive/support/reservation investments lacking an active producer in the build — flagging a passive ONLY when ALL of its non-trivial stat lines depend on the missing mechanic (plus explicitly flagging `Knight of Chitus` when no Shield/Buckler/Parry is equipped, while explicitly exempting multi-purpose notables with active primary stats such as `Blinding Strike` [`20916`] and Smith of Kitava's `Support Straps`):
+       - Sand Stance nodes (`Champion of Sarn`, `Master of the Arena`, or pure `while in Sand Stance` passives) without a Sand Stance producer (`Gladiator's Prowess` / `Sand Scour` / `Blood and Sand` — explicitly NOT `Sandblast`).
+       - Pure Blind-dependent passives/supports (`Blistering Sandstorm`, small `Blind Effect` node `60`, `Damage vs Blinded`, `Blindside` which has `cannot_inflict_blind`) without a Blind producer.
+       - Armour-Break-dependent skills/supports/passives (`Scavenged Plating`, `Armour Demolisher I/II`, `Uruk's Smelting`, `Material Solidification`, or `ConsumesFullyBrokenArmour` supports) without an Armour Break producer.
+       - Ignite-dependent passives (`Rage on Ignite`) when main skill deals 0 Fire damage / uses `Pure Brutality` / `Brutality`.
+       - Pure Block/Shield notables & `Knight of Chitus` without an equipped Shield/Buckler/Parry source.
+    3. `meta_socket_limit_exceeded`: any enabled `SkillType.Meta` socket group (`Summon Squire`, `Cast on *`, `Invocation`, `Blasphemy`, `Spellslinger`, `Spell Totem`, etc.) whose enabled non-meta socketed gems (active skills + supports combined) exceed `5`.
+    4. `unsupported_default_attack`: enabled `source == "Default Attack"` or weapon-slot `Item:` active attack/parry skill groups active on the current weapon set (`group["set" .. activeWeaponSet] ~= false`, excluding defensive-only `Raise Shield` / non-attack auras / flasks / charms) that have `>= 1` compatible support gem in PoB2 and `0` enabled supports socketed.
+  - `damage_audit.lua` restores `U.main().modes.BUILD, U.history = build, history`, then unconditionally calls `if build.itemsTab then build.itemsTab:PopulateSlots() end; U.recalc()` before `if not ok then error(err, 0) end` so subsequent `loadout_weapon_set()` calls emit zero stale warnings while preserving `test_damage_audit.py` exact before==after state.
+  - `support_guard.lua` additionally guards: (a) confirmed `FullDPS`-padding / `combat_report`-zeroing triggered-sub-skill supports (`Armour Implosion`, `Armour Explosion`, `Dismember I/II`, `Deadly Resolve`, `Living Lightning I/II`, verified via `build.data.skills[support.additionalGrantedEffectId1]` `skillTypes[SkillType.SkillGrantedBySupport]` / `Triggered` without false-flagging valid Poison support `Bursting Plague`), (b) unmapped `Elemental Confluence` (`SupportElementalArmamentPlayerThree`), and (c) pure Attack/Cast Speed supports (`Rapid Attacks I/II`, `Rapid Casting I/II`) on cooldown-gated `ThrowsTrap` / `TriggeredByTrap` skills where `(levels[1].cooldown or 0) > 0` (exempting cooldown-less `Weaver's Trap`).
+  - `combat_skills.lua` (new, `<= 180L`) wired into `combat.lua` (`<= 395L`):
+    - Paired trap handling intercepts **before** `if full <= 0` AND updates `uncertain()` to recognize same-`socketGroup` paired `ThrowsTrap` + `TriggeredByTrap` skills (`FireTrapThrowPlayer` + `FireTrapPlayer`). Retrieves `throwOut` safely via `GlobalCache.cachedData.MAIN[cacheSkillUUID(throwSkill, env)].Env.player.output` (calling `calcs.buildActiveSkill` if absent) or a `CALCULATOR` env pass — NEVER `throwSkill.output` (which is `nil` in PoB2!) — computing honest cooldown-gated sustained DPS `(detOut.AverageDamage or 0) / effCD + (detOut.TotalDotDPS or detOut.IgniteDPS or 0)` and throw Mana sustain (`throwOut.ManaCost / effCD`), while keeping `MetaCastOnCrit + Spark` locked to `"Trigger rate and costs unknown."` (`test_parity_a.py:92-101`).
+    - Non-channel `showAverage` fallback: when `not skillTypes[SkillType.Channel]` and `not skillTypes[SkillType.GainsStages]` and `(flags.showAverage or skill.skillData.showAverage)` and `(output.Speed or 0) > 0` and `(output.TotalDPS or 0) > 0` (covering `ViperStrikePlayer`, whose `statSets[1].stats` directly sets `"base_skill_show_average_damage_instead_of_dps"` while `CalcOffence` still populates `TotalDPS` & `TotalDotDPS`), computes `(output.TotalDPS or 0) + (output.TotalDotDPS or 0)` instead of zeroing `combat_report`, while keeping `FlameblastPlayer` (`Channel` + `GainsStages`, `FullDPS == 0`) 100% locked to `metric = "unavailable"`, `averageMode = True`, `sustainedDPS = 0` (`test_damage_audit.py:72`, `test_parity_a.py:109-124`).
+- **AC10 (`validate_item` Socket-Cap/Quality/Rune/Anoint Legality, Charm Implicit Fix & Refactored Gauntlet Verifier):**
+  - `crafting.lua` exempts base-innate Charm implicit `mod.extra` (`parsed.base.charm and isImplicit and mod.line == parsed.base.implicit`) so `craft_item` and `validate_item` work on PoE2 Charms; `validate_item(raw=...)` enforces non-corrupted Artificer socket caps (`2` for 2H weapons/Traps/Body Armour, `1` for 1H weapons/Shields/Foci/Helmets/Gloves/Boots, `0` for Jewellery/Jewels/Flasks/Charms/Quivers), enforces `quality == 0` on Charms and `0..20` integer on gear, verifies raw `Prefix:`/`Suffix:` count parity, validates socketed `Rune`s (`GetValidRunesForItem`), and verifies Amulet `Allocates <notable>` via `U.build().spec.tree.notableMap[notable:lower()]`, while preserving `test_crafting.py:75-91` 100%.
+  - `tests/test_gauntlet_builds.py` splits helper logic into `tests/gauntlet_checks.py` (both `<= 350L`) and adds checks for: (a) zero trailing whitespace `[ \t]` in `.xml` files, (b) `unlock_constraint_violation`, (c) `meta_socket_limit_exceeded`, (d) `orphaned_mechanic` & `unsupported_default_attack` (synthetic-tested in CP3-D; activated as hard fail `strict_audit=True` on all disk XMLs in CP4-E once CP4-A1/A2 retrofit Batch 1!).
+- **AC11 (CP4-A1/A2 Batch 1 Retrofit):** All 5 confirmed Batch 1 **Invariant #2 (`orphaned_mechanic`)** & **Invariant #4 (`unsupported_default_attack`)** findings on disk are remediated:
+  1. `duelist/knight/charged_slash_bastion.xml`: replace orphaned `Blistering Sandstorm` (0 Blind producers) + support `Sword Slash` default attack.
+  2. `duelist/knight/cyclone_vaal_honourbound.xml`: replace orphaned `Knight of Chitus` (dual-2H Swords without Shield/Buckler/Parry) & `Material Solidification` (0 Armour Break) + support `Sword Slash` default attacks.
+  3. `duelist/master_at_arms/brinerot_cyclone_charged_slash.xml`: resolve `Knight of Chitus` (no Shield/Buckler/Parry) + serialize & support weapon default attacks.
+  4. `duelist/master_at_arms/perforate_blood_loss_bleed.xml`: replace orphaned `Rage on Ignite` (Pure Brutality = 0 Ignite) & `Scavenged Plating` (0 Armour Break) + serialize & support weapon default attacks.
+  5. `shadow/infiltrator/cobra_lash_spectral_impale.xml`: fix orphaned Blind passives (`1894`/`27091`) & `Whirling Blades` `Blindside` (add genuine Blind producer or reallocate cleanly) + serialize & support weapon default attacks.
+  6. Serialize & support usable weapon-granted default attacks across remaining Batch 1 XMLs (`blade_of_night_crit_assassin`, `viper_strike_poison_assassin`, `fire_trap_detonator_ward`), re-verify `0` warnings / `0` `auditInvariants` / `0` trailing whitespace, update affected reports, and flip `strict_audit=True` in `tests/gauntlet_checks.py` (updating synthetic clean fixture to support `Sword Slash`).
+- **AC12 (CP4-B..F Batch 2 Warrior Gauntlet — 3 Ascendancies, 6 Consolidated L1->Endgame Builds):**
+  - Deliver 2 distinct, video-researched, V1 -> V2 -> V3 builds for each Warrior ascendancy (`Titan`, `Warbringer`, `Smith of Kitava` — 6 builds total under `docs/gauntlet/builds/warrior/<ascendancy>/`), adhering to ALL gauntlet gates (`characterLevelAutoMode="true"`, quest-inclusive exact passive points, `0` warnings across all loadouts & weapon sets, 100% native `Crafted: true` [with `Smith of Kitava`'s `Smith's Masterwork` legally using `Rarity: NORMAL` Body Armour with `<= 2` non-corrupted sockets, legal runes, `0` `mod.extra`, and documenting PoB2's `Armour-to-Elemental` caveat via `damage_audit.engineGaps`], legal Artificer socket caps, `L90 Endgame` `enemyIsBoss="Pinnacle"`, capped `>= 75/75/75/75%` resists, `0` `auditInvariants` errors including supported default attacks & zero orphaned mechanics, `0` trailing whitespace, `0` `vertexaisearch` redirects, realistic basetype levels/attributes across Acts 1–6 + Early/Mid/Endgame), updated `SCOREBOARD.md`/`ledger.json`, and Independent Clean-Context Blind Evaluator **`VERDICT: PASS`** (`Reported - Blind <= 0.75` on every axis).
+
+### 8.3 CP3 Tasks (Session 3 — Fresh Isolated Lead, 4 File-Disjoint Workers in Two 2-Worker Waves)
+
+#### Cross-Worker Interface Contracts (Binding Across CP3 Wave 1 & Wave 2)
+1. **Execution Waves (4 Dispatches <= 8 Cap, 100% File-Disjoint, Zero Race Conditions):**
+   - **CP3 Wave 1 (parallel, zero peer deps):** `CP3-B` || `CP3-C`
+   - **CP3 Wave 2 (parallel, after Wave 1 Lead diff audit):** `CP3-A` || `CP3-D` (now `equipment.lua`/`gems.lua` `1..10`, `POBMCP.attributeBudget`, `POBMCP.upgradeBases`, and `damage_audit()["auditInvariants"]` exist on disk so every Wave 2 proof command and 1-line mutation proof passes on the first try!).
+2. **`POBMCP.attributeBudget` (`CP3-B` -> `CP3-A`):** Loaded via `POBMCP.attributeBudget = POBMCP.attributeBudget or dofile(POBMCP_API_DIR .. "/attribute_budget.lua")` (standalone `dofile`-safe for `test_equipment.py`/`test_gems.py`). `rebalance(args)` reads `args.level`/`args.stage`/`args.skill`/`args.attribute`, resolves node indices via `spec:GetAttributeIndexForNodeId(nodeId, attrName)`, calls `SwitchAttributeNode` + `ReplaceNode` + `U.recalc()`, and is idempotent when no deficit exists.
+3. **`POBMCP.upgradeBases(args, gear)` (`CP3-B` -> `CP3-A`):** Exposed by `equipment.lua`, returns `{ items = <full describe() rows for all core slots>, warnings = gear.warnings }`, skips `args.lockedSlots`, only upgrades slots with strictly higher `base.req.level <= ctx.level`, and transactionally rolls back any slot upgrade breaking `U.mainSkillProblem() == nil`, `SpiritUnreserved >= 0`, WS1/WS2 attribute legality, or regressing any `args.floors` stat below `math.min(before, floor)`.
+4. **`progression.lua` `itemLevel` (`CP3-A`):** Sets BOTH `row.itemLevel = args.itemLevel or args.level` (`progression.lua:20`) and `item_level = args.itemLevel or args.level` (`progression.lua:22`) so `test_crafting_flow.py:88` stays exact.
+5. **`damage_audit()["auditInvariants"]` (`CP3-C` -> `CP3-D`):** Always returns a list of `{ code, severity, subject, summary, detail }` with exact `code` strings: `"unlock_constraint_violation"`, `"orphaned_mechanic"`, `"meta_socket_limit_exceeded"`, `"unsupported_default_attack"`.
+6. **`SLOP-003` Duplication Guard:** Do NOT copy `addGap`/`eachSupport`/`visitMods` from `gaps.lua` into `audit_invariants.lua`, and do NOT duplicate `meets`/`eligible` from `equipment.lua` into `attribute_budget.lua` (pass helpers or write distinct concise logic).
+
+#### CP3 Wave 1 (Parallel)
+
+- **Task CP3-B (Data-Driven Attribute/Defense Profiling, Post-Passive Base Upgrading, Strict Basetype Level/ilvl Curves & Gem/Support Attribute Budgeting)**
+  1. **Owned files (EXCLUSIVE):**
+     - `src/pob2_mcp/lua/api/weapon_profiles.lua` (keep `<= 250L`)
+     - `src/pob2_mcp/lua/api/attribute_budget.lua` (new, `<= 260L`)
+     - `src/pob2_mcp/lua/api/equipment.lua` (keep `<= 390L`)
+     - `src/pob2_mcp/lua/api/gems.lua` (currently `381L` — keep `<= 395L`!)
+     - `src/pob2_mcp/lua/api/optimize.lua` (keep `<= 340L`)
+     - `tests/test_attribute_realism.py` (new, `<= 350L`)
+     - `.rehab/defects/attribute-basetype-realism.json` (new)
+  2. **Change:**
+     - `weapon_profiles.lua`: enrich `M.resolve(data, skill, className, ascendancyName)` (keeping `ascendancyName` optional/`nil`-safe for 3-arg calls in `tests/test_weapon_profiles.py:130`) with full PoE2 1.0 attribute & defense profile (`attr`, `secondaryAttr`, `defences` covering pure `Armour`/`Evasion`/`EnergyShield` and hybrid `AR/EV`, `EV/ES`, `AR/ES` across all 10 classes & 27 ascendancies). Keep all existing fields backwards-compatible.
+     - `attribute_budget.lua` (new, registered at `POBMCP.attributeBudget`):
+       - `supportAttrOverhead(build, extraSupport)`: computes PoB2's aggregated `+5` Str/Dex/Int per Red/Green/Blue support gem across all enabled groups (`CalcPerform.lua:2150-2175`).
+       - `rebalance(args)`: flexes allocated `node.isAttribute` travel nodes via `spec:GetAttributeIndexForNodeId(nodeId, attrName)` + `spec:SwitchAttributeNode(nodeId, idx)` + `spec:ReplaceNode(spec.nodes[nodeId], spec.hashOverrides[nodeId])` + `U.recalc()` (with mirrored `ReplaceNode` rollback if any other attribute drops into deficit).
+       - `validateWeaponSets(build, level)`: checks `ReqStr`/`ReqDex`/`ReqInt <= Str/Dex/Int` and `item.requirements.level <= level` across WS1 and populated WS2, restoring original `weaponSet` before returning.
+       - `capBuffLevel(gem, limit, output, isSecondary)`: caps off-attribute secondary/buff gem levels (`isSecondary == true` and `gem.tags.buff`) so utility/reservation gems stay wearable without creating attribute bottlenecks.
+     - `equipment.lua`: accept `stage` `1..10`, respect `args.itemLevel` (default `ctx.level`), rank armour bases using `spec.defences` (pure & hybrid `AR/EV`, `EV/ES`, `AR/ES`, still excluding `Golden Plate`), include secondary attribute suffix fallback on jewellery when hybrid, and expose `POBMCP.upgradeBases(args, gear)` honoring Contract #3 above.
+     - `gems.lua` (`<= 395L`): accept `args.stage` `1..10` (clamping lookup index to `math.min(stage, 7)` and honoring optional `args.maxSockets`); wire `attribute_budget.lua` into `usableLevel` (support overhead + off-attribute buff capping) and `optimise` (check `ReqStr`/`ReqDex`/`ReqInt` after adding each support).
+     - `optimize.lua`: fail cleanly if `(base.req.level or 0) > level`, reject bases with unparsed `mod.extra` implicits (exempting Charm trigger), keep `math.min(level, args.item_level or level)` clamp at `generation=True` (`test_slot_search.py:39-40`), and verify `item.requirements.level <= ctx.level`.
+  3. **Exemplar:** `src/pob2_mcp/lua/api/weapon_profiles.lua:1-139`, `src/pob2_mcp/lua/api/equipment.lua:145-266`, `tests/test_weapon_profiles.py`.
+  4. **Pitfalls:** `gems.lua` MUST stay `<= 395L`. Do NOT duplicate `equipment.lua` `meets`/`eligible` into `attribute_budget.lua` (`SLOP-003`). Preserve `test_equipment.py`, `test_slot_search.py`, `test_weapon_profiles.py`, `test_gems.py`, `test_support_guard.py`, `test_support_search.py:16`, `test_skill_matrix.py`. Test `POBMCP.upgradeBases` & `attributeBudget.rebalance` directly in `tests/test_attribute_realism.py`.
+  5. **Proof command:** `python -m pytest -q tests/test_attribute_realism.py tests/test_weapon_profiles.py tests/test_equipment.py tests/test_gems.py tests/test_slot_search.py tests/test_support_search.py`
+  6. **Concurrency:** CP3 Wave 1 (parallel with CP3-C).
+
+- **Task CP3-C (Build-Audit Invariants, Trigger/Cooldown Support Guard & Paired Trap / Non-Channel `showAverage` Combat Support)**
+  1. **Owned files (EXCLUSIVE):**
+     - `src/pob2_mcp/lua/api/audit_invariants.lua` (new, `<= 280L`)
+     - `src/pob2_mcp/lua/api/damage_audit.lua` (keep `<= 160L`)
+     - `src/pob2_mcp/lua/api/support_guard.lua` (keep `<= 260L`)
+     - `src/pob2_mcp/lua/api/combat_skills.lua` (new, `<= 180L`)
+     - `src/pob2_mcp/lua/api/combat.lua` (currently `376L` — keep `<= 395L`!)
+     - `tests/test_audit_invariants.py` (new, `<= 350L`)
+     - `.rehab/defects/build-audit-invariants.json` (new)
+  2. **Change:**
+     - `audit_invariants.lua`: implement `M.inspect(build, env)` honoring Contract #5 (`unlock_constraint_violation`, `orphaned_mechanic` with all-lines-orphaned rule + explicit `Knight of Chitus` check + explicit exemption for multi-purpose notables `Blinding Strike` & Smith of Kitava's `Support Straps`, `meta_socket_limit_exceeded` across all `SkillType.Meta` groups, and `unsupported_default_attack` scoped to active weapon-set `Default Attack` / weapon-slot `Item:` attack/parry groups with `>= 1` compatible support and `0` enabled supports, excluding defensive-only `Raise Shield`).
+     - `damage_audit.lua`: attach `report.auditInvariants = invariants.inspect(build, U.env())` BEFORE `pcall(compare, report)` (leaving `report.engineGaps` untouched!), and unconditionally sync `if build.itemsTab then build.itemsTab:PopulateSlots() end; U.recalc()` right after `U.main().modes.BUILD, U.history = build, history` (before `if not ok then error(err, 0) end`). Add regression test in `tests/test_audit_invariants.py` verifying `damage_audit()` -> `loadout_weapon_set(weaponSet=2)` emits `0` spurious warnings!
+     - `support_guard.lua`: extend `checkTrap(active, support)` to inspect `build.data.skills[support.additionalGrantedEffectId1]` (`skillTypes[SkillType.SkillGrantedBySupport]` / `Triggered`) targeting confirmed `FullDPS`-padding / `combat_report`-zeroing supports (`Armour Implosion`, `Armour Explosion`, `Dismember I/II`, `Deadly Resolve`, `Living Lightning I/II`, keeping `Bursting Plague` unflagged), guard unmapped `Elemental Confluence`, and guard pure speed supports (`Rapid Attacks I/II`, `Rapid Casting I/II`) on cooldown-gated `ThrowsTrap`/`TriggeredByTrap` skills where `(levels[1].cooldown or 0) > 0` (exempting cooldown-less `Weaver's Trap`). Note: triggered supports (`tags.trigger == true`) are tested via `gems_supports` / `POBMCP.supportGuard.trapReason` / `gems_apply` warnings, while `Elemental Confluence` and trap speed supports are tested in both `supportCandidates` `excludedTraps` and `gems_supports`.
+     - `combat_skills.lua` + `combat.lua` (`<= 395L`): implement paired `ThrowsTrap`/`TriggeredByTrap` handling (intercepting before `if full <= 0`, updating `uncertain()` for same-`socketGroup` trap pairs, fetching `throwOut` via `GlobalCache.cachedData.MAIN[cacheSkillUUID(throwSkill, env)].Env.player.output` or `CALCULATOR` env pass — NEVER `throwSkill.output`!) and non-channel, non-stage `showAverage` DPS fallback (`not Channel and not GainsStages and Speed > 0 and TotalDPS > 0` -> `TotalDPS + TotalDotDPS` for `ViperStrikePlayer`), preserving `FlameblastPlayer` (`test_damage_audit.py:72`, `test_parity_a.py:109-124`) and `MetaCastOnCrit + Spark` (`test_parity_a.py:92-101`).
+  3. **Exemplar:** `src/pob2_mcp/lua/api/gaps.lua:1-219`, `src/pob2_mcp/lua/api/support_guard.lua:1-170`, `tests/test_engine_gaps.py`, `tests/test_parity_a.py`.
+  4. **Pitfalls:** `combat.lua` MUST stay `<= 395L`! Do NOT duplicate helper blocks from `gaps.lua` (`SLOP-003`). NEVER add invariant entries into `report.engineGaps` (`test_engine_gaps.py:106`). Preserve `test_damage_audit.py`, `test_parity_a.py`, `test_support_guard.py`, `test_support_search.py`, `test_optimizer_stdio.py`.
+  5. **Proof command:** `python -m pytest -q tests/test_audit_invariants.py tests/test_damage_audit.py tests/test_parity_a.py tests/test_engine_gaps.py tests/test_support_guard.py`
+  6. **Concurrency:** CP3 Wave 1 (parallel with CP3-B).
+
+#### CP3 Wave 2 (Parallel, After Wave 1 Diff Audit)
+
+- **Task CP3-A (Multi-Endgame Progression, Opt-In Quest Passive Books & Post-Passive Base Upgrade Hook)**
+  1. **Owned files (EXCLUSIVE):**
+     - `src/pob2_mcp/toolset_generate.py` (keep `<= 390L`)
+     - `src/pob2_mcp/toolset_assembly.py` (keep `<= 165L`)
+     - `src/pob2_mcp/lua/api/generate.lua` (keep `<= 210L`)
+     - `src/pob2_mcp/lua/api/progression.lua` (keep `<= 190L`)
+     - `src/pob2_mcp/lua/api/passives.lua` (keep `<= 360L`)
+     - `tests/test_endgame_stages.py` (new, `<= 350L`)
+     - `.rehab/defects/multi-endgame-stages.json` (new)
+  2. **Change:**
+     - `toolset_assembly.py`: widen `Stage` to `Annotated[int, Field(ge=1, le=10)]`; add `includeQuestPoints: bool = False` to `Passives`.
+     - `toolset_generate.py`:
+       - Widen `Upgrade.stage` to `ge=1, le=10`, `Progression.points` to `le=123`, and `generate_build(..., endgame_tiers: bool = False, include_quest_points: bool = False, progression: max_length=10)`.
+       - Keep `_schedule(target_level, progression, floors, endgame_tiers=False, include_quest_points=False)` 100% identical when both flags are `False`.
+       - When `endgame_tiers=True`, append stages 7–10 (`Early Maps` L75 `ilvl=75` `maxAffixes=4`, `Mid Maps` L82 `ilvl=79` `maxAffixes=5`, `T15 Pinnacle` L90 `ilvl=82` `maxAffixes=6`, and `Chase` L95+ `ilvl=84` `maxAffixes=6` if `target >= 95`), setting the final included endgame stage to `level = target` (so `L92` ends at `T15 Pinnacle` L92), clamping `penalty = max(-60, 10 - 10 * index)`, injecting tier resist floors (`Early Maps`: 75/75/75/0, `Mid Maps`: 75/75/75/35, `T15 Pinnacle`/`Chase`: 75/75/75/75 — overridable via `floors`/`row.floors`), and passing cumulative `expectedPenalties = {r["name"]: r["penalty"] for r in route[:index]}`, `itemLevel`, `maxAffixes`, `isEndgame = (index == len(route) and index >= 7)`, and `includeQuestPoints`.
+       - When `include_quest_points=True`, compute earned quest passive points from the exact 12 `QuestRewards.lua` `(act, area_level, points)` tuples (`sum(p for a, lvl, p in _QUEST_PASSIVES if a <= stage and level >= lvl)`) so Python and `passives.lua` match identically at every `(stage, level)`.
+       - Update `_verify()` to check `penalties == args["expectedPenalties"]` (defaulting to legacy `_NAMES[:stage]` when omitted) and `args.get("isEndgame", args["stage"] == 7)`.
+     - `passives.lua`: accept `stage` in `1..10` (`trials = { 0, 0, 2, 4, 4, 6, 8, 8, 8, 8 }`); when `args.includeQuestPoints == true`, sum `quest.questPoints` from `build.data.questRewards` for `quest.Act <= (stage or 7) and level >= quest.AreaLevel` into the `points` ceiling; when false/nil, keep exact `level - 1` cap (`test_passives.py:38`).
+     - `progression.lua`: honor explicit `args.maxAffixes`, preserve exact `stage 1..7` legacy behavior (`[3,3,3,4,4,4, 4|6]`) for `test_stage_affix_limits.py` bare `LuaRuntime()`, default `stage >= 8` to `5`/`6`, and set BOTH `row.itemLevel = args.itemLevel or args.level` and `item_level = args.itemLevel or args.level` (`Contract #4`).
+     - `generate.lua`: right after `H.passives_apply(args)` and BEFORE `selectSupports(args)`, call `if POBMCP.attributeBudget and POBMCP.attributeBudget.rebalance then POBMCP.attributeBudget.rebalance(args) end` and `if POBMCP.upgradeBases then gear = POBMCP.upgradeBases(args, gear) end`.
+  3. **Exemplar:** `src/pob2_mcp/toolset_generate.py:34-55`, `tests/test_progression_options.py:67-98`, `tests/test_stage_affix_limits.py:1-41`.
+  4. **Pitfalls:** `test_stage_affix_limits.py` loads `progression.lua` in bare `LuaRuntime()`. `test_passives.py:38` and `test_progression_options.py:88` lock default `points <= level - 1`. `loadouts.lua:64` rejects `resistancePenalty < -60`.
+  5. **Proof command:** `python -m pytest -q tests/test_endgame_stages.py tests/test_progression_options.py tests/test_stage_affix_limits.py tests/test_passives.py tests/test_campaign_spirit.py tests/test_full_progression.py tests/test_melee_progression.py`
+  6. **Concurrency:** CP3 Wave 2 (parallel with CP3-D, after Wave 1).
+
+- **Task CP3-D (`validate_item` Socket-Cap/Quality/Rune/Anoint Legality, Charm Implicit Fix & Gauntlet Verifier Split)**
+  1. **Owned files (EXCLUSIVE):**
+     - `src/pob2_mcp/lua/api/crafting.lua` (keep `<= 260L`)
+     - `tests/gauntlet_checks.py` (new, `<= 350L`)
+     - `tests/test_gauntlet_builds.py` (refactor to import from `tests/gauntlet_checks.py`, shrink from `390L` to `<= 260L`)
+     - `tests/test_crafting_legality.py` (new, `<= 260L`)
+     - `.rehab/defects/crafting-legality-charms.json` (new)
+  2. **Change:**
+     - `crafting.lua`:
+       - Exempt base-innate Charm implicit `mod.extra` in `roundtrip()` (`parsed.base.charm and isImplicit and mod.line == parsed.base.implicit`).
+       - Add `socketCap(base)` (`2` for Body Armour/Trap/2H, `1` for 1H/Shield/Focus/Helmet/Gloves/Boots, `0` otherwise).
+       - In `validate(args)` for `raw`: keep `status="unknown", valid=None` on uncrafted / `Corrupted` / `Mirrored` / `Sanctified` / `{custom}` / `fractured` / `desecrated` / `buffModLines` (`test_crafting.py:83-85`); enforce `quality == 0` on Charms and `0..20` integer on gear; enforce `#item.sockets <= socketCap(item.base)`; verify raw `Prefix:`/`Suffix:` count parity; validate legal `Rune:` entries via `GetValidRunesForItem` and Amulet `{enchant}Allocates <notable>` via `U.build().spec.tree.notableMap[notable:lower()]`; compare normalized `explicitModLines` & `implicitModLines` against `make(...)` (keeping exact `result.raw ~= raw` when `quality == 0 and #sockets == 0 and #runes == 0 and #enchants == 0`, preserving `test_crafting.py:75-91` 100%).
+     - `tests/gauntlet_checks.py` + `tests/test_gauntlet_builds.py`:
+       - Move helpers into `tests/gauntlet_checks.py` (`<= 350L`) and re-export in `tests/test_gauntlet_builds.py` (`<= 260L`).
+       - Add zero-trailing-whitespace `[ \t]+$` check on `.xml` lines in `validate_gauntlet_xml` (all 8 Batch 1 XMLs already pass!).
+       - Add `damage_audit()["auditInvariants"]` validation into `validate_gauntlet_xml`: ALWAYS hard-fail on `unlock_constraint_violation` and `meta_socket_limit_exceeded` (all 8 Batch 1 XMLs already pass!), and accept `strict_audit: bool = False` (default `False` until CP4-E flips to `True`) to hard-fail on `orphaned_mechanic` and `unsupported_default_attack` — with synthetic tests in `tests/test_gauntlet_builds.py` proving ALL 4 invariant rejections + trailing-whitespace rejection!
+  3. **Exemplar:** `src/pob2_mcp/lua/api/crafting.lua:1-177`, `tests/test_crafting.py:1-91`, `tests/test_gauntlet_builds.py:1-390`.
+  4. **Pitfalls:** NEVER touch `tests/test_crafting.py`! Keep `validate_item(**spec) == craft_item(**spec)` identical. Keep BOTH `tests/gauntlet_checks.py` and `tests/test_gauntlet_builds.py` `<= 350L`.
+  5. **Proof command:** `python -m pytest -q tests/test_crafting_legality.py tests/test_crafting.py tests/test_gauntlet_builds.py`
+  6. **Concurrency:** CP3 Wave 2 (parallel with CP3-A, after Wave 1).
+
+### 8.4 CP3 Mutation Proof Matrix (AC7–AC10)
+| AC | Test File & Case | Exact 1-Line Deliberate Mutation | Expected Failure on Mutation |
+|---|---|---|---|
+| **AC7** | `tests/test_endgame_stages.py::test_multi_endgame_and_quest_points` | In `toolset_generate.py`, bypass `endgame_tiers` branch (`if False and endgame_tiers:`) OR in `passives.lua`, ignore `args.includeQuestPoints`. | Multi-endgame stage count (`10` / `9` vs `7`) or L90 `113`-point quest budget assertion fails. |
+| **AC8** | `tests/test_attribute_realism.py::test_post_passive_upgrade_and_attr_budget` | In `attribute_budget.lua`, bypass support `+5` overhead or travel-node `ReplaceNode` flex (`if false then`), OR in `optimize.lua`, remove `(base.req.level or 0) > level` check. | Attribute deficit/travel-flex test or over-level base rejection assertion fails. |
+| **AC9** | `tests/test_audit_invariants.py::test_audit_invariants_and_trap_combat` | In `audit_invariants.lua`, bypass `meta_socket_limit_exceeded` or `unlock_constraint_violation` check (`if false then`), AND in `combat_skills.lua`, bypass paired trap cooldown check (`if false then`). | Meta 6-gem rejection / `Master of the Arena` violation / `Fire Trap` CD-gated DPS assertion fails. |
+| **AC10** | `tests/test_crafting_legality.py::test_charm_craft_and_socket_cap_validation` | In `crafting.lua`, bypass `socketCap` check (`if false then`) OR remove Charm `mod.extra` exemption. | 2-socket 1H Dagger rejection (`status == "invalid"`) or `Thawing Charm` `craft_item` test fails. |
+
+### 8.5 CP4 Tasks (Session 4 — Fresh Isolated Lead After CP3 Commit & Handoff; 7 Dispatches <= 8 Cap, 3 Disjoint Waves)
+- **CP4 Wave 1 (5 Parallel, 100% File-Disjoint — ZERO touches to `SCOREBOARD.md`, `ledger.json`, or `tests/`):**
+  - **CP4-A1 (`docs/gauntlet/builds/duelist/*` ONLY):** Remediate the 4 Duelist Batch 1 **Invariant #2 (`orphaned_mechanic`)** & **Invariant #4 (`unsupported_default_attack`)** findings (`charged_slash_bastion`: replace `Blistering Sandstorm` + support `Sword Slash`; `cyclone_vaal_honourbound`: replace `Knight of Chitus` & `Material Solidification` + support `Sword Slash`; `brinerot_cyclone_charged_slash`: resolve `Knight of Chitus` + support weapon default attacks; `perforate_blood_loss_bleed`: replace `Rage on Ignite` & `Scavenged Plating` + support weapon default attacks), re-verify `0` warnings / `0` `auditInvariants` / `0` trailing whitespace, update reports cleanly.
+  - **CP4-A2 (`docs/gauntlet/builds/shadow/*` ONLY):** Remediate Shadow Batch 1 **Invariant #2** & **Invariant #4** (`cobra_lash_spectral_impale`: fix orphaned Blind passives & `Whirling Blades` `Blindside` + support weapon default attacks; `blade_of_night_crit_assassin`, `viper_strike_poison_assassin`, `fire_trap_detonator_ward`: serialize & support usable weapon-granted default attacks), re-verify `0` warnings / `0` `auditInvariants` / `0` trailing whitespace, update reports cleanly.
+  - **CP4-B (`docs/gauntlet/builds/warrior/titan/*` ONLY):** 2 distinct L1->Endgame builds (e.g., Slam/Aftershock `Earthquake`/`Rolling Slam` Giant's Blood + Heavy-Stun / Ancestral Slam archetype — finalized via real YouTube/community research, V1->V2->V3, `0` warnings, `0` `auditInvariants`).
+  - **CP4-C (`docs/gauntlet/builds/warrior/warbringer/*` ONLY):** 2 distinct L1->Endgame builds (e.g., `Ancestral Warrior Totem` / `Shockwave Totem` + Warcry / `Seismic Cry` Armour-Break Block archetype — finalized via real YouTube/community research, V1->V2->V3, `0` warnings, `0` `auditInvariants`).
+  - **CP4-D (`docs/gauntlet/builds/warrior/smith_of_kitava/*` ONLY):** 2 distinct L1->Endgame builds (e.g., `Smith's Masterwork` `Rarity: NORMAL` Body Armour + `Armour-to-Elemental` / `Fire Spell on Hit` + `Manifest Weapon` / `Temper Weapon` archetype — finalized via real YouTube/community research, V1->V2->V3, `0` warnings, `0` `auditInvariants`, documenting PoB2's `Armour-to-Elemental` caveat via `damage_audit.engineGaps`).
+- **CP4 Wave 2 (Serial — Dispatch 6 of 7):**
+  - **CP4-E (`docs/gauntlet/SCOREBOARD.md`, `docs/gauntlet/ledger.json`, `tests/gauntlet_checks.py` ONLY):** Flip `strict_audit=True` as default in `tests/gauntlet_checks.py` (updating synthetic clean XML fixture to socket a support into `Sword Slash` default attack), aggregate Batch 1 retrofit + all 6 Batch 2 Warrior builds (14 builds total) into `SCOREBOARD.md` and `ledger.json`, verify `pytest -q tests/test_gauntlet_builds.py` passes `100%`.
+- **CP4 Wave 3 (Serial Read-Only — Dispatch 7 of 7):**
+  - **CP4-F (Independent Clean-Context Blind Evaluator):** Independently verify all 14 builds (`8` Batch 1 + `6` Batch 2), `0` warnings, `0` `auditInvariants`, `0` illegal items/sockets/trailing-whitespace, exact Pinnacle parity, and `Reported - Blind <= 0.75` on every axis -> **`VERDICT: PASS`** (if `FAIL`, hand off cleanly to Session 4B Lead rather than exceeding 8 dispatches!), then run full CP4 verification gates and path-scoped CP4 commit.
+
+### 8.6 Phase 2 Checkpoints & Verification Commands (Run Separately in PowerShell)
+- **Session 3 — CP3 (Wave 1 `CP3-B || CP3-C`, Wave 2 `CP3-A || CP3-D` -> audit diffs & mutation proofs -> verify -> commit CP3):**
+  1. `python -m compileall -q src`
+  2. Full disjoint-shard `pytest` across ALL test files (all 235 existing + all 4 new CP3 test suites, target `0` skips)
+  3. `python tools/rehab/anti_slop_lint.py --repo . --changed-only --baseline .rehab-baseline.json`
+  4. `python tools/rehab/anti_slop_lint.py --repo . --baseline .rehab-baseline.json`
+  5. `python -IB tools/rehab/verify_changes.py --fix --audit-defects`
+  6. `python -IB tools/rehab/check_continuity.py`
+  7. Path-scoped `git add -- <explicit-CP3-files>` + commit; log SHA & evidence in `plan.md`; hand off cleanly to Fresh Isolated Lead for Session 4 (CP4).
+- **Session 4 — CP4 (Wave 1 `CP4-A1/A2/B/C/D`, Wave 2 `CP4-E`, Wave 3 `CP4-F` Blind Evaluator -> verify -> commit CP4):**
+  1. Same 6 verification gates (`verify_changes.py --audit-defects`, without `--fix` unless a new defect record is added) + `tests/test_gauntlet_builds.py` covering all 14 builds with `strict_audit=True`.
+  2. Path-scoped commit + handoff to Batch 3 (Witch: `Infernalist`, `Blood Mage`, `Lich`, `Abyssal Lich`).
+
+### 8.7 Phase 2 Cold Plan Review Resolutions (Binding)
+Independent cold review audited Section 8 against `src/pob2_mcp/*`, `tests/*`, `docs/gauntlet/*`, and `vendor/PathOfBuilding-PoE2` (`v0.26.0`) and returned **9 [BLOCKING]** + **5 [ADVISORY]** findings, ALL resolved directly in Sections 8.2–8.6 above:
+1. **[B1 Resolved]** Fixed `ViperStrikePlayer` (`statSets[1].stats` sets `showAverage`, non-channel/non-stage `TotalDPS + TotalDotDPS` fallback), fixed paired trap `throwOut` retrieval (`GlobalCache.cachedData.MAIN[cacheSkillUUID(...)]` / `CALCULATOR` env pass — NEVER `throwSkill.output`), and intercepted paired traps before `if full <= 0` + inside `uncertain()`.
+2. **[B2 Resolved]** Pinned exact 12 `(act, area_level, points)` tuples from `QuestRewards.lua` in both Python and Lua (fixing `L62=22` vs `L64=24`), ensured `90 < target_level < 95` lands on final endgame stage `level = target`, pinned cumulative `expectedPenalties` & `isEndgame`, and capped `Progression.points <= 123`.
+3. **[B3 Resolved]** Required `spec:GetAttributeIndexForNodeId` + `SwitchAttributeNode` + immediate `ReplaceNode` (matching `ImportTab.lua:986-991`) so live `Str`/`Dex`/`Int` update immediately.
+4. **[B4 Resolved]** Fixed `support_guard.lua` to inspect `build.data.skills[support.additionalGrantedEffectId1]` targeting verified padder/zeroer supports (preserving `Bursting Plague`), clarified `tags.trigger` pre-filter test surface (`gems_supports`/`trapReason`/`gems_apply`), and gated trap speed supports on `levels[1].cooldown > 0` (exempting `Weaver's Trap`).
+5. **[B5 Resolved]** Scoped `orphaned_mechanic` to all-lines-orphaned passives + `Knight of Chitus` (explicitly exempting multi-purpose `Blinding Strike` and Smith of Kitava's `Support Straps`), scoped `unsupported_default_attack` to active weapon-set attack/parry groups with `>= 1` compatible support (excluding defensive-only `Raise Shield`), and noted synthetic fixture support update on `strict_audit=True`.
+6. **[B6 Resolved]** Switched Amulet anoint verification to `U.build().spec.tree.notableMap[notable:lower()]`, added raw `Prefix:`/`Suffix:` count parity, and enforced `quality == 0` on Charms.
+7. **[B7 Resolved]** Sequenced CP3 into **2 clean 2-worker waves** (Wave 1 `CP3-B || CP3-C`, Wave 2 `CP3-A || CP3-D`) so every Wave 2 proof command and 1-line mutation proof runs with all dependencies on disk.
+8. **[B8 Resolved]** Added explicit **Cross-Worker Interface Contracts** pinning `POBMCP.attributeBudget`, `POBMCP.upgradeBases` rollback/schema guarantees, `progression.lua:20` `row.itemLevel`, and `damage_audit()["auditInvariants"]` schema/enum codes.
+9. **[B9 Resolved]** Fixed mislabelled `"Invariant 1 & 3"` -> `"Invariant #2 (orphaned_mechanic) & Invariant #4 (unsupported_default_attack)"`, enumerated all 5 Batch 1 defects verbatim, and structured CP4 into 3 clean 100%-disjoint waves (`7` dispatches `<= 8` cap).
+10. **[A1–A5 Resolved]** Added `SLOP-003` anti-duplication reminders, `Smith of Kitava` `NORMAL` Body Armour + `Armour-to-Elemental` caveat notes, strengthened `CP3-A`/`CP3-B` proof commands (`test_support_search.py`, `test_full_progression.py`, `test_melee_progression.py`), added `damage_audit()` unconditional restore + `loadout_weapon_set(weaponSet=2)` regression test, and clarified `CP4` `--audit-defects` flag & optional `ascendancyName`.
