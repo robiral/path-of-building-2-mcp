@@ -7,6 +7,7 @@
   "cp5Commit": "a8543c6",
   "cp7aCommit": "7e65095",
   "cp8aCommit": "3b07232",
+  "cp9aCommit": "4da380c",
   "gradeAxes": [
     "leveling_curve",
     "map_clear_qol",
@@ -196,7 +197,7 @@
         "Gemling Legionnaire",
         "Tactician"
       ],
-      "status": "pending",
+      "status": "completed",
       "focus": "Crossbow/Grenades, Sorcery Ward/Concentration gap, Attribute/Gem Quality stacking, Pin/Ballista Totems/Banners"
     },
     {
@@ -4447,27 +4448,741 @@
       "batch": 6,
       "className": "Mercenary",
       "ascendancy": "Witchhunter",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "galvanic_shockburst_sorcery_ward_witchhunter",
+          "name": "Galvanic Shards / Shockburst Sorcery Ward Witchhunter",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/mercenary/witchhunter/galvanic_shockburst_sorcery_ward_witchhunter.xml",
+          "reportPath": "docs/gauntlet/builds/mercenary/witchhunter/galvanic_shockburst_sorcery_ward_witchhunter_report.md",
+          "primarySkill": "Galvanic Rounds",
+          "weaponSetup": "2H Crossbow (Intricate Crossbow)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Witchhunter",
+            "https://poe2db.tw/us/Sorcery_Ward",
+            "https://poe2db.tw/us/Obsessive_Rituals",
+            "https://poe2db.tw/us/Ceremonial_Ablution",
+            "https://poe2db.tw/us/Pitiless_Killer",
+            "https://poe2db.tw/us/Zealous_Inquisition",
+            "https://poe2db.tw/us/Galvanic_Shards",
+            "https://poe2db.tw/us/Shockburst_Rounds",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/mercenary-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+witchhunter+galvanic+shards+shockburst+rounds+sorcery+ward"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Sorcery Ward",
+            "unparsed_passive: Zealous Inquisition",
+            "defence_or_companion_caveat: Deflection",
+            "crossbow_ammo_zero_mana_and_phantom_dps: Crossbow Ammo"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.6,
+                "sustained_boss_dps": 4.5,
+                "survivability_recovery": 4.8,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 6.0,
+                "overall": 5.48
+              },
+              "sustainedDps": 11996.1,
+              "burstDps": 11996.1,
+              "life": 2657,
+              "es": 0,
+              "maxHits": {
+                "phys": 4697,
+                "fire": 15818,
+                "cold": 15818,
+                "lightning": 10802,
+                "chaos": 4429
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 62,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.9,
+                "sustained_boss_dps": 7.4,
+                "survivability_recovery": 7.2,
+                "budget_progression": 7.1,
+                "pob2_accuracy": 7.4,
+                "overall": 7.37
+              },
+              "sustainedDps": 150483.5,
+              "burstDps": 150483.5,
+              "life": 2823,
+              "es": 0,
+              "maxHits": {
+                "phys": 6519,
+                "fire": 20639,
+                "cold": 20639,
+                "lightning": 19928,
+                "chaos": 23116
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 74,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 8.2,
+                "sustained_boss_dps": 7.7,
+                "survivability_recovery": 7.7,
+                "budget_progression": 6.7,
+                "pob2_accuracy": 7.4,
+                "overall": 7.53
+              },
+              "sustainedDps": 201033.0,
+              "burstDps": 201033.0,
+              "life": 2373,
+              "es": 0,
+              "maxHits": {
+                "phys": 6868,
+                "fire": 23996,
+                "cold": 23996,
+                "lightning": 23996,
+                "chaos": 24996
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 78,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        },
+        {
+          "slug": "explosive_grenade_cannon_weapon_master_witchhunter",
+          "name": "Explosive Grenade Trarthan Cannon & Weapon Master Witchhunter",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/mercenary/witchhunter/explosive_grenade_cannon_weapon_master_witchhunter.xml",
+          "reportPath": "docs/gauntlet/builds/mercenary/witchhunter/explosive_grenade_cannon_weapon_master_witchhunter_report.md",
+          "primarySkill": "Explosive Grenade",
+          "weaponSetup": "WS1: 2H Trarthan Cannon / WS2: 2H Engraved Crossbow (Explosive Shot Detonator)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Witchhunter",
+            "https://poe2db.tw/us/Weapon_Master",
+            "https://poe2db.tw/us/Sorcery_Ward",
+            "https://poe2db.tw/us/Obsessive_Rituals",
+            "https://poe2db.tw/us/Ceremonial_Ablution",
+            "https://poe2db.tw/us/Pitiless_Killer",
+            "https://poe2db.tw/us/Explosive_Grenade",
+            "https://poe2db.tw/us/Flash_Grenade",
+            "https://poe2db.tw/us/Oil_Grenade",
+            "https://poe2db.tw/us/Explosive_Shot",
+            "https://poe2db.tw/us/Trarthan_Cannon",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/mercenary-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+witchhunter+explosive+grenade+weapon+master+trarthan+cannon"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Sorcery Ward",
+            "defence_or_companion_caveat: Deflection",
+            "crossbow_ammo_zero_mana_and_phantom_dps: Load Explosive Shot"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 4.8,
+                "map_clear_qol": 5.0,
+                "sustained_boss_dps": 3.5,
+                "survivability_recovery": 4.4,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 6.1,
+                "overall": 5.13
+              },
+              "sustainedDps": 1637.7,
+              "burstDps": 1867.0,
+              "life": 2633,
+              "es": 0,
+              "maxHits": {
+                "phys": 3961,
+                "fire": 13475,
+                "cold": 6085,
+                "lightning": 6987,
+                "chaos": 3773
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 41,
+                "lightning": 49,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.3,
+                "map_clear_qol": 7.2,
+                "sustained_boss_dps": 7.3,
+                "survivability_recovery": 7.4,
+                "budget_progression": 6.6,
+                "pob2_accuracy": 8.0,
+                "overall": 7.3
+              },
+              "sustainedDps": 100168.4,
+              "burstDps": 100168.4,
+              "life": 3023,
+              "es": 0,
+              "maxHits": {
+                "phys": 7424,
+                "fire": 22532,
+                "cold": 22532,
+                "lightning": 22532,
+                "chaos": 25236
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~20-25 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.6,
+                "map_clear_qol": 7.4,
+                "sustained_boss_dps": 7.5,
+                "survivability_recovery": 7.8,
+                "budget_progression": 6.3,
+                "pob2_accuracy": 7.8,
+                "overall": 7.4
+              },
+              "sustainedDps": 133096.6,
+              "burstDps": 133096.6,
+              "life": 2718,
+              "es": 0,
+              "maxHits": {
+                "phys": 7784,
+                "fire": 27188,
+                "cold": 26100,
+                "lightning": 26100,
+                "chaos": 27188
+              },
+              "resists": {
+                "fire": 79,
+                "cold": 78,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~45-60 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "mercenary/gemling_legionnaire",
       "batch": 6,
       "className": "Mercenary",
       "ascendancy": "Gemling Legionnaire",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "permafrost_fragmentation_gem_studded_gemling",
+          "name": "Permafrost Bolts & Fragmentation Rounds Gem-Studded Gemling Legionnaire",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/mercenary/gemling_legionnaire/permafrost_fragmentation_gem_studded_gemling.xml",
+          "reportPath": "docs/gauntlet/builds/mercenary/gemling_legionnaire/permafrost_fragmentation_gem_studded_gemling_report.md",
+          "primarySkill": "Permafrost Bolts",
+          "weaponSetup": "2H Crossbow (Engraved Crossbow)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Gemling_Legionnaire",
+            "https://poe2db.tw/us/Adaptive_Capability",
+            "https://poe2db.tw/us/Enhanced_Effectiveness",
+            "https://poe2db.tw/us/Gem_Studded",
+            "https://poe2db.tw/us/Integrated_Efficiency",
+            "https://poe2db.tw/us/Permafrost_Bolts",
+            "https://poe2db.tw/us/Fragmentation_Rounds",
+            "https://poe2db.tw/us/Engraved_Crossbow",
+            "https://mobalytics.gg/poe-2/builds/gemling-legionnaire",
+            "https://mobalytics.gg/poe-2/mercenary-builds",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://poe.ninja/poe2/builds"
+          ],
+          "engineGaps": [
+            "crossbow_ammo_zero_mana_and_phantom_dps: Crossbow Ammo"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.2,
+                "sustained_boss_dps": 2.5,
+                "survivability_recovery": 4.2,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 6.8,
+                "overall": 5.08
+              },
+              "sustainedDps": 586.0,
+              "burstDps": 923.5,
+              "life": 3248,
+              "es": 0,
+              "maxHits": {
+                "phys": 3676,
+                "fire": 8547,
+                "cold": 7061,
+                "lightning": 7061,
+                "chaos": 3248
+              },
+              "resists": {
+                "fire": 65,
+                "cold": 57,
+                "lightning": 57,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.4,
+                "sustained_boss_dps": 5.9,
+                "survivability_recovery": 7.0,
+                "budget_progression": 7.1,
+                "pob2_accuracy": 8.2,
+                "overall": 7.13
+              },
+              "sustainedDps": 10271.0,
+              "burstDps": 10271.0,
+              "life": 3811,
+              "es": 0,
+              "maxHits": {
+                "phys": 4470,
+                "fire": 14115,
+                "cold": 14115,
+                "lightning": 14115,
+                "chaos": 15244
+              },
+              "resists": {
+                "fire": 76,
+                "cold": 76,
+                "lightning": 76,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.4,
+                "map_clear_qol": 7.5,
+                "sustained_boss_dps": 6.4,
+                "survivability_recovery": 7.4,
+                "budget_progression": 6.7,
+                "pob2_accuracy": 8.5,
+                "overall": 7.32
+              },
+              "sustainedDps": 18728.0,
+              "burstDps": 18728.0,
+              "life": 3962,
+              "es": 0,
+              "maxHits": {
+                "phys": 4957,
+                "fire": 17226,
+                "cold": 17226,
+                "lightning": 17226,
+                "chaos": 17226
+              },
+              "resists": {
+                "fire": 80,
+                "cold": 80,
+                "lightning": 80,
+                "chaos": 77
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        },
+        {
+          "slug": "mortar_cannon_thaumaturgy_implants_gemling",
+          "name": "Mortar Cannon Explosive Grenade Thaumaturgy & Bolstering Implants Gemling Legionnaire",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/mercenary/gemling_legionnaire/mortar_cannon_thaumaturgy_implants_gemling.xml",
+          "reportPath": "docs/gauntlet/builds/mercenary/gemling_legionnaire/mortar_cannon_thaumaturgy_implants_gemling_report.md",
+          "primarySkill": "Mortar Cannon (Explosive Grenade)",
+          "weaponSetup": "2H Crossbow (Trarthan Cannon)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Gemling_Legionnaire",
+            "https://poe2db.tw/us/Essence_of_Virtue",
+            "https://poe2db.tw/us/Advanced_Thaumaturgy",
+            "https://poe2db.tw/us/Implanted_Gems",
+            "https://poe2db.tw/us/Gem_Studded",
+            "https://poe2db.tw/us/Mortar_Cannon",
+            "https://poe2db.tw/us/Explosive_Grenade",
+            "https://poe2db.tw/us/Oil_Grenade",
+            "https://poe2db.tw/us/Trarthan_Cannon",
+            "https://mobalytics.gg/poe-2/builds/gemling-legionnaire",
+            "https://mobalytics.gg/poe-2/mercenary-builds",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://poe.ninja/poe2/builds"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: SupportMortarCannonPlayer",
+            "unmapped_skill_stat: Virtuous Barrier"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.2,
+                "map_clear_qol": 5.0,
+                "sustained_boss_dps": 3.8,
+                "survivability_recovery": 4.0,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 6.6,
+                "overall": 5.23
+              },
+              "sustainedDps": 3273.0,
+              "burstDps": 3273.0,
+              "life": 3317,
+              "es": 0,
+              "maxHits": {
+                "phys": 3678,
+                "fire": 11846,
+                "cold": 4672,
+                "lightning": 4199,
+                "chaos": 3317
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 32,
+                "lightning": 24,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.3,
+                "map_clear_qol": 6.9,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.2,
+                "budget_progression": 7.1,
+                "pob2_accuracy": 7.8,
+                "overall": 7.25
+              },
+              "sustainedDps": 68510.0,
+              "burstDps": 68510.0,
+              "life": 4003,
+              "es": 0,
+              "maxHits": {
+                "phys": 4586,
+                "fire": 15396,
+                "cold": 14826,
+                "lightning": 14826,
+                "chaos": 16012
+              },
+              "resists": {
+                "fire": 77,
+                "cold": 76,
+                "lightning": 76,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 7.1,
+                "sustained_boss_dps": 7.6,
+                "survivability_recovery": 7.8,
+                "budget_progression": 6.7,
+                "pob2_accuracy": 7.9,
+                "overall": 7.43
+              },
+              "sustainedDps": 117290.0,
+              "burstDps": 117290.0,
+              "life": 4188,
+              "es": 0,
+              "maxHits": {
+                "phys": 5117,
+                "fire": 19036,
+                "cold": 18209,
+                "lightning": 18209,
+                "chaos": 18209
+              },
+              "resists": {
+                "fire": 81,
+                "cold": 80,
+                "lightning": 80,
+                "chaos": 77
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "mercenary/tactician",
       "batch": 6,
       "className": "Mercenary",
       "ascendancy": "Tactician",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "artillery_siege_ballista_pin_tactician",
+          "name": "Artillery & Siege Ballista Pin Commander (Mercenary — Tactician)",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/mercenary/tactician/artillery_siege_ballista_pin_tactician.xml",
+          "reportPath": "docs/gauntlet/builds/mercenary/tactician/artillery_siege_ballista_pin_tactician_report.md",
+          "primarySkill": "Siege Ballista",
+          "weaponSetup": "Cumbrous Crossbow (2H)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Tactician",
+            "https://poe2db.tw/us/Cannons,_Ready!",
+            "https://poe2db.tw/us/Strategic_Embankments",
+            "https://poe2db.tw/us/Suppressing_Fire",
+            "https://poe2db.tw/us/Right_Where_We_Want_Them",
+            "https://poe2db.tw/us/Artillery_Ballista",
+            "https://poe2db.tw/us/Siege_Ballista",
+            "https://poe2db.tw/us/Cumbrous_Crossbow",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/builds/tactician",
+            "https://poe.ninja/poe2/builds"
+          ],
+          "engineGaps": [
+            "unparsed_passive: Cannons, Ready!",
+            "unparsed_passive: Right Where We Want Them",
+            "defence_or_companion_caveat: Deflection",
+            "missing_base_flag: Artillery"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 4.8,
+                "map_clear_qol": 4.6,
+                "sustained_boss_dps": 2.6,
+                "survivability_recovery": 3.8,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 5.6,
+                "overall": 4.7
+              },
+              "sustainedDps": 974.1,
+              "burstDps": 974.1,
+              "life": 2410,
+              "es": 0,
+              "maxHits": {
+                "phys": 2697,
+                "fire": 3951,
+                "cold": 2410,
+                "lightning": 3130,
+                "chaos": 2410
+              },
+              "resists": {
+                "fire": 42,
+                "cold": 1,
+                "lightning": 26,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.0,
+                "map_clear_qol": 7.1,
+                "sustained_boss_dps": 6.9,
+                "survivability_recovery": 6.6,
+                "budget_progression": 7.1,
+                "pob2_accuracy": 7.0,
+                "overall": 6.95
+              },
+              "sustainedDps": 45173.5,
+              "burstDps": 45173.5,
+              "life": 3058,
+              "es": 0,
+              "maxHits": {
+                "phys": 3880,
+                "fire": 10921,
+                "cold": 10921,
+                "lightning": 6648,
+                "chaos": 11762
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 57,
+                "chaos": 74
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.3,
+                "map_clear_qol": 7.5,
+                "sustained_boss_dps": 7.4,
+                "survivability_recovery": 7.1,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 7.3,
+                "overall": 7.23
+              },
+              "sustainedDps": 82471.7,
+              "burstDps": 82471.7,
+              "life": 3167,
+              "es": 0,
+              "maxHits": {
+                "phys": 4091,
+                "fire": 12668,
+                "cold": 12181,
+                "lightning": 12181,
+                "chaos": 12668
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 77,
+                "lightning": 77,
+                "chaos": 75
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        },
+        {
+          "slug": "solid_plan_supporting_fire_aura_tactician",
+          "name": "A Solid Plan Half-Spirit Aura & Supporting Fire Commander (Mercenary — Tactician)",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/mercenary/tactician/solid_plan_supporting_fire_aura_tactician.xml",
+          "reportPath": "docs/gauntlet/builds/mercenary/tactician/solid_plan_supporting_fire_aura_tactician_report.md",
+          "primarySkill": "Armour Piercing Rounds",
+          "weaponSetup": "Intricate Crossbow (2H)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Tactician",
+            "https://poe2db.tw/us/A_Solid_Plan",
+            "https://poe2db.tw/us/Watch_How_I_Do_It",
+            "https://poe2db.tw/us/Unleash_Hell!",
+            "https://poe2db.tw/us/Supporting_Fire",
+            "https://poe2db.tw/us/Polish_That_Gear",
+            "https://poe2db.tw/us/Armour_Piercing_Rounds",
+            "https://poe2db.tw/us/High_Velocity_Rounds",
+            "https://poe2db.tw/us/Defiance_Banner",
+            "https://poe2db.tw/us/Scavenged_Plating",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/builds/tactician",
+            "https://poe.ninja/poe2/builds"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Armour Piercing Rounds",
+            "defence_or_companion_caveat: Deflection",
+            "crossbow_ammo_zero_mana_and_phantom_dps: Crossbow Ammo"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.4,
+                "sustained_boss_dps": 3.6,
+                "survivability_recovery": 4.0,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 6.8,
+                "overall": 5.27
+              },
+              "sustainedDps": 4179.0,
+              "burstDps": 4179.0,
+              "life": 2431,
+              "es": 0,
+              "maxHits": {
+                "phys": 2705,
+                "fire": 3985,
+                "cold": 2431,
+                "lightning": 3157,
+                "chaos": 2431
+              },
+              "resists": {
+                "fire": 42,
+                "cold": 1,
+                "lightning": 26,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.1,
+                "map_clear_qol": 7.6,
+                "sustained_boss_dps": 7.3,
+                "survivability_recovery": 6.8,
+                "budget_progression": 7.2,
+                "pob2_accuracy": 7.3,
+                "overall": 7.22
+              },
+              "sustainedDps": 76754.7,
+              "burstDps": 76754.7,
+              "life": 3270,
+              "es": 0,
+              "maxHits": {
+                "phys": 4019,
+                "fire": 11679,
+                "cold": 6813,
+                "lightning": 7109,
+                "chaos": 12577
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 55,
+                "lightning": 57,
+                "chaos": 74
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 8.0,
+                "sustained_boss_dps": 7.8,
+                "survivability_recovery": 7.2,
+                "budget_progression": 6.7,
+                "pob2_accuracy": 7.7,
+                "overall": 7.48
+              },
+              "sustainedDps": 133882.5,
+              "burstDps": 133882.5,
+              "life": 3224,
+              "es": 0,
+              "maxHits": {
+                "phys": 4067,
+                "fire": 12896,
+                "cold": 12400,
+                "lightning": 12400,
+                "chaos": 12896
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 77,
+                "lightning": 77,
+                "chaos": 75
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "monk/invoker",
