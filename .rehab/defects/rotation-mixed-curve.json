@@ -1,0 +1,17 @@
+{
+  "root_cause": "The new strongest-only effect resolver counted every live bleed when indexing Drill curves. An ordinary bleed had no curve and forced a fallback to single-application DPS for the entire group.",
+  "prevention": "Filter live curves before indexing, flag mixed groups as approximate and compare the measured estimate with the strongest single application. Regression cases cover both a stronger Drill curve and a stronger plain bleed.",
+  "scope": "Searched repository-owned sources and tests for strongest effect resolution, curve indexing, mixed_curve_approximation and curve_count_unmeasured. Only Effects._strongest selects a live-count curve for the shared timeline. The Lua snapshot producer supplies probes without combining live applications.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/rotation_effects.py", "tests/test_rotation_model.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_rotation_model.py",
+    "command": "python -m pytest -q tests/test_rotation_model.py --tb=line",
+    "failure": "Two Drill applications with curve [10, 20] and a plain bleed of 2 returned 10 instead of 20. A plain bleed of 25 won but the approximation reason was missing. Both cases failed before repair.",
+    "success": "All 23 cases passed. Mixed cases returned 20 and 25 DPS respectively and flagged the approximation without reporting a missing probe.",
+    "mutation": "Replacing count = len(curves) with count = len(apps) if curves else 0 reproduced both mixed-case failures while 21 controls passed. Restoring the original bytes returned all 23 to green.",
+    "sha256": "c8f6686c44738c6a7740dea235caa295e31c1e79effba25a8b468a0c12215823"
+  }
+}

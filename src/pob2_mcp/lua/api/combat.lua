@@ -2,7 +2,7 @@ local U = POBMCP.util
 local skills = dofile(POBMCP_API_DIR .. "/combat_skills.lua")
 local M = {}
 local enemies = { mapping = "None", boss = "Boss", pinnacle = "Pinnacle" }
-local allowed = {}
+local allowed, options = {}, {}
 for key in ([[
 conditionMoving conditionStationary conditionFullLife conditionLowLife conditionFullMana conditionLowMana
 conditionEnemyFullLife conditionEnemyLowLife conditionEnemyMoving conditionEnemyFrozen conditionEnemyBleeding
@@ -25,7 +25,6 @@ conditionUsingCharm conditionGainedFrenzyChargeRecently windDancerStacks
 	allowed[key] = true
 end
 
-local options = {}
 for _, spec in ipairs(require("Modules.ConfigOptions")) do
 	if allowed[spec.var] and (spec.apply or spec.var == "enemyLevel") then
 		options[spec.var] = spec
@@ -84,8 +83,7 @@ local function calculate(tab)
 end
 
 function M.combat_apply(args)
-	local tab = U.build().configTab
-	local config = args.config
+	local tab, config = U.build().configTab, args.config
 	if config == nil then config = {} end
 	validate(config)
 	local enemy = enemyName(args)
@@ -303,6 +301,7 @@ local function prepare(tab, base, enemy, config, excluded)
 end
 
 local function evaluate(tab, base, enemy, states, hypothetical, excluded)
+	local gaps = { ["No encounter timeline. Supply timed group actions, swaps and downtime windows."] = true }
 	local result = { enemy = enemy, states = {}, burstDPS = 0, sustainedDPS = 0, downtime = 1,
 		sustainKnown = true, hypothetical = hypothetical, warnings = {}, assumptions = {
 			"Whole states are disjoint. Downtime stops new uses. Only measured single-instance DoT can persist.",
@@ -315,6 +314,12 @@ local function evaluate(tab, base, enemy, states, hypothetical, excluded)
 		for group, enabled in pairs(excluded) do group.enabled = enabled end
 		if next(excluded) then
 			table.insert(row.warnings, "Secondary buffs without verified uptime excluded from automatic damage.")
+		end
+		if row.overlapUnknown then gaps["Unknown overlap. Supply measured hit offsets for " .. row.skill .. "."] = true end
+		if row.metric == "CombinedDPS" then gaps["Main skill only. Include concurrent sources as separate actions."] = true end
+		for _, source in ipairs(inspected) do
+			if source.triggered then gaps["Supply measured trigger times for " .. source.name .. "."] = true end
+			if source.reason then gaps["Supply uptime windows for " .. source.name .. "."] = true end
 		end
 		if row.sustain.unknown then result.sustainKnown = false end
 		row.weight = state.weight or (row.sustain.unknown and 0 or row.sustain.fraction)
@@ -329,6 +334,8 @@ local function evaluate(tab, base, enemy, states, hypothetical, excluded)
 		result.downtime = math.max(0, result.downtime - row.weight)
 	end
 	result.sustainedDPS = sustained(result.sustainedDPS)
+	if not result.sustainKnown then gaps["Unknown sustain. Verify resource recovery and use intervals."] = true end
+	result.rotationCoverage = { complete = false, nextTool = "rotation_report", reasons = U.sortedKeys(gaps) }
 	return result
 end
 
@@ -380,7 +387,8 @@ function M.combat_report(args)
 		result.comparison = {}
 		for _, name in ipairs(U.sortedKeys(enemies)) do
 			local other = name == enemy and result or evaluate(tab, input, name, states, args.states ~= nil, excluded)
-			result.comparison[name] = { sustainedDPS = other.sustainedDPS, burstDPS = other.burstDPS, sustainKnown = other.sustainKnown }
+			result.comparison[name] = { sustainedDPS = other.sustainedDPS, burstDPS = other.burstDPS,
+				sustainKnown = other.sustainKnown, rotationCoverage = other.rotationCoverage }
 		end
 		return result
 	end)

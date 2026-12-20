@@ -1,0 +1,22 @@
+{
+  "root_cause": "Combat sustain described resource pacing without identifying missing encounter timing. Comparisons, trials and searches also copied individual numbers without their limitations.",
+  "prevention": "Combat collects per-state gaps and propagates them to enemy comparisons and damage_audit. The shared MCP serializer marks stripped projections recursively without changing native metrics. Engine regression tests exercise the public audit and combat handlers, generation, item search and passive rankings.",
+  "scope": "Searched repository sources and tests for sustainedDPS and traced assignments, aliases and serialization through combat, damage_audit, path_value, generate, support_search, reservations, progression, optimize and Python generation and synergy callers. Counted five distinct output shapes by discriminator, the audit envelope and rows carrying sustainedDPS, baselineDPS, selectedDPS or recheckedDPS.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/app.py",
+    "src/pob2_mcp/toolset_assembly.py",
+    "src/pob2_mcp/lua/api/combat.lua",
+    "tests/test_rotation_coverage.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_rotation_coverage.py",
+    "command": "python -m pytest -q tests/test_rotation_coverage.py --tb=short",
+    "failure": "All five tests failed with KeyError for rotationCoverage before repair, including the Spark damage audit and the first serialized baselineDPS projection.",
+    "success": "All five passed with the pinned engine, including unchanged build XML, config and history across audit and combat, unchanged native-only metrics and marked zero and negative projections.",
+    "mutation": "Bypassing _with_rotation_coverage in to_text failed all four projection, generation, optimization and passive tests with KeyError for rotationCoverage. Removing the audit marker assignment independently failed the audit test with the same key error. Both one-line faults were reverted byte-for-byte and all five tests passed.",
+    "sha256": "00c9823d3360127b184212c867ca5780edb8815d74d19a48f1ad563f47a99983"
+  }
+}
