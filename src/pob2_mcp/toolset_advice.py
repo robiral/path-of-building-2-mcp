@@ -12,6 +12,16 @@ from .synergy.consistency import analyze_build_mechanics
 from .synergy.graph import query_synergies
 from .toolset_budget import Amount
 
+_ROTATION_COVERAGE = {
+    "complete": False,
+    "nextTool": "rotation_report",
+    "reasons": [
+        "No encounter timeline yet. Confirm duration, active group IDs, weapon sets and action and hit timings.",
+        "Check resource costs, available mana and recovery. Include swaps and downtime.",
+        "Use non-overlapping config windows for joint uptime of buffs and enemy states. Ask for missing timings.",
+    ],
+}
+
 _FOCUS = {
     "minion": "Check Spirit per summon, revival time and command availability. Compare minion damage and survival.",
     "grenade": "Time the fuse against moving targets. Compare the delay and reload cycle with the boss damage window.",
@@ -240,6 +250,7 @@ async def build_advice(
         calls.append({"tool": "search_skills", "args": {"query": "Lightning Rod", "max_tier": 1}})
     return to_text({
         "status": "ready", "intent": intent, "className": class_name, "ascendancy": ascendancy,
+        "rotationCoverage": _ROTATION_COVERAGE,
         "archetype": archetype, "goal": goal, "scope": scope, "current": current,
         "budget": {"mode": budget_mode, "cap": str(cap) if cap is not None else None,
                    "league": league or None, "currency": currency or None},

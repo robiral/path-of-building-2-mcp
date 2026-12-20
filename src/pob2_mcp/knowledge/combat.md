@@ -10,6 +10,12 @@ floors such as `floors={"Life": 1500, "FireResist": 75}` and check
 `floorFailures` before ranking sustained DPS. A missing measurement fails
 the floor. Generation checks the same boss snapshot and rejects failed floors.
 
+Treat sustained DPS, including `sustainedBleedDPS`, as a partial estimate.
+Before comparing encounter damage, follow the rotation procedure in
+`pob://guides/damage-comparison`. Ask for missing timings before calling
+`rotation_report` with active groups, swaps and joint uptime windows.
+Check resource costs and recovery across the full encounter.
+
 Each state's `native` values come from PoB. FullDPS includes the selected
 groups. CombinedDPS describes the main skill and can represent average
 damage in average mode. AverageDamage alone gives no rate. Burst uses the

@@ -1,0 +1,20 @@
+{
+  "root_cause": "The event loop warned at each window end before checking elapsed time. Adjacent windows produced false downtime and a leading gap had no end event to raise the warning.",
+  "prevention": "Emit the warning only when advancing time outside a window. Regression cases cover the five contiguous Knight windows and genuine leading, internal and trailing gaps.",
+  "scope": "Searched src and tests for downtime_mana_assumed, time advancement and inactive window branches. Found one emission site in the rotation timeline.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/rotation_sim.py",
+    "tests/test_rotation_followup.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_rotation_followup.py",
+    "command": "$env:POB_PATH=(Resolve-Path vendor/PathOfBuilding-PoE2).Path; .venv/Scripts/python.exe -m pytest -q tests/test_rotation_followup.py",
+    "failure": "Two tests failed before repair. Contiguous windows over 40 seconds warned, while a first window starting at one second did not.",
+    "success": "17 follow-up cases passed with the pinned engine. All four window schedules dealt five hit damage each. Only the three genuine gaps raised the warning.",
+    "mutation": "Replacing when > self.now with when >= self.now failed the contiguous case. Disabling the inactive window warning failed all three gap cases. Each mutation exited 1 and was restored byte-for-byte.",
+    "sha256": "2c20a9ded92e431faebafd4ee5773d8aa511c63146e0edc2780b05a34ac9fe43"
+  }
+}

@@ -125,7 +125,10 @@ server = MCPServer(
 )
 
 
-_SUSTAINED_FIELDS = frozenset({"sustainedDPS", "baselineDPS", "selectedDPS", "recheckedDPS"})
+_SUSTAINED_FIELDS = frozenset({
+    "sustainedBleedDPS",
+    "sustainedDPS", "baselineDPS", "selectedDPS", "recheckedDPS",
+})
 
 
 def _with_rotation_coverage(value: Any) -> Any:

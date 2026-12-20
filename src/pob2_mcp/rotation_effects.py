@@ -90,7 +90,7 @@ class Effects:
             caps = {a.cap for a in apps}
             if len(caps) > 1:
                 self.reasons.add("mixed_dot_caps")
-            if kind in {"bleed", "ignite"} or min(caps) == 1:
+            if min(caps) == 1:
                 rates[kind] = self._strongest(apps)
             else:
                 rates[kind] = sum(nlargest(min(caps), (a.dps for a in apps)))

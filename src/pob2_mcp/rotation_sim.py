@@ -56,6 +56,7 @@ class _Fight:
         self.parts = defaultdict(float)
         self.uses = 0
         self.ready = {}
+        self.player_ready = Decimal(0)
         self.events = []
         self.reasons = {"unverified_encounter", "unverified_coverage", *raw.get("reasons", [])}
         self.effects = Effects(self.reasons)
@@ -82,6 +83,14 @@ class _Fight:
     def use(self, index, action, row):
         self.uses += 1
         self.mana.spend(row)
+        if action.source == "player":
+            if self.player_ready > self.now:
+                self.reasons.add("action_time_conflict")
+            duration = row.get("actionTime")
+            if measured(duration) and duration > 0:
+                self.player_ready = max(self.player_ready, self.now + _time(duration))
+            else:
+                self.reasons.add("unknown_action_time")
         key = action.source, action.group
         if self.ready.get(key, 0) > self.now:
             self.reasons.add("cooldown_conflict")
@@ -150,6 +159,8 @@ class _Fight:
         while self.events and self.life > 0:
             when, index, contact = heappop(self.events)
             if when > self.now:
+                if not window:
+                    self.reasons.add("downtime_mana_assumed")
                 self.advance(when)
             if not self.life or index == -2:
                 continue
@@ -157,8 +168,6 @@ class _Fight:
                 window = contact
                 if window:
                     self.mana.configure(self.rows.get((1, window), {}))
-                else:
-                    self.reasons.add("downtime_mana_assumed")
                 continue
             if not window:
                 continue
@@ -201,6 +210,6 @@ def run_timeline(plan, raw: dict) -> dict:
             "Consumption resets accumulated bleed damage. Outstanding payouts share the latest rate.",
             "Cull checks after eligible hits. DPS uses elapsed time through death or duration.",
             "Mana starts full, uses the first action at window start and last known state in gaps.",
-            "Cooldown and resource conflicts flag conditional uses without removing them.",
+            "Player action time spans groups and windows. Conflicts flag uses without removing them.",
         ],
     }

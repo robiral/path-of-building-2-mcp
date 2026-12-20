@@ -1,0 +1,17 @@
+{
+  "root_cause": "Rotation coverage depended on an incomplete list of projection names and ready advice returned no explicit handoff when it had no projection.",
+  "prevention": "Mark bleed projections at shared serialization and add coverage to the common ready response. Regression tests inspect nested zero DPS, untouched untrusted data and registered create and improve calls.",
+  "scope": "Searched src and tests for sustainedBleedDPS, rotationCoverage, rotation_report and build_advice, tracing Lua contact output through MCP serialization and both intents through one ready return.",
+  "found": 2,
+  "fixed": 2,
+  "paths": ["src/pob2_mcp/app.py", "src/pob2_mcp/toolset_advice.py", "src/pob2_mcp/knowledge/combat.md"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_rotation_advice.py",
+    "command": ".venv/Scripts/python.exe -m pytest -q tests/test_rotation_advice.py",
+    "failure": "The nested bleed estimate and both ready intents raised KeyError for rotationCoverage before repair.",
+    "success": "All three tests passed with the marker and explicit handoff, including the untrusted config and next_calls controls.",
+    "mutation": "Removing the sustainedBleedDPS field line failed only the projection test. Removing the ready rotationCoverage line failed both advice cases with KeyError. Restored each line.",
+    "sha256": "0e846bbc4553d8e3c1131385fbb849497d4c20be0e7e9d5c3a10400a1595fd1e"
+  }
+}

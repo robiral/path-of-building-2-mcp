@@ -68,6 +68,22 @@ local function addAilments(row, build, action, set, out, stacking)
 	end
 end
 
+local function actionTime(skill, use)
+	local types = skill.skillTypes
+	if types[SkillType.Channel] or types[SkillType.GainsStages] or types[SkillType.Sustained]
+		or use.ChannelSpeed or use.TriggerTime or use.FiringRate or use.Repeats ~= 1 then return end
+	if types[SkillType.ThrowsTrap] then
+		local time = use.TrapThrowingTime
+		if time and time > 0 and time < math.huge then return time end
+		return
+	end
+	if not (types[SkillType.Attack] or types[SkillType.Spell]) or skill.activeEffect.statSet.skillFlags.totem then return end
+	if use.MainHand and use.OffHand then return end
+	-- WHY: PoB caps Speed by cooldown before deriving Time, but preserves the uncapped CastRate.
+	local rate = (use.MainHand or use.OffHand or use).CastRate
+	if rate and rate > 0 and rate < math.huge then return 1 / rate end
+end
+
 function M.snapshot(build, action)
 	local group = build.skillsTab.socketGroupList[action.group]
 	if not group or not group.enabled then U.fail("Unknown or disabled group %s", tostring(action.group)) end
@@ -114,8 +130,11 @@ function M.snapshot(build, action)
 	if action.source == "minion" then
 		row.mana = nil
 		table.insert(row.reasons, "Minion survival, summoning cost and attack schedule unverified.")
-	elseif action.source == "trigger" or skill.triggeredBy or skill.skillData.triggered then
+	elseif action.source == "trigger" or (not pair and (skill.triggeredBy or skill.skillData.triggered)) then
 		table.insert(row.reasons, "Trigger eligibility, timing and costs unverified.")
+	else
+		if not action.drill then row.actionTime = actionTime(pair and pair.throwSkill or skill, use) end
+		if not row.actionTime then table.insert(row.reasons, "Action time unknown.") end
 	end
 	return row
 end
