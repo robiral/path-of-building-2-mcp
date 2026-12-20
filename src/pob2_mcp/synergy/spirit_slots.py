@@ -219,8 +219,28 @@ def _evaluate_low_level_utility(
     return None
 
 
+def _attach_mechanic_audit(
+    result: dict[str, Any], warnings: list[dict[str, Any]], mech_audit: dict[str, Any],
+) -> None:
+    meta = mech_audit.get("metaSocketAudit") or {}
+    for row in (*meta.get("issues", ()), *mech_audit.get("orphanedPassives", ()), *mech_audit.get("orphanedSupports", ())):
+        if row.get("severity") == "critical":
+            warnings.append({"rule": row.get("rule") or "mechanic_critical", "severity": "critical", "message": row.get("reason") or ""})
+    result["metaSocketAudit"] = meta
+    result["bareGrantedSkills"] = list(mech_audit.get("bareGrantedSkills") or [])
+    result["mechanicConsistency"] = {
+        k: mech_audit[k]
+        for k in ("ok", "hasCriticalIssues", "activeProducers", "orphanedPassives", "orphanedSupports", "orphanedSkillsAndConfig")
+    }
+    if meta.get("ok") is False or mech_audit.get("hasCriticalIssues") is True:
+        result["ok"] = False
+
+
 def analyze_spirit_and_slots(
-    raw_audit: dict[str, Any], target_level: int | None = None, enemy_level: int = 82,
+    raw_audit: dict[str, Any],
+    target_level: int | None = None,
+    enemy_level: int = 82,
+    mech_audit: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Audit Spirit budget, skill-slot cap, Lineage limits, and utility gem levels."""
     ascendancy, char_level = raw_audit.get("ascendancy") or "", _int(raw_audit.get("level"), 1)
@@ -283,7 +303,7 @@ def analyze_spirit_and_slots(
                         warnings.append({"rule": rec["rule"], "severity": rec["severity"], "gem": rec["gem"], "message": rec["reason"]})
 
     charm_limit = _int(charms.get("limit"), 1)
-    return {
+    result: dict[str, Any] = {
         "className": raw_audit.get("className"), "ascendancy": ascendancy,
         "level": char_level, "targetLevel": effective_level, "enemyLevel": enemy_level,
         "spirit": {
@@ -305,3 +325,6 @@ def analyze_spirit_and_slots(
         "warnings": warnings,
         "ok": not any(w["severity"] == "critical" for w in warnings),
     }
+    if mech_audit is not None:
+        _attach_mechanic_audit(result, warnings, mech_audit)
+    return result

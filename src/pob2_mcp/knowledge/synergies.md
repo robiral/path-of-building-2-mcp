@@ -1,22 +1,40 @@
 # PoE2 Cross-Skill Synergies & Combo Engine
 
 Path of Exile 2 builds are multi-skill state machines rather than isolated one-button skills.
-Use `inspect_skill`, `find_synergies`, `audit_spirit_and_slots` and `suggest_weapon_swap`
-before editing socket groups, passives or weapon swaps against PoB2 v0.26.0.
+Use `inspect_skill`, `find_synergies`, `audit_spirit_and_slots`, `audit_mechanics` and
+`suggest_weapon_swap` before editing socket groups, passives or weapon swaps against PoB2 v0.26.0.
 
-## Multi-Skill State Machines & Protected Enablers
+## Multi-Skill State Machines & Ground-Truth Producers
 
 Model every combo as **producer -> state -> consumer/payoff**, plus parallel buffs and debuffs:
-- **Charges & stances**: Pin/Freeze/Electrocute -> `Combat Frenzy` (+ `Resonance` for Power Charges), Ready/Blood Stance (`Bloodied Blade` -> `Perforate`), `Parry` (`Shattering Parry`) -> `Exploit Weakness`.
+- **Charges, stances, blind & armour break**: Pin/Freeze/Electrocute -> `Combat Frenzy` (+ `Resonance` for Power Charges). True stance producers require `EntersReadiedStance`: `Gladiator's Prowess` (Blood + Sand Stance on Frenzy Charge), `Sand Scour` (100% Blind + Sand Stance), and `Bloodied Blade` (Blood Stance). `Sandblast` creates Glory Sand Disks ONLY (never Sand Stance or Bleed). `Perforate` and `Sword Slash` consume stances rather than entering them. True Armour Break producers include `Eroding Sands` (on Sand Disk skills), `Breaking Pin` (on Pin skills), and `Shattering Parry` (on `Parry`); `Armour Demolisher I/II` and `Uruk's Smelting` scale Armour Break locally rather than producing it, and `Exploit Weakness` consumes Broken Armour only.
 - **Ailment & hazard detonators**: `Rolling Slam`/`Leap Slam` (`Brink I`/`Brink II`) -> `Boneshatter`; `Shield Wall` -> 0-CD Warcries; `Gas`/`Oil`/`Explosive Grenade` -> `Explosive Shot`; `Permafrost Bolts` -> `Fragmentation Rounds`; `Galvanic Rounds` -> `Shockburst Shards`; `Contagion` + `Essence Drain` + `Despair` (`Decaying Hex`) -> `Dark Effigy`.
 - **Elemental & ground multipliers**: `Flame Wall` + projectiles, `Orb of Storms` / `Lightning Rod` + Lightning hits, `Frost Bomb` + Cold payoffs, `Tempest Bell` + Quarterstaff strikes, `Thunderstorm` + Plant/Elemental skills.
 - **Companions & presence carriers**: 0-Spirit companions (`Summon Squire`, `Summon Infernal Hound`, `Manifest Weapon`, `Wild Protector`) carry debuff supports (`Uruk's Smelting`, `Open Wound II`, `Romira's Requital`) and presence uniques (`Beetlebite`, `Perfidy`, `Fixation of Yix`, `Leer Cast`).
 
 **Never strip non-DPS-bar enabler supports** (`Pin`, `Charge Profusion II`, `Ancestral Crescendo`,
-`Haemocrystals`, `Shattering Parry`, `Exploit Weakness`, `Bloodthirst`, `Brink I`/`Brink II`,
-`Corrosion`, `Decaying Hex`, `Muster`, `Commandment`) simply because single-skill sheet DPS does
-not rise. When updating skills via `assemble_build`, pass `gems.preserveSecondary=true` or
-`gems.addGroups=[...]` so secondary enabler and aura groups remain intact.
+`Haemocrystals`, `Eroding Sands`, `Breaking Pin`, `Shattering Parry`, `Exploit Weakness`, `Bloodthirst`,
+`Blinding Potency`, `Brink I`/`Brink II`, `Corrosion`, `Decaying Hex`, `Muster`, `Commandment`) simply
+because single-skill sheet DPS does not rise. When updating skills via `assemble_build`, pass
+`gems.preserveSecondary=true`, `gems.addGroups=[...]`, or Meta `socketedSkills` so secondary links stay intact.
+
+## Meta 5-Socket Ceiling, Bare Granted Skills & Post-Edit Orphan Audits
+
+- **Meta 5-socket shared ceiling**: Every PoB2 Meta skill (`Summon Squire`, `Cast on Critical`,
+  `Cast on Elemental Ailment`, `Blasphemy`, `Spellslinger`, `Called Shots`, `Hand of Chayula`, etc.)
+  shares **5 sockets** across socketed active skills and supports (`len(socketedSkills) + len(supports) <= 5`,
+  `<= 6` total gems including the base Meta gem). Socket companion/trigger actives inside the Meta group via
+  `Group.socketedSkills` in `assemble_build` instead of burning an extra player skill slot.
+- **Bare weapon/item/tree-granted skills**: Usable non-Meta granted skills left at 0 supports (`Sword Slash`,
+  `Parry`, `Mace Strike`, `Bow Shot`, `Sigil of Power`, `Manifest Weapon`) accept free 0-Spirit utility or
+  damage supports. `audit_mechanics` and `audit_spirit_and_slots` flag them under `bareGrantedSkills` with
+  live PoB2-compatible suggestions (skipping `Explode`, `Thorns`, `noSupports`, and passive Sceptre auras).
+- **Post-edit orphan checks (`audit_mechanics` & `editImpact`)**: Every `assemble_build` and `what_if`
+  returns `editImpact` (lost producers, newly orphaned passives/supports/consumers, resolved orphans) and
+  `mechanicAudit`. `damage_audit`, `combat_report`, `audit_spirit_and_slots`, and `build_advice(intent="improve")`
+  also surface `mechanicAudit` to catch unmet `unlockConstraint` prerequisites, dead mechanic passives
+  (including passive Block nodes at 0% passive block even with Dual-Sword `Parry`), orphaned local-scaler or
+  consumer supports, and dead combat config flags before exporting.
 
 ## Spirit Budget, 9-Slot Cap & Lineage Supports
 
