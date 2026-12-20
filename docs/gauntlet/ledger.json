@@ -210,7 +210,7 @@
         "Acolyte of Chayula",
         "Martial Artist"
       ],
-      "status": "pending",
+      "status": "completed",
       "focus": "Quarterstaff Crit/Meta Triggers, Spirit-from-ES/EV, Darkness/Chaos Ignite, Unarmed/Hollow Palm/Combo"
     },
     {
@@ -5189,27 +5189,741 @@
       "batch": 7,
       "className": "Monk",
       "ascendancy": "Invoker",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "ice_strike_sunder_grace_invoker",
+          "name": "Ice Strike Sunder & Grace Quarterstaff Crit Invoker",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/monk/invoker/ice_strike_sunder_grace_invoker.xml",
+          "reportPath": "docs/gauntlet/builds/monk/invoker/ice_strike_sunder_grace_invoker_report.md",
+          "primarySkill": "Ice Strike",
+          "weaponSetup": "2H Quarterstaff (Sinister Quarterstaff)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Invoker",
+            "https://poe2db.tw/us/Lead_me_through_Grace...",
+            "https://poe2db.tw/us/...and_Protect_me_from_Harm",
+            "https://poe2db.tw/us/Sunder_my_Enemies...",
+            "https://poe2db.tw/us/I_am_the_Blizzard...",
+            "https://poe2db.tw/us/Ice_Strike",
+            "https://poe2db.tw/us/Tempest_Bell",
+            "https://poe2db.tw/us/Sinister_Quarterstaff",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/monk-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+invoker+ice+strike+quarterstaff+build+guide"
+          ],
+          "engineGaps": [],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.5,
+                "sustained_boss_dps": 4.3,
+                "survivability_recovery": 4.6,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 7.0,
+                "overall": 5.57
+              },
+              "sustainedDps": 8749.3,
+              "burstDps": 10353.5,
+              "life": 2331,
+              "es": 1262,
+              "maxHits": {
+                "phys": 4140,
+                "fire": 13556,
+                "cold": 13556,
+                "lightning": 9733,
+                "chaos": 3165
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 64,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.3,
+                "map_clear_qol": 7.4,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.4,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 8.5,
+                "overall": 7.47
+              },
+              "sustainedDps": 102352.6,
+              "burstDps": 102352.6,
+              "life": 2065,
+              "es": 4720,
+              "maxHits": {
+                "phys": 7625,
+                "fire": 24873,
+                "cold": 24873,
+                "lightning": 24873,
+                "chaos": 18418
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-22 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 7.6,
+                "sustained_boss_dps": 7.7,
+                "survivability_recovery": 7.8,
+                "budget_progression": 6.6,
+                "pob2_accuracy": 8.7,
+                "overall": 7.65
+              },
+              "sustainedDps": 171375.0,
+              "burstDps": 171375.0,
+              "life": 2082,
+              "es": 4634,
+              "maxHits": {
+                "phys": 7533,
+                "fire": 27588,
+                "cold": 27588,
+                "lightning": 27588,
+                "chaos": 19084
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 78,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~45-60 Div)"
+            }
+          }
+        },
+        {
+          "slug": "hollow_palm_tempest_flurry_coc_invoker",
+          "name": "Hollow Palm Tempest Flurry Cast on Critical Invoker",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/monk/invoker/hollow_palm_tempest_flurry_coc_invoker.xml",
+          "reportPath": "docs/gauntlet/builds/monk/invoker/hollow_palm_tempest_flurry_coc_invoker_report.md",
+          "primarySkill": "Tempest Flurry",
+          "weaponSetup": "Unarmed (Hollow Palm Technique, Empty Weapons L25-L90)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Invoker",
+            "https://poe2db.tw/us/Hollow_Palm_Technique",
+            "https://poe2db.tw/us/Tempest_Flurry",
+            "https://poe2db.tw/us/Cast_on_Critical",
+            "https://poe2db.tw/us/Lead_me_through_Grace...",
+            "https://poe2db.tw/us/The_Soul_Springs_Eternal",
+            "https://poe2db.tw/us/Sunder_my_Enemies...",
+            "https://poe2db.tw/us/I_am_the_Thunder...",
+            "https://poe2db.tw/us/Ball_Lightning",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/monk-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+hollow+palm+tempest+flurry+cast+on+critical+invoker"
+          ],
+          "engineGaps": [],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 4.8,
+                "map_clear_qol": 5.3,
+                "sustained_boss_dps": 4.0,
+                "survivability_recovery": 4.5,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 6.2,
+                "overall": 5.3
+              },
+              "sustainedDps": 6541.5,
+              "burstDps": 10091.1,
+              "life": 2520,
+              "es": 982,
+              "maxHits": {
+                "phys": 3721,
+                "fire": 13290,
+                "cold": 13290,
+                "lightning": 8457,
+                "chaos": 3230
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 59,
+                "chaos": 0
+              },
+              "budget": "League Start (~1 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.4,
+                "sustained_boss_dps": 7.0,
+                "survivability_recovery": 7.3,
+                "budget_progression": 7.3,
+                "pob2_accuracy": 8.4,
+                "overall": 7.43
+              },
+              "sustainedDps": 70401.1,
+              "burstDps": 70401.1,
+              "life": 1451,
+              "es": 5722,
+              "maxHits": {
+                "phys": 7299,
+                "fire": 26068,
+                "cold": 26068,
+                "lightning": 26068,
+                "chaos": 17753
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~12-18 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.3,
+                "map_clear_qol": 7.6,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.5,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 8.5,
+                "overall": 7.52
+              },
+              "sustainedDps": 79668.4,
+              "burstDps": 79668.4,
+              "life": 1454,
+              "es": 5904,
+              "maxHits": {
+                "phys": 7484,
+                "fire": 27720,
+                "cold": 27720,
+                "lightning": 27720,
+                "chaos": 18885
+              },
+              "resists": {
+                "fire": 76,
+                "cold": 76,
+                "lightning": 76,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~28-40 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "monk/acolyte_of_chayula",
       "batch": 7,
       "className": "Monk",
       "ascendancy": "Acolyte of Chayula",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "chaos_leech_archon_quarterstaff_acolyte",
+          "name": "Chaos Leech Archon Quarterstaff Storm Wave Acolyte of Chayula",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/monk/acolyte_of_chayula/chaos_leech_archon_quarterstaff_acolyte.xml",
+          "reportPath": "docs/gauntlet/builds/monk/acolyte_of_chayula/chaos_leech_archon_quarterstaff_acolyte_report.md",
+          "primarySkill": "Storm Wave (Quarterstaff Melee)",
+          "weaponSetup": "2H Quarterstaff (Aegis Quarterstaff)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Acolyte_of_Chayula",
+            "https://poe2db.tw/us/Chayulas_Gift",
+            "https://poe2db.tw/us/Archon_of_Chayula",
+            "https://poe2db.tw/us/Sap_of_Nightmares",
+            "https://poe2db.tw/us/Waking_Dream",
+            "https://poe2db.tw/us/Into_the_Breach",
+            "https://poe2db.tw/us/Storm_Wave",
+            "https://poe2db.tw/us/Tempest_Bell",
+            "https://poe2db.tw/us/Aegis_Quarterstaff",
+            "https://mobalytics.gg/poe-2/builds/monk/acolyte-of-chayula",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://poe.ninja/poe2/builds"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Into the Breach",
+            "unmapped_skill_stat: Archon of Chayula",
+            "unmapped_skill_stat: Chayula's Will"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.1,
+                "sustained_boss_dps": 2.2,
+                "survivability_recovery": 3.2,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 5.8,
+                "overall": 4.68
+              },
+              "sustainedDps": 749.5,
+              "burstDps": 2966.7,
+              "life": 2153,
+              "es": 1108,
+              "maxHits": {
+                "phys": 3360,
+                "fire": 4407,
+                "cold": 4407,
+                "lightning": 4407,
+                "chaos": 5885
+              },
+              "resists": {
+                "fire": 29,
+                "cold": 29,
+                "lightning": 29,
+                "chaos": 54
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.0,
+                "sustained_boss_dps": 7.0,
+                "survivability_recovery": 7.4,
+                "budget_progression": 7.1,
+                "pob2_accuracy": 7.4,
+                "overall": 7.18
+              },
+              "sustainedDps": 46191.5,
+              "burstDps": 46191.5,
+              "life": 2209,
+              "es": 3736,
+              "maxHits": {
+                "phys": 7214,
+                "fire": 21232,
+                "cold": 21232,
+                "lightning": 21232,
+                "chaos": 27180
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 85
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.4,
+                "map_clear_qol": 7.4,
+                "sustained_boss_dps": 7.5,
+                "survivability_recovery": 7.9,
+                "budget_progression": 6.6,
+                "pob2_accuracy": 7.5,
+                "overall": 7.38
+              },
+              "sustainedDps": 101595.3,
+              "burstDps": 101595.3,
+              "life": 2386,
+              "es": 3947,
+              "maxHits": {
+                "phys": 7781,
+                "fire": 26388,
+                "cold": 26388,
+                "lightning": 26388,
+                "chaos": 33535
+              },
+              "resists": {
+                "fire": 79,
+                "cold": 79,
+                "lightning": 79,
+                "chaos": 87
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        },
+        {
+          "slug": "chaos_caster_unravelling_void_acolyte",
+          "name": "Chaos Spell Caster Unravelling & Grasp of the Void Acolyte of Chayula",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/monk/acolyte_of_chayula/chaos_caster_unravelling_void_acolyte.xml",
+          "reportPath": "docs/gauntlet/builds/monk/acolyte_of_chayula/chaos_caster_unravelling_void_acolyte_report.md",
+          "primarySkill": "Essence Drain (Damage over Time)",
+          "weaponSetup": "1H Chaos Wand (Primordial Wand) + Focus (Tasalian Focus)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Acolyte_of_Chayula",
+            "https://poe2db.tw/us/Chayulas_Gift",
+            "https://poe2db.tw/us/Grasp_of_the_Void",
+            "https://poe2db.tw/us/Void_Illusion",
+            "https://poe2db.tw/us/Threads_of_Chaos",
+            "https://poe2db.tw/us/Unravelling",
+            "https://poe2db.tw/us/Waking_Dream",
+            "https://poe2db.tw/us/Essence_Drain",
+            "https://poe2db.tw/us/Contagion",
+            "https://poe2db.tw/us/Dark_Effigy",
+            "https://poe2db.tw/us/Despair",
+            "https://poe2db.tw/us/Primordial_Wand",
+            "https://maxroll.gg/poe2/build-guides/essence-drain-lich-build-guide",
+            "https://mobalytics.gg/poe-2/builds/monk/acolyte-of-chayula",
+            "https://poe.ninja/poe2/builds"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Into the Breach",
+            "unmapped_skill_stat: Void Illusion",
+            "unmapped_skill_stat: "
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.2,
+                "map_clear_qol": 5.4,
+                "sustained_boss_dps": 2.6,
+                "survivability_recovery": 3.8,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 5.0,
+                "overall": 4.83
+              },
+              "sustainedDps": 3015.7,
+              "burstDps": 3015.7,
+              "life": 2132,
+              "es": 1921,
+              "maxHits": {
+                "phys": 4606,
+                "fire": 5477,
+                "cold": 5477,
+                "lightning": 4178,
+                "chaos": 15463
+              },
+              "resists": {
+                "fire": 29,
+                "cold": 29,
+                "lightning": 6,
+                "chaos": 80
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.4,
+                "map_clear_qol": 7.0,
+                "sustained_boss_dps": 7.0,
+                "survivability_recovery": 7.6,
+                "budget_progression": 7.1,
+                "pob2_accuracy": 7.4,
+                "overall": 7.25
+              },
+              "sustainedDps": 46475.2,
+              "burstDps": 46475.2,
+              "life": 2161,
+              "es": 8267,
+              "maxHits": {
+                "phys": 12125,
+                "fire": 37243,
+                "cold": 37243,
+                "lightning": 37243,
+                "chaos": 41963
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 85
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.7,
+                "map_clear_qol": 7.2,
+                "sustained_boss_dps": 7.5,
+                "survivability_recovery": 8.0,
+                "budget_progression": 6.7,
+                "pob2_accuracy": 7.4,
+                "overall": 7.42
+              },
+              "sustainedDps": 88690.4,
+              "burstDps": 88690.4,
+              "life": 2180,
+              "es": 8861,
+              "maxHits": {
+                "phys": 12959,
+                "fire": 42465,
+                "cold": 42465,
+                "lightning": 42465,
+                "chaos": 50850
+              },
+              "resists": {
+                "fire": 77,
+                "cold": 77,
+                "lightning": 77,
+                "chaos": 87
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "monk/martial_artist",
       "batch": 7,
       "className": "Monk",
       "ascendancy": "Martial Artist",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "hollow_resonance_quarterstaff_crit_martial_artist",
+          "name": "Hollow Resonance Quarterstaff Crit Martial Artist",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/monk/martial_artist/hollow_resonance_quarterstaff_crit_martial_artist.xml",
+          "reportPath": "docs/gauntlet/builds/monk/martial_artist/hollow_resonance_quarterstaff_crit_martial_artist_report.md",
+          "primarySkill": "Ice Strike",
+          "weaponSetup": "2H Quarterstaff (Sinister Quarterstaff)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Martial_Artist",
+            "https://poe2db.tw/us/Runic_Meridians",
+            "https://poe2db.tw/us/Hollow_Focus_Technique",
+            "https://poe2db.tw/us/Hollow_Resonance_Technique",
+            "https://poe2db.tw/us/Hollow_Form_Technique",
+            "https://poe2db.tw/us/Ice_Strike",
+            "https://poe2db.tw/us/Tempest_Bell",
+            "https://poe2db.tw/us/Sinister_Quarterstaff",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/monk-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+martial+artist+monk+quarterstaff+crit+ice+strike+hollow+resonance"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Hollow Resonance",
+            "unmapped_skill_stat: Hollow Form",
+            "unmapped_skill_stat: Hollow Focus",
+            "unparsed_passive: Additional Power Charge Chance",
+            "defence_or_companion_caveat: Deflection"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.5,
+                "sustained_boss_dps": 3.5,
+                "survivability_recovery": 4.6,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 5.8,
+                "overall": 5.23
+              },
+              "sustainedDps": 2779.4,
+              "burstDps": 2779.4,
+              "life": 2625,
+              "es": 802,
+              "maxHits": {
+                "phys": 3427,
+                "fire": 12239,
+                "cold": 12239,
+                "lightning": 12239,
+                "chaos": 3026
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.4,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.2,
+                "budget_progression": 7.1,
+                "pob2_accuracy": 7.0,
+                "overall": 7.18
+              },
+              "sustainedDps": 66091.3,
+              "burstDps": 66091.3,
+              "life": 2338,
+              "es": 3023,
+              "maxHits": {
+                "phys": 5564,
+                "fire": 19873,
+                "cold": 18548,
+                "lightning": 19873,
+                "chaos": 16211
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 73,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-20 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 7.6,
+                "sustained_boss_dps": 7.5,
+                "survivability_recovery": 7.7,
+                "budget_progression": 6.7,
+                "pob2_accuracy": 7.0,
+                "overall": 7.33
+              },
+              "sustainedDps": 109757.4,
+              "burstDps": 109757.4,
+              "life": 2187,
+              "es": 3412,
+              "maxHits": {
+                "phys": 5789,
+                "fire": 23157,
+                "cold": 23157,
+                "lightning": 23157,
+                "chaos": 17013
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 78,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        },
+        {
+          "slug": "hollow_palm_falling_thunder_martial_artist",
+          "name": "Hollow Palm Falling Thunder Martial Artist",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/monk/martial_artist/hollow_palm_falling_thunder_martial_artist.xml",
+          "reportPath": "docs/gauntlet/builds/monk/martial_artist/hollow_palm_falling_thunder_martial_artist_report.md",
+          "primarySkill": "Falling Thunder",
+          "weaponSetup": "Unarmed (Hollow Palm Technique)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Martial_Artist",
+            "https://poe2db.tw/us/Hollow_Palm_Technique",
+            "https://poe2db.tw/us/Runic_Meridians",
+            "https://poe2db.tw/us/Hollow_Focus_Technique",
+            "https://poe2db.tw/us/Hollow_Resonance_Technique",
+            "https://poe2db.tw/us/Hollow_Form_Technique",
+            "https://poe2db.tw/us/Falling_Thunder",
+            "https://poe2db.tw/us/Storm_Wave",
+            "https://poe2db.tw/us/Siphoning_Strike",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/monk-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+hollow+palm+falling+thunder+monk+martial+artist"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Falling Thunder",
+            "unmapped_skill_stat: Hollow Resonance",
+            "unmapped_skill_stat: Hollow Form",
+            "unmapped_skill_stat: Hollow Focus",
+            "unparsed_passive: Additional Power Charge Chance",
+            "defence_or_companion_caveat: Deflection",
+            "missing_base_flag: Falling Thunder"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.4,
+                "sustained_boss_dps": 3.8,
+                "survivability_recovery": 4.5,
+                "budget_progression": 7.2,
+                "pob2_accuracy": 5.3,
+                "overall": 5.2
+              },
+              "sustainedDps": 3490.5,
+              "burstDps": 3598.0,
+              "life": 2604,
+              "es": 731,
+              "maxHits": {
+                "phys": 3335,
+                "fire": 11911,
+                "cold": 11911,
+                "lightning": 11911,
+                "chaos": 2970
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 0
+              },
+              "budget": "League Start (~1 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.5,
+                "sustained_boss_dps": 6.6,
+                "survivability_recovery": 7.4,
+                "budget_progression": 7.4,
+                "pob2_accuracy": 6.4,
+                "overall": 7.08
+              },
+              "sustainedDps": 29531.8,
+              "burstDps": 29531.8,
+              "life": 2178,
+              "es": 3740,
+              "maxHits": {
+                "phys": 6107,
+                "fire": 21812,
+                "cold": 19701,
+                "lightning": 21812,
+                "chaos": 16950
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 72,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~10-15 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 7.8,
+                "sustained_boss_dps": 7.3,
+                "survivability_recovery": 7.6,
+                "budget_progression": 7.2,
+                "pob2_accuracy": 6.4,
+                "overall": 7.3
+              },
+              "sustainedDps": 56818.8,
+              "burstDps": 56818.8,
+              "life": 1559,
+              "es": 4929,
+              "maxHits": {
+                "phys": 6624,
+                "fire": 24532,
+                "cold": 24532,
+                "lightning": 24532,
+                "chaos": 17329
+              },
+              "resists": {
+                "fire": 76,
+                "cold": 76,
+                "lightning": 76,
+                "chaos": 76
+              },
+              "budget": "Mid-High Endgame (~25-35 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "ranger/deadeye",
