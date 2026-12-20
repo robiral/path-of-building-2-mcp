@@ -1,0 +1,21 @@
+{
+  "root_cause": "PoB2 Meta skills share 5 non-base sockets across socketed active skills and supports, but gems_apply could neither socket active skills into Meta groups via socketedSkills nor enforce the 5-shared-socket cap by construction (leaving XML/API edits able to build >5 non-base gems or split companion groups), while bare usable granted skills from Default Attack, items, or tree sources went undetected.",
+  "prevention": "Enforced Meta skill socketedSkills compatibility and the <=5 shared non-base socket invariant in gem_helpers.lua and gems.lua (atomically rejecting >5 sockets or socketedSkills on non-Meta skills), paired with audit_meta_skills and audit_bare_granted_skills in meta_and_bare.py to flag over-cap/bare/split Meta groups and bare usable granted skills with zero-Spirit support suggestions.",
+  "scope": "Searched src/pob2_mcp/lua/api/gem_helpers.lua, src/pob2_mcp/lua/api/gems.lua, and src/pob2_mcp/synergy/ for socketGroup creation, source-group patching, Meta skill handling, and granted skill reporting. Enforced 3 invariants: Meta socketedSkills validation with <=5 shared-socket cap, read-only Meta socket/split-group auditing, and bare usable granted-skill detection excluding passive auras.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob2_mcp/lua/api/gem_helpers.lua",
+    "src/pob2_mcp/lua/api/gems.lua",
+    "src/pob2_mcp/synergy/meta_and_bare.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_mechanic_audit_lua.py",
+    "command": "python -m pytest -q tests/test_mechanic_audit_lua.py",
+    "failure": "Before the fix, gems_apply could not attach socketedSkills like Perforate to Summon Squire or reject >5 shared Meta sockets with an explicit cap error, and no Lua/Python audit surfaced bare usable weapon/item granted skills (Sword Slash, Sigil of Power) or unapplied Meta supports.",
+    "success": "Restored suite passed on PoB2 v0.26.0 with 2 passed, 0 skipped (15.38s): verified read-only audit_mechanics, Summon Squire 4/5 shared socket apply and XML reload roundtrip, atomic rejection of 6 shared sockets and non-Meta socketedSkills, unapplied support detection, bare granted-skill suggestions/patching across weapon sets, and atomic calc_what_if mechanicSnapshot rollback.",
+    "mutation": "In src/pob2_mcp/lua/api/gem_helpers.lua changed 'if sockCount + supCount > 5 then' to 'if sockCount + supCount > 9 then'. Targeted test test_meta_socket_cap_and_unlock_constraint exited with code 1 at tests/test_mechanic_audit_lua.py:132 with AssertionError: Regex pattern did not match (Expected regex: 'exceeds 5 shared sockets', Actual message: 'Incompatible, duplicate or gated support Rage I for Summon Squire'). Reversed edit byte-for-byte and full file passed (2 passed, 0 skipped, exit code 0).",
+    "sha256": "5576f2758ec67fe72053efedd389e30a16ae25bebd6b6f90e3af393620a4333c"
+  }
+}

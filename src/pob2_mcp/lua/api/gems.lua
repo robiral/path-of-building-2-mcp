@@ -78,11 +78,12 @@ local function usableLevel(gem, limit)
 end
 
 local function compatible(active, gem, limit)
-	local effect = active.grantedEffect
+	local effect = active.grantedEffect or active.eff
+	local gemData = active.grantedEffect and active or active.gem
 	local lvl1 = gem.grantedEffect.levels[1]
 	return (gem.Tier or 0) <= limit.maxTier and ((lvl1 and lvl1.levelRequirement) or 0) <= limit.level
 		and calcLib.canGrantedEffectSupportActiveSkill(gem.grantedEffect, {
-			activeEffect = { grantedEffect = effect, gemData = active }, actor = U.env().player,
+			activeEffect = { grantedEffect = effect, gemData = gemData }, actor = U.env().player,
 			skillTypes = effect.skillTypes, minionSkillTypes = effect.minionSkillTypes,
 		})
 end
@@ -174,42 +175,32 @@ local function starterFor(gem, limit)
 end
 
 local function prepare(args, limit, warnings, secondary)
+	local deps = { resolve = resolve, usableLevel = usableLevel, compatible = compatible, instance = instance }
+	local existing = secondary and helpers.findSourceGroup(U.build(), args) or nil
+	if existing then
+		local first = existing.gemList[1]
+		local eff = first.grantedEffect or (first.gemData and first.gemData.grantedEffect)
+		local name = (first.nameSpec ~= "" and first.nameSpec) or (first.gemData and first.gemData.name) or (eff and eff.name) or args.skill
+		if existing.noSupports and (#(args.supports or {}) > 0 or #(args.socketedSkills or {}) > 0) then U.fail("%s cannot be supported", name) end
+		if args.label ~= nil and type(args.label) ~= "string" then U.fail("label must be a string") end
+		if args.weaponSets ~= nil then helpers.applyWeaponSets(nil, args.weaponSets) end
+		return { _existing = existing, spec = args, gemList = helpers.populateGroupGems(first.gemData, eff, name, first, args, limit, deps) }
+	end
 	local gem = resolve(args.skill, false)
 	local level = args.gemLevel ~= nil and 1 or usableLevel(gem, limit)
 	if not level and args.auto then
 		local starter = starterFor(gem, limit)
-		if not starter then
-			U.fail("No eligible starter for %s with matching weapon requirements", gem.name)
-		end
+		if not starter then U.fail("No eligible starter for %s with matching weapon requirements", gem.name) end
 		table.insert(warnings, gem.name .. " requires more levels or attributes. Using " .. starter.name)
-		gem = starter
-		level = usableLevel(gem, limit)
+		gem, level = starter, usableLevel(starter, limit)
 	end
-	if not level then
-		U.fail("%s requires more levels or attributes (tier %d)", gem.name, gem.Tier)
-	end
+	if not level then U.fail("%s requires more levels or attributes (tier %d)", gem.name, gem.Tier) end
 	local count = args.count or 1
-	if type(count) ~= "number" or count < 1 or count % 1 ~= 0 then
-		U.fail("Expected a positive integer skill count")
-	end
-	local group = {
-		enabled = true, includeInFullDPS = true, groupCount = count,
-		mainActiveSkill = 1, mainActiveSkillCalcs = 1, gemList = { instance(gem, level) },
-	}
-	if args.includeInFullDPS == false or secondary and args.includeInFullDPS ~= true then
-		group.includeInFullDPS = false
-	end
+	if type(count) ~= "number" or count < 1 or count % 1 ~= 0 then U.fail("Expected a positive integer skill count") end
+	local group = { enabled = true, includeInFullDPS = true, groupCount = count, mainActiveSkill = 1, mainActiveSkillCalcs = 1, gemList = { instance(gem, level) } }
+	if args.includeInFullDPS == false or secondary and args.includeInFullDPS ~= true then group.includeInFullDPS = false end
 	helpers.applyGroupOptions(group, args, group.gemList[1], limit)
-	local families = {}
-	for _, name in ipairs(args.supports or {}) do
-		local support = resolve(name, true)
-		local family = support.gemFamily or support.id
-		if families[family] or #group.gemList > limit.slots or not compatible(gem, support, limit) then
-			U.fail("Incompatible, duplicate or gated support %s for %s", name, gem.name)
-		end
-		families[family] = true
-		table.insert(group.gemList, instance(support, 1))
-	end
+	group.gemList = helpers.populateGroupGems(gem, gem.grantedEffect, gem.name, group.gemList[1], args, limit, deps)
 	U.build().skillsTab:ProcessSocketGroup(group)
 	return group
 end
@@ -220,11 +211,10 @@ local function refresh(group)
 	return U.output().CombinedDPS or 0
 end
 
-local function applied(skill, gem)
+local function applied(skill, gemOrEff)
+	local target = gemOrEff and (gemOrEff.grantedEffect or gemOrEff)
 	for _, effect in ipairs(skill.effectList) do
-		if effect.grantedEffect == gem.grantedEffect then
-			return true
-		end
+		if effect.grantedEffect == target then return true end
 	end
 end
 
@@ -259,35 +249,52 @@ local function optimise(group, limit)
 	refresh(group)
 end
 
+local function checkReqAttrs(gi, name)
+	if gi.fromTree or gi.fromItem then return end
+	for _, attr in ipairs({ "Str", "Dex", "Int" }) do
+		if (gi["req" .. attr] or 0) > U.output()[attr] then U.fail("Insufficient %s for %s after recalculation", attr, name) end
+	end
+end
+
 local function describe(group)
 	local first = group.gemList[1]
-	for _, attr in ipairs({ "Str", "Dex", "Int" }) do
-		if first["req"..attr] > U.output()[attr] then
-			U.fail("Insufficient %s for %s after recalculation", attr, first.nameSpec)
-		end
-	end
+	local firstEff = first.grantedEffect or (first.gemData and first.gemData.grantedEffect)
+	local name = (first.nameSpec ~= "" and first.nameSpec) or (firstEff and firstEff.name) or ""
+	checkReqAttrs(first, name)
 	local result = {
-		skill = first.nameSpec, variantId = first.gemData.variantId, gemLevel = first.level,
-		requirements = { level = first.reqLevel, Str = first.reqStr, Dex = first.reqDex, Int = first.reqInt },
+		skill = name, variantId = first.gemData and first.gemData.variantId or nil, gemLevel = first.level,
+		requirements = { level = first.reqLevel or 0, Str = first.reqStr or 0, Dex = first.reqDex or 0, Int = first.reqInt or 0 },
 		count = group.groupCount, includeInFullDPS = group.includeInFullDPS, supports = {},
 	}
-	for _, skill in ipairs(U.env().player.activeSkillList) do
-		if skill.socketGroup == group and skill.activeEffect.grantedEffect == first.gemData.grantedEffect then
-			if skill.activeEffect.statSet.skillFlags.disable then
-				U.fail("Disabled %s: %s", result.skill, skill.disableReason or "check weapon requirements")
-			end
-			for i = 2, #group.gemList do
-				local support = group.gemList[i].gemData
-				if not applied(skill, support) then
-					U.fail("Inactive support %s for %s", support.name, result.skill)
-				end
-				table.insert(result.supports, support.name)
-			end
-			helpers.enrichDescription(result, group, first)
-			return result
+	local groupSkills, mainSkill, sockSkills = {}, nil, {}
+	for _, skill in ipairs(U.env().player.activeSkillList or {}) do
+		if skill.socketGroup == group then
+			table.insert(groupSkills, skill)
+			if not mainSkill and (skill.activeEffect.srcInstance == first or skill.activeEffect.grantedEffect == firstEff) then mainSkill = skill end
 		end
 	end
-	U.fail("PoB did not enable %s. Check weapon and spirit requirements", result.skill)
+	if not mainSkill then U.fail("PoB did not enable %s. Check weapon and spirit requirements", name) end
+	local activeWS = U.build().itemsTab.activeItemSet.weaponSet or 1
+	if mainSkill.activeEffect.statSet.skillFlags.disable and group["set" .. activeWS] ~= false then
+		U.fail("Disabled %s: %s", name, mainSkill.disableReason or "check weapon requirements")
+	end
+	for i = 2, #group.gemList do
+		local gi = group.gemList[i]
+		local ge = gi.grantedEffect or (gi.gemData and gi.gemData.grantedEffect)
+		local gName = (gi.gemData and gi.gemData.name) or gi.nameSpec or (ge and ge.name) or ""
+		if ge and not ge.support then
+			checkReqAttrs(gi, gName)
+			table.insert(sockSkills, gName)
+		elseif ge then
+			local ok = false
+			for _, sk in ipairs(groupSkills) do if applied(sk, ge) then ok = true; break end end
+			if not ok then U.fail("Inactive support %s for %s", gName, name) end
+			table.insert(result.supports, gName)
+		end
+	end
+	if #sockSkills > 0 or helpers.isMetaEffect(firstEff, first.gemData) then result.socketedSkills = sockSkills end
+	helpers.enrichDescription(result, group, first)
+	return result
 end
 
 local function socketGroup(build, index)

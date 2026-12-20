@@ -36,7 +36,18 @@ local function checkInt(v, lo, hi, msg)
 	if type(v) ~= "number" or v % 1 ~= 0 or v < lo or (hi and v > hi) then U.fail(msg) end
 end
 function H.isLineage(gem) return gem ~= nil and gem.grantedEffect ~= nil and gem.grantedEffect.isLineage == true end
-
+function H.isMetaEffect(eff, gem)
+	return (eff ~= nil and eff.skillTypes ~= nil and eff.skillTypes[SkillType.Meta] == true)
+		or (gem ~= nil and gem.tags ~= nil and gem.tags.meta == true)
+end
+function H.applyWeaponSets(group, weaponSets)
+	if type(weaponSets) ~= "table" or #weaponSets == 0 then U.fail("weaponSets must be a non-empty list of 1..3") end
+	for k in pairs(weaponSets) do checkInt(k, 1, #weaponSets, "weaponSets must be an integer array") end
+	for _, set in ipairs(weaponSets) do checkInt(set, 1, 3, "weaponSets entries must be 1, 2 or 3") end
+	if not group then return end
+	group.set1, group.set2, group.set3 = false, false, false
+	for _, set in ipairs(weaponSets) do group["set" .. set] = true end
+end
 function H.weaponSetsOf(group, build)
 	local count, sets = build and build.itemsTab and build.itemsTab:GetWeaponSetCount() or 2, {}
 	for _, limit in ipairs({ count, 3 }) do
@@ -45,32 +56,21 @@ function H.weaponSetsOf(group, build)
 	end
 	return sets
 end
-
 function H.applyGroupOptions(group, spec, activeInst, limit)
 	activeInst = activeInst or group.gemList[1]
 	if spec.gemLevel ~= nil then
 		checkInt(spec.gemLevel, 1, nil, "gemLevel must be a positive integer")
 		local gem = activeInst.gemData or U.build().data.gems[activeInst.gemId]
 		local levels, minL, maxL = gem and gem.grantedEffect and gem.grantedEffect.levels or {}, nil, nil
-		for k in pairs(levels) do
-			if type(k) == "number" then minL, maxL = minL and math.min(minL, k) or k, maxL and math.max(maxL, k) or k end
-		end
+		for k in pairs(levels) do if type(k) == "number" then minL, maxL = minL and math.min(minL, k) or k, maxL and math.max(maxL, k) or k end end
 		local clamped = minL and math.max(minL, math.min(maxL, spec.gemLevel)) or spec.gemLevel
 		while clamped > (minL or 1) and levels[clamped] == nil do clamped = clamped - 1 end
 		local req = levels[clamped] and levels[clamped].levelRequirement or 0
 		if limit and req > limit.level then U.fail("%s level %d requires character level %d", gem and gem.name or "Gem", clamped, req) end
 		activeInst.level = clamped
 	end
-	if spec.quality ~= nil then
-		checkInt(spec.quality, 0, 23, "quality must be an integer from 0 to 23")
-		activeInst.quality = spec.quality
-	end
-	if spec.weaponSets ~= nil then
-		if type(spec.weaponSets) ~= "table" or #spec.weaponSets == 0 then U.fail("weaponSets must be a non-empty list of 1..3") end
-		for k in pairs(spec.weaponSets) do checkInt(k, 1, #spec.weaponSets, "weaponSets must be an integer array") end
-		group.set1, group.set2, group.set3 = false, false, false
-		for _, set in ipairs(spec.weaponSets) do checkInt(set, 1, 3, "weaponSets entries must be 1, 2 or 3"); group["set" .. set] = true end
-	end
+	if spec.quality ~= nil then checkInt(spec.quality, 0, 23, "quality must be an integer from 0 to 23"); activeInst.quality = spec.quality end
+	if spec.weaponSets ~= nil then H.applyWeaponSets(group, spec.weaponSets) end
 	if spec.label ~= nil then
 		if type(spec.label) ~= "string" then U.fail("label must be a string") end
 		if spec.label ~= "" then group.label = spec.label end
@@ -184,12 +184,82 @@ local function upsertSecondary(list, mainIndex, group)
 	table.insert(list, group)
 end
 
+function H.findSourceGroup(build, spec)
+	if type(spec.skill) ~= "string" or spec.skill == "" then return nil end
+	local query, qLow, cands = spec.skill, U.lower(spec.skill), {}
+	for _, g in ipairs(build.skillsTab.socketGroupList or {}) do
+		local f = g.source and g.gemList and g.gemList[1]
+		local eff = f and (f.grantedEffect or (f.gemData and f.gemData.grantedEffect))
+		local gName = f and ((f.nameSpec ~= "" and f.nameSpec) or (f.gemData and f.gemData.name) or (eff and eff.name)) or ""
+		if f and (U.lower(gName) == qLow or f.skillId == query or (eff and eff.id == query)
+			or (f.gemData and (f.gemData.variantId == query or U.lower(f.gemData.name or "") == qLow))) then table.insert(cands, g) end
+	end
+	if #cands <= 1 then return cands[1] end
+	if type(spec.label) == "string" and spec.label ~= "" then for _, g in ipairs(cands) do if g.label == spec.label then return g end end end
+	if type(spec.weaponSets) == "table" and #spec.weaponSets > 0 then
+		for _, g in ipairs(cands) do for _, s in ipairs(spec.weaponSets) do if g["set" .. s] ~= false then return g end end end
+	end
+	local activeWS = build.itemsTab.activeItemSet.weaponSet or 1
+	for _, g in ipairs(cands) do if g["set" .. activeWS] ~= false then return g end end
+	return cands[1]
+end
+
+function H.populateGroupGems(baseGem, baseEff, baseName, baseInst, spec, limit, deps)
+	local isMeta, sockNames, supNames = H.isMetaEffect(baseEff, baseGem), spec.socketedSkills, spec.supports or {}
+	if sockNames ~= nil then
+		if type(sockNames) ~= "table" then U.fail("socketedSkills must be a list of active skill names") end
+		if #sockNames > 0 and not isMeta then U.fail("Only Meta skills accept socketedSkills ('%s' is not a Meta skill)", baseName) end
+	end
+	local sockCount, supCount = #(sockNames or {}), #supNames
+	if isMeta then
+		if sockCount + supCount > 5 then U.fail("Meta skill '%s' exceeds 5 shared sockets (got %d)", baseName, sockCount + supCount) end
+	elseif supCount > 5 then U.fail("Skill '%s' exceeds 5 support sockets (got %d)", baseName, supCount) end
+	local newGems, targets, families = { baseInst }, { { gem = baseGem, eff = baseEff } }, {}
+	if sockCount > 0 then
+		local data, metaSups = U.build().data, {}
+		local metaGem = baseGem or (baseEff and data.gemForSkill[baseEff] and data.gems[data.gemForSkill[baseEff]])
+		for _, add in ipairs((metaGem and metaGem.additionalGrantedEffects) or {}) do if add.support == true then table.insert(metaSups, add) end end
+		for _, name in ipairs(sockNames) do
+			local sg = deps.resolve(name, false)
+			local slvl = deps.usableLevel(sg, limit)
+			if not slvl then U.fail("%s requires more levels or attributes (tier %d)", sg.name, sg.Tier or 0) end
+			local stub, ok = { activeEffect = { grantedEffect = sg.grantedEffect, gemData = sg }, actor = U.env().player,
+				skillTypes = sg.grantedEffect.skillTypes, minionSkillTypes = sg.grantedEffect.minionSkillTypes }, false
+			for _, ms in ipairs(metaSups) do if calcLib.canGrantedEffectSupportActiveSkill(ms, stub) then ok = true; break end end
+			if not ok or #newGems > limit.slots then U.fail("Skill %s cannot be socketed into Meta skill %s", sg.name, baseName) end
+			table.insert(newGems, deps.instance(sg, slvl)); table.insert(targets, { gem = sg, eff = sg.grantedEffect })
+		end
+	end
+	for _, name in ipairs(supNames) do
+		local sup = deps.resolve(name, true)
+		local fam, ok = sup.gemFamily or sup.id, false
+		if not families[fam] and #newGems <= limit.slots then
+			for _, t in ipairs(targets) do if deps.compatible(t, sup, limit) then ok = true; break end end
+		end
+		if not ok then U.fail("Incompatible, duplicate or gated support %s for %s", name, baseName) end
+		families[fam] = true; table.insert(newGems, deps.instance(sup, 1))
+	end
+	return newGems
+end
+
+local function commitPatch(entry)
+	local g, sp, tab = entry._existing, entry.spec, U.build().skillsTab
+	g.gemList = entry.gemList
+	if sp.includeInFullDPS ~= nil then g.includeInFullDPS = sp.includeInFullDPS == true end
+	if sp.label ~= nil and sp.label ~= "" then g.label = sp.label end
+	if sp.weaponSets ~= nil and not tab:IsSocketGroupWeaponSetLocked(g) then H.applyWeaponSets(g, sp.weaponSets) end
+	tab:ProcessSocketGroup(g)
+	return g
+end
+
 function H.mergeGroups(list, mainIndex, mainGroup, specs, addGroups, preserveSecondary, prepareFn)
 	local pSpecs, pAdd, touched = {}, {}, {}
 	for _, spec in ipairs(specs or {}) do table.insert(pSpecs, prepareFn(spec)) end
 	for _, spec in ipairs(addGroups or {}) do table.insert(pAdd, prepareFn(spec)) end
 	local function addUpsert(items, idx)
-		for _, grp in ipairs(items) do upsertSecondary(list, idx, grp); table.insert(touched, grp) end
+		for _, grp in ipairs(items) do
+			if grp._existing then table.insert(touched, commitPatch(grp)) else upsertSecondary(list, idx, grp); table.insert(touched, grp) end
+		end
 	end
 	if not mainGroup then addUpsert(pAdd, mainIndex); return touched, mainIndex end
 	table.insert(touched, mainGroup)
@@ -199,11 +269,14 @@ function H.mergeGroups(list, mainIndex, mainGroup, specs, addGroups, preserveSec
 		addUpsert(pSpecs, target); addUpsert(pAdd, target)
 		return touched, target
 	end
-	local hasSpecs = specs ~= nil
+	local hasSpecs, offset = specs ~= nil, 0
 	local index = not hasSpecs and list[mainIndex] and not list[mainIndex].source and mainIndex or 1
 	for i = #list, 1, -1 do if not list[i].source and (hasSpecs or i == mainIndex) then table.remove(list, i) end end
 	table.insert(list, index, mainGroup)
-	for i, grp in ipairs(pSpecs) do table.insert(list, index + i, grp); table.insert(touched, grp) end
+	for _, grp in ipairs(pSpecs) do
+		if grp._existing then table.insert(touched, commitPatch(grp))
+		else offset = offset + 1; table.insert(list, index + offset, grp); table.insert(touched, grp) end
+	end
 	addUpsert(pAdd, index)
 	return touched, index
 end
