@@ -1,6 +1,12 @@
 local U = POBMCP.util
 local helpers = dofile(POBMCP_API_DIR .. "/gem_helpers.lua")
 POBMCP.enablerSummary = helpers.enablerSummary
+local guard = dofile(POBMCP_API_DIR .. "/support_guard.lua")
+POBMCP.supportGuard = guard
+local compat = dofile(POBMCP_API_DIR .. "/gem_compat.lua")
+POBMCP.gemCompat = compat
+local attrBudget = POBMCP.attributeBudget or dofile(POBMCP_API_DIR .. "/attribute_budget.lua")
+POBMCP.attributeBudget = attrBudget
 local M = {}
 local stages = { 12, 25, 38, 50, 60, 65, 90 }
 local sockets = { 2, 2, 3, 3, 4, 4, 5 }
@@ -21,11 +27,15 @@ local function bounds(args)
 	while stage < 7 and level > stages[stage] do
 		stage = stage + 1
 	end
-	if args.stage and not stages[args.stage] then
-		U.fail("Expected stage 1 through 7")
+	if args.stage ~= nil and (type(args.stage) ~= "number" or args.stage % 1 ~= 0 or args.stage < 1 or args.stage > 10) then
+		U.fail("Expected stage 1 through 10")
 	end
-	stage = math.min(stage, args.stage or stage)
-	return { level = level, maxTier = math.min(stage, 5), slots = sockets[stage] }
+	stage = math.min(stage, math.min(args.stage or stage, 7))
+	local slots = args.maxSockets ~= nil and args.maxSockets or sockets[stage]
+	if type(slots) ~= "number" or slots % 1 ~= 0 or slots < 0 or slots > 5 then
+		U.fail("Expected maxSockets 0 through 5")
+	end
+	return { level = level, maxTier = math.min(stage, 5), slots = slots }
 end
 
 local function available(gem, support, includeLineage)
@@ -59,66 +69,28 @@ local function resolve(name, support, optional)
 	return match
 end
 
-local function usableLevel(gem, limit)
-	for level = gem.naturalMaxLevel, gem.Tier, -1 do
-		local stats = gem.grantedEffect.levels[level]
-		local req = stats and stats.levelRequirement
-		if req and req <= limit.level then
-			local valid = true
-			for _, attr in ipairs({ "Str", "Dex", "Int" }) do
-				if calcLib.getGemStatRequirement(req, gem["req"..attr], false) > U.output()[attr] then
-					valid = false
-				end
-			end
-			if valid then
-				return level
-			end
-		end
-	end
-end
-
-local function compatible(active, gem, limit)
-	local effect = active.grantedEffect or active.eff
-	local gemData = active.grantedEffect and active or active.gem
-	local lvl1 = gem.grantedEffect.levels[1]
-	return (gem.Tier or 0) <= limit.maxTier and ((lvl1 and lvl1.levelRequirement) or 0) <= limit.level
-		and calcLib.canGrantedEffectSupportActiveSkill(gem.grantedEffect, {
-			activeEffect = { grantedEffect = effect, gemData = gemData }, actor = U.env().player,
-			skillTypes = effect.skillTypes, minionSkillTypes = effect.minionSkillTypes,
-		})
-end
-
-local function priority(active, gem)
-	local matches, generic = 0, true
-	for tag in pairs(gem.tags) do
-		if tag ~= "support" then
-			generic = false
-			if active.tags[tag] then matches = matches + 1 end
-		end
-	end
-	if not generic and matches == 0 then return end
-	local stats = gem.grantedEffect.statSets[1].constantStats
-	for _, stat in ipairs(stats or {}) do
-		if stat[1]:find("cost") and stat[2] < 0 or stat[1]:find("damage") and stat[2] > 0 then
-			return matches + 4
-		end
-	end
-	return matches
+local function usableLevel(gem, limit, secondary)
+	return attrBudget.usableLevel(gem, limit, secondary)
 end
 
 function POBMCP.supportCandidates(selection, limit)
 	local active = resolve(selection.variantId or selection.skill, false)
-	local selected, families, candidates = {}, {}, {}
+	local selected, families, candidates, excludedTraps = {}, {}, {}, {}
 	for i, name in ipairs(selection.supports) do
 		local gem = resolve(name, true)
 		selected[gem.id], families[gem.gemFamily or gem.id] = true, i
 	end
 	for _, gem in pairs(U.build().data.gems) do
 		if available(gem, true) and not selected[gem.id] and not gem.tags.trigger and not gem.tags.conditional
-			and compatible(active, gem, limit) then
-			local rank = priority(active, gem)
+			and compat.compatible(active, gem, limit) then
+			local rank = compat.priority(active, gem)
 			if rank then
-				table.insert(candidates, { gem = gem, rank = rank, slot = families[gem.gemFamily or gem.id] })
+				local trap = guard.trapReason(active, gem)
+				if trap then
+					table.insert(excludedTraps, { name = gem.name, reason = trap })
+				else
+					table.insert(candidates, { gem = gem, rank = rank, slot = families[gem.gemFamily or gem.id] })
+				end
 			end
 		end
 	end
@@ -127,17 +99,21 @@ function POBMCP.supportCandidates(selection, limit)
 		if a.gem.Tier ~= b.gem.Tier then return a.gem.Tier > b.gem.Tier end
 		return a.gem.id < b.gem.id
 	end)
-	return candidates
+	table.sort(excludedTraps, function(a, b) return a.name < b.name end)
+	return candidates, excludedTraps
 end
 
 function M.gems_supports(args)
 	local active, limit = resolve(args.skill, false), bounds(args)
 	local matches = {}
 	for _, gem in pairs(U.build().data.gems) do
-		if available(gem, true, args.includeLineage) and compatible(active, gem, limit)
+		if available(gem, true, args.includeLineage) and compat.compatible(active, gem, limit)
 			and U.lower(gem.name):find(U.lower(args.query), 1, true) then
 			local row = helpers.supportRow(gem, args.role)
-			if row then table.insert(matches, row) end
+			if row then
+				row.qol, row.trap = guard.qolTag(gem), guard.trapReason(active, gem)
+				table.insert(matches, row)
+			end
 		end
 	end
 	table.sort(matches, function(a, b)
@@ -151,7 +127,7 @@ local function instance(gem, level)
 	return {
 		gemId = gem.id, level = level, quality = 0, enabled = true, enableGlobal1 = true,
 		corruptLevel = 0, corrupted = false,
-		enableGlobal2 = false, count = 1, statSet = { index = 1 }, statSetCalcs = { index = 1 },
+		enableGlobal2 = true, count = 1, statSet = { index = 1 }, statSetCalcs = { index = 1 },
 	}
 end
 
@@ -175,6 +151,14 @@ local function starterFor(gem, limit)
 end
 
 local function prepare(args, limit, warnings, secondary)
+	local isSecondary = args.includeInFullDPS == false or (secondary and args.includeInFullDPS ~= true)
+	local function compatible(target, support, bounds)
+		local active = target.gem or { grantedEffect = target.eff, name = target.eff.name, tags = {} }
+		if not compat.compatible(active, support, bounds) then return false end
+		local trap = guard.trapReason(active, support)
+		if trap then table.insert(warnings, support.name .. ": " .. trap) end
+		return true
+	end
 	local deps = { resolve = resolve, usableLevel = usableLevel, compatible = compatible, instance = instance }
 	local existing = secondary and helpers.findSourceGroup(U.build(), args) or nil
 	if existing then
@@ -187,18 +171,17 @@ local function prepare(args, limit, warnings, secondary)
 		return { _existing = existing, spec = args, gemList = helpers.populateGroupGems(first.gemData, eff, name, first, args, limit, deps) }
 	end
 	local gem = resolve(args.skill, false)
-	local level = args.gemLevel ~= nil and 1 or usableLevel(gem, limit)
+	local level = args.gemLevel ~= nil and 1 or usableLevel(gem, limit, isSecondary)
 	if not level and args.auto then
 		local starter = starterFor(gem, limit)
 		if not starter then U.fail("No eligible starter for %s with matching weapon requirements", gem.name) end
 		table.insert(warnings, gem.name .. " requires more levels or attributes. Using " .. starter.name)
-		gem, level = starter, usableLevel(starter, limit)
+		gem, level = starter, usableLevel(starter, limit, isSecondary)
 	end
 	if not level then U.fail("%s requires more levels or attributes (tier %d)", gem.name, gem.Tier) end
 	local count = args.count or 1
 	if type(count) ~= "number" or count < 1 or count % 1 ~= 0 then U.fail("Expected a positive integer skill count") end
-	local group = { enabled = true, includeInFullDPS = true, groupCount = count, mainActiveSkill = 1, mainActiveSkillCalcs = 1, gemList = { instance(gem, level) } }
-	if args.includeInFullDPS == false or secondary and args.includeInFullDPS ~= true then group.includeInFullDPS = false end
+	local group = { enabled = true, includeInFullDPS = not isSecondary, groupCount = count, mainActiveSkill = 1, mainActiveSkillCalcs = 1, gemList = { instance(gem, level) } }
 	helpers.applyGroupOptions(group, args, group.gemList[1], limit)
 	group.gemList = helpers.populateGroupGems(gem, gem.grantedEffect, gem.name, group.gemList[1], args, limit, deps)
 	U.build().skillsTab:ProcessSocketGroup(group)
@@ -223,7 +206,7 @@ local function optimise(group, limit)
 	local choices, used = {}, {}
 	for _, name in ipairs(pool) do
 		local gem = resolve(name, true, true)
-		if gem and compatible(active, gem, limit) then
+		if gem and compat.compatible(active, gem, limit) and not guard.trapReason(active, gem) then
 			table.insert(choices, gem)
 		end
 	end
@@ -231,10 +214,11 @@ local function optimise(group, limit)
 	while #group.gemList <= limit.slots do
 		local best
 		for _, gem in ipairs(choices) do
-			if not used[gem.gemFamily or gem.id] then
+			if not used[gem.gemFamily or gem.id] and attrBudget.fitsSupport(U.build(), gem, U.output()) then
 				table.insert(group.gemList, instance(gem, 1))
 				local value = refresh(group)
-				if value > score and applied(U.env().player.mainSkill, gem) and U.output().SpiritUnreserved >= 0 then
+				if value > score and compat.supportsApplied(group, active, gem) and U.output().SpiritUnreserved >= 0
+					and attrBudget.meetsAttrs(U.output()) then
 					best, score = gem, value
 				end
 				table.remove(group.gemList)

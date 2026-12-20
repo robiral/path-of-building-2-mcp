@@ -1,7 +1,7 @@
 local U = POBMCP.util
 local V = dofile(POBMCP_API_DIR .. "/path_value.lua")
 local M = {}
-local trials = { 0, 0, 2, 4, 4, 6, 8 }
+local trials = { 0, 0, 2, 4, 4, 6, 8, 8, 8, 8 }
 local attributes = { Str = "Strength", Dex = "Dexterity", Int = "Intelligence" }
 
 local function integer(value, min, max, label)
@@ -11,9 +11,19 @@ local function integer(value, min, max, label)
 	return value
 end
 
+local function questPoints(build, stage, level)
+	local total = 0
+	for _, quest in ipairs(build.data and build.data.questRewards or {}) do
+		if quest.questPoints and quest.Act <= (stage or 7) and level >= quest.AreaLevel then
+			total = total + quest.questPoints
+		end
+	end
+	return total
+end
+
 local function budget(args, build)
 	local level = integer(args.level or build.characterLevel, 1, build.characterLevel, "level")
-	local stage = args.stage and integer(args.stage, 1, 7, "stage")
+	local stage = args.stage and integer(args.stage, 1, 10, "stage")
 	local earned = 0
 	for index, threshold in ipairs({ 12, 25, 38, 50, 60, 65, 90 }) do
 		if level >= threshold then earned = trials[index] end
@@ -21,8 +31,9 @@ local function budget(args, build)
 	local _, asc, secondary = build.spec:CountAllocNodes()
 	local cap = math.min(earned, stage and trials[stage] or 8)
 	if build.spec.curAscendClassId == 0 then cap = 0 end
+	local maxPoints = level - 1 + (args.includeQuestPoints == true and questPoints(build, stage, level) or 0)
 	return {
-		points = integer(args.points or level - 1, 0, level - 1, "points"),
+		points = integer(args.points or maxPoints, 0, maxPoints, "points"),
 		ascendancyPoints = integer(args.ascendancyPoints or (stage and cap or asc + secondary), 0, cap, "ascendancyPoints"),
 	}
 end
@@ -45,7 +56,20 @@ end
 
 local function ordinary(node)
 	return node and (node.type == "Normal" or node.type == "Notable" or node.type == "Keystone"
-		or node.type == "Socket") and not node.isMultipleChoiceOption and not node.isFreeAllocate
+		or node.type == "Socket") and not node.isMultipleChoiceOption and not node.isGrantedPassive
+end
+
+local function sameAscendancy(spec, node)
+	return node.ascendancyName == spec.curAscendClassBaseName
+		or (spec.curAscendClass and node.ascendancyName == spec.curAscendClass.replace)
+end
+
+local function paidCost(path)
+	local cost = 0
+	for _, step in ipairs(path) do
+		if not step.isFreeAllocate then cost = cost + 1 end
+	end
+	return cost
 end
 
 local function route(spec, node, ws)
@@ -63,7 +87,7 @@ local function route(spec, node, ws)
 		if reason then return nil, reason end
 		return path
 	end
-	if not node.path or #node.path == 0 or node.ascendancyName and node.ascendancyName ~= spec.curAscendClassBaseName then
+	if not node.path or #node.path == 0 or node.ascendancyName and not sameAscendancy(spec, node) then
 		return
 	end
 	local path = node.path
@@ -97,9 +121,10 @@ function M.passives_search(args)
 		if ordinary(node) and (args.ascendancy == nil or args.ascendancy == (node.ascendancyName ~= nil))
 			and (args.allocated == nil or args.allocated == not not node.alloc) then
 			local path = node.alloc and {} or route(spec, node)
-			if path and U.matches(node.dn .. " " .. table.concat(node.sd or {}, " "), args.query) then
+			local selected = spec.hashOverrides[node.id] or node
+			if path and U.matches(selected.dn .. " " .. table.concat(selected.sd or {}, " "), args.query) then
 				local row = describe(spec, node)
-				row.path, row.cost, row.allocated = {}, #path, not not node.alloc
+				row.path, row.cost, row.allocated = {}, paidCost(path), not not node.alloc
 				for i = #path, 1, -1 do table.insert(row.path, path[i].id) end
 				table.insert(matches, row)
 			end
@@ -118,17 +143,36 @@ local function deficit(output)
 	return missing
 end
 
+local weaponKeys = { "sword", "axe", "dagger", "spear", "crossbow", "quarterstaff", "unarmed" }
+local mechanicKeys = { "bleed", "poison", "ignite", "ailment", "rage", "stance", "totem", "banner", "warcry", "companion", "spirit", "presence", "block", "deflection", "recoup", "critical" }
+local tagWeights = { attack = 2, spell = 2, projectile = 2, lightning = 2, fire = 2, cold = 2, melee = 2, minion = 2, chaos = 2,
+	physical = 2, sword = 2, axe = 2, dagger = 2, spear = 2, crossbow = 2, quarterstaff = 2, unarmed = 2, trap = 2, totem = 2,
+	banner = 2, warcry = 2, companion = 2, bleed = 1.5, poison = 1.5, ignite = 1.5, ailment = 1.5, ally = 1.5, presence = 1.5,
+	rage = 1.5, stance = 1.5, spirit = 1.5, block = 1.5, deflection = 1.5, recoup = 1.5, critical = 1 }
+local aliases = { ally = "allies", quarterstaff = "quarterstaves", warcry = "warcries" }
+
 local function profile(build, args)
-	local tags = {}
-	for _, gem in pairs(build.data.gems) do
-		if not gem.grantedEffect.support and U.lower(gem.name) == U.lower(args.skill) then
-			tags = gem.tags
-			break
-		end
-	end
-	local class = build.spec.curClass
+	local tags, class = {}, build.spec.curClass
 	local primary = class.base_int > class.base_str and class.base_int > class.base_dex and "Intelligence"
 		or class.base_dex > class.base_str and "Dexterity" or "Strength"
+	local gem = POBMCP.weaponProfiles and POBMCP.weaponProfiles.findGem(build.data, args.skill)
+	for _, g in pairs(not gem and args.skill and build.data.gems or {}) do
+		if not g.grantedEffect.support and U.lower(g.name) == U.lower(args.skill) then gem = g break end
+	end
+	if gem then
+		for k, v in pairs(gem.tags or {}) do if v then tags[k] = true end end
+		local req, desc = U.lower(gem.weaponRequirements or ""), U.lower(gem.name .. " " .. (gem.grantedEffect.description or ""))
+		for _, key in ipairs(weaponKeys) do if req:find(key, 1, true) then tags[key] = true end end
+		for _, key in ipairs(mechanicKeys) do if desc:find(key, 1, true) then tags[key] = true end end
+		if tags.minion or tags.companion or tags.banner or tags.warcry then tags.ally, tags.presence = true, true end
+		if tags.minion or tags.persistent or tags.companion then tags.spirit = true end
+		if tags.bleed or tags.poison or tags.ignite then tags.ailment = true end
+		if tags.active_blocking or req:find("shield", 1, true) then tags.block = true end
+		if primary == "Dexterity" or tags.sword or tags.dagger or tags.spear then tags.deflection = true end
+		if primary == "Intelligence" or tags.spell then tags.recoup = true end
+		if tags.sword then tags.stance = true end
+		if tags.sword or tags.dagger or tags.spear or tags.quarterstaff or tags.crossbow or tags.trap then tags.critical = true end
+	end
 	return { tags = tags, primary = primary, attribute = args.attribute,
 		goal = args.goal or "mixed", floors = args.floors }
 end
@@ -143,11 +187,11 @@ local function allocate(spec, node, limits, style, ws)
 	if not path then U.fail("Disconnected or unsupported passive %s", tostring(node and node.id)) end
 	local normal, asc, wsCounts, wsMax = remaining(spec, limits)
 	if ws > 0 then
-		local newWs = wsCounts[ws] + #path
+		local newWs = wsCounts[ws] + paidCost(path)
 		local cap = wsBudget(U.build())
 		if newWs > cap then U.fail("Weapon set %d passives exceed budget (%d)", ws, cap) end
 		if math.max(0, newWs - wsMax) > normal then U.fail("Passive path exceeds point budget") end
-	elseif #path > (node.ascendancyName and asc or normal) then
+	elseif paidCost(path) > (node.ascendancyName and asc or normal) then
 		U.fail("Passive path exceeds point budget")
 	end
 	local attribute = style.attribute or deficit(U.output()) or style.primary
@@ -174,11 +218,13 @@ end
 
 local function relevance(node, style, need)
 	if node.isAttribute then return need and 10 or 0.1, "attribute" end
-	local text = U.lower(node.dn .. " " .. table.concat(node.sd or {}, " "))
-	local score = node.type == "Notable" and 1 or 0
-	for _, tag in ipairs({ "attack", "spell", "projectile", "lightning", "fire", "cold", "melee", "minion", "chaos" }) do
-		if style.tags[tag] and text:find(tag, 1, true) then score = score + 2 end
+	local text, base = U.lower(node.dn .. " " .. table.concat(node.sd or {}, " ")), node.type == "Notable" and 1 or 0
+	local score = base
+	for tag, weight in pairs(tagWeights) do
+		local alt = aliases[tag]
+		if style.tags[tag] and (text:find(tag, 1, true) or alt and text:find(alt, 1, true)) then score = score + weight end
 	end
+	if score == base and style.tags.area and text:find("area", 1, true) then score = score + 1.5 end
 	if text:find("damage") or text:find("speed") or text:find("area of effect") then score = score + 1 end
 	if text:find("mana regeneration") or text:find("cost efficiency") then return score + 2, "sustain" end
 	if text:find("maximum life") or text:find("resistance") or text:find("evasion") or text:find("block")
@@ -211,21 +257,26 @@ local function shortlist(list, available, asc)
 	take(nil, limit)
 	return result
 end
+POBMCP.passiveRelevance = { profile = profile, score = relevance }
 
 local function candidates(spec, style, asc, available)
 	local list, need = {}, deficit(U.output())
 	for _, node in pairs(spec.nodes) do
-		if (node.ascendancyName ~= nil) == asc and node.pathDist and node.pathDist <= math.min(available, 7)
-			and (node.type == "Normal" or node.type == "Notable") and route(spec, node) then
-			local priority, kind = 0
-			for _, step in ipairs(node.path) do
-				if step.type == "Keystone" or step.type == "Socket" then priority = nil break end
-				local score, category = relevance(step, style, need)
-				priority = priority + score
-				if step == node then kind = category end
-			end
-			if priority then
-				table.insert(list, { node = node, priority = priority / #node.path, kind = kind, id = node.id, cost = #node.path })
+		if (node.ascendancyName ~= nil) == asc and node.pathDist and node.pathDist <= math.min(available + 1, 8)
+			and (node.type == "Normal" or node.type == "Notable") then
+			local path = route(spec, node)
+			local cost = path and paidCost(path)
+			if path and cost <= math.min(available, 7) then
+				local priority, kind = 0
+				for _, step in ipairs(path) do
+					if step.type == "Keystone" or step.type == "Socket" then priority = nil break end
+					local score, category = relevance(step, style, need)
+					priority = priority + score
+					if step == node then kind = category end
+				end
+				if priority then
+					table.insert(list, { node = node, priority = priority / #path, kind = kind, id = node.id, cost = cost, path = path })
+				end
 			end
 		end
 	end
@@ -248,9 +299,9 @@ local function additions(spec, path, attribute)
 end
 
 local function value(before, after, candidate, style)
-	local score, reason, defence = V.score(before, after, candidate.cost, style.goal, style.floors)
+	local score, reason, defence = V.score(before, after, math.max(candidate.cost, 1), style.goal, style.floors)
 	if reason == "Inconclusive sustained Boss DPS" and not before.sustainedDPS then
-		if defence > 0 or candidate.kind == "attribute" then return defence / candidate.cost end
+		if defence > 0 or candidate.kind == "attribute" then return defence / math.max(candidate.cost, 1) end
 	end
 	return score
 end
@@ -271,7 +322,7 @@ local function choose(build, style, asc, available, limits, measure)
 			spec:RestoreUndoState(state)
 			U.recalc()
 		else
-			local added = additions(spec, candidate.node.path, style.attribute or need or style.primary)
+			local added = additions(spec, candidate.path, style.attribute or need or style.primary)
 			after = V.snapshot(measure(calculate({ addNodes = added }, true)))
 		end
 		candidate.score = value(before, after, candidate, style)

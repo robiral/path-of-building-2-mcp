@@ -110,10 +110,20 @@ local function applyCharacter(args)
 		build.characterLevel = math.min(math.max(math.floor(args.level), 1), 100)
 		build.characterLevelAutoMode = false
 		build.controls.characterLevel:SetText(build.characterLevel)
+		if build.controls.levelScalingButton then
+			build.controls.levelScalingButton.label = "Manual"
+		end
 		table.insert(changed, "level")
 	end
 	if args.levelAutoMode ~= nil then
-		build.characterLevelAutoMode = args.levelAutoMode and true or false
+		if type(args.levelAutoMode) ~= "boolean" then
+			U.fail("levelAutoMode must be a boolean")
+		end
+		build.characterLevelAutoMode = args.levelAutoMode
+		if build.controls.levelScalingButton then
+			build.controls.levelScalingButton.label = args.levelAutoMode and "Auto" or "Manual"
+		end
+		table.insert(changed, "levelAutoMode")
 	end
 	build.configTab:BuildModList()
 	return changed

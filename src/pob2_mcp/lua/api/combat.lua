@@ -1,4 +1,5 @@
 local U = POBMCP.util
+local skills = dofile(POBMCP_API_DIR .. "/combat_skills.lua")
 local M = {}
 local enemies = { mapping = "None", boss = "Boss", pinnacle = "Pinnacle" }
 local allowed = {}
@@ -17,6 +18,9 @@ multiplierCombo companionInPresence conditionUsedSkillFromReadyStanceRecently ch
 bannerPlanted bannerValour conditionBleedAggravated multiplierWitheredStackCount conditionEnemyPinned
 conditionPinnedEnemyRecently conditionEnemyImmobilised conditionEnemyElectrocuted conditionImpaledRecently
 multiplierImpalesOnEnemy conditionOpenWeaknessEnemyPresence
+multiplierNearbyAlly TotalCompanionLife summonCompanionEnableBuffs summonCompanionEnableCurses
+conditionEnemyHasOpenWeakness conditionParriedRecently
+conditionUsingCharm conditionGainedFrenzyChargeRecently windDancerStacks
 ]]):gmatch("%S+") do
 	allowed[key] = true
 end
@@ -85,7 +89,7 @@ function M.combat_apply(args)
 	if config == nil then config = {} end
 	validate(config)
 	local enemy = enemyName(args)
-	for key in pairs(options) do tab.input[key] = config[key] end
+	for key, spec in pairs(options) do if config[key] ~= nil then tab.input[key] = config[key] else tab.input[key] = spec.defaultState end end
 	tab.input.enemyIsBoss = enemies[enemy]
 	calculate(tab)
 	return { enemy = enemy, config = config, hypothetical = true, warnings = U.warnings() }
@@ -119,7 +123,7 @@ end
 local maintained = {
 	["Arctic Armour"] = true, ["Alchemist's Boon"] = true, ["Overwhelming Presence"] = true,
 	Archmage = true, Transience = true, Discipline = true, Impurity = true, Warmth = true,
-	["Purity of Fire"] = true, ["Purity of Ice"] = true, ["Purity of Lightning"] = true,
+	["Purity of Fire"] = true, ["Purity of Ice"] = true, ["Purity of Lightning"] = true, ["Wind Dancer"] = true,
 }
 
 function POBMCP.maintainedBuff(effect)
@@ -168,16 +172,24 @@ local function sustain(output, warnings)
 		spiritUnreserved = output.SpiritUnreserved }
 	for _, pool in ipairs(pools) do
 		local key = pool == "EnergyShield" and "ES" or pool
-		local cost = output[key .. "Cost"] or 0
-		local rate = output[key .. "PerSecondCost"] or 0
 		local available = output[key .. "CostPayablePool"] or output[pool .. "Unreserved"] or output[pool]
+		local basePool = output[pool] or available
+		local rawPctCost, rawPctRate = output[key .. "PercentCost"], output[key .. "PercentPerSecondCost"]
+		local pctCost = rawPctCost and basePool and rawPctCost * basePool / 100 or 0
+		local pctRate = rawPctRate and basePool and rawPctRate * basePool / 100 or 0
+		local cost = (output[key .. "Cost"] or 0) + pctCost
+		local rate = (output[key .. "PerSecondCost"] or 0) + pctRate
+		local pctUnknown = (((rawPctCost or 0) > 0 or (rawPctRate or 0) > 0) and not basePool)
+			or (output[key .. "PercentHasCost"] and not rawPctCost)
+			or (output[key .. "PercentPerSecondHasCost"] and not rawPctRate)
 		local regen = output[pool .. "RegenRecovery"] or output[pool .. "Regen"]
 		local recovery = output["Net" .. pool .. "Regen"] or regen
 		local net = recovery and math.max(0, recovery)
-		if rate > 0 or cost > 0 or pool == "Mana" or output[key .. "HasCost"] or output[key .. "PerSecondHasCost"] then
+		if rate > 0 or cost > 0 or pool == "Mana" or output[key .. "HasCost"] or output[key .. "PerSecondHasCost"]
+			or output[key .. "PercentHasCost"] or output[key .. "PercentPerSecondHasCost"] or pctUnknown then
 			local fraction = 1
 			if (cost > 0 and not available) or output[key .. "HasCost"] and not output[key .. "Cost"]
-				or output[key .. "PerSecondHasCost"] and not output[key .. "PerSecondCost"] then
+				or output[key .. "PerSecondHasCost"] and not output[key .. "PerSecondCost"] or pctUnknown then
 				result.unknown = true
 				table.insert(warnings, pool .. " cost or payable pool unknown.")
 			elseif cost > 0 and cost > available then
@@ -203,11 +215,11 @@ local function sustain(output, warnings)
 	return result
 end
 
-local function uncertain(player, output)
+local function uncertain(player, output, companion)
 	if output.Minion then return "Minion survival and revival uptime unknown." end
 	for _, skill in ipairs(player.activeSkillList) do
 		local included = skill.socketGroup and skill.socketGroup.includeInFullDPS
-		if skill == player.mainSkill or included then
+		if skill == player.mainSkill or (included and skill ~= companion) then
 			if skill.activeEffect.grantedEffect.skillTypes[SkillType.Herald] then return "Herald damage rate unknown." end
 			if skill.triggeredBy or skill.skillData.triggered then return "Trigger rate and costs unknown." end
 			if skill ~= player.mainSkill then return "Secondary Full DPS costs and uptime unknown." end
@@ -216,9 +228,12 @@ local function uncertain(player, output)
 end
 
 local function measure(state, inspected, output)
-	local player, warnings = U.env().player, U.warnings()
+	local env = U.env()
+	local player = env.player
 	local skill = player.mainSkill
-	local resource = sustain(output, warnings)
+	local warnings = U.warnings()
+	local trap = skills.pairedTrapEstimate(U.build(), env, output, pools)
+	local resource = sustain(trap and trap.sustainOutput or output, warnings)
 	if (resource.spiritUnreserved or 0) < 0 then
 		for _, source in ipairs(inspected) do
 			if source.modeledUptime and (source.spiritFlat or source.spiritPercent) then
@@ -227,31 +242,36 @@ local function measure(state, inspected, output)
 		end
 	end
 	local flags = skill.activeEffect.statSet.skillFlags
-	local reason = uncertain(player, output)
+	local reason = uncertain(player, output, trap and trap.companion)
 	if reason then
 		resource.unknown = true
 		resource.sustainable = false
 		table.insert(warnings, reason)
 	end
 	local full = output.FullDPS or 0
-	local dps, metric = full, "FullDPS"
-	if full <= 0 then
-		if flags.showAverage or skill.skillData.showAverage or not output.CombinedDPS then
+	local dps, metric, dot = full, "FullDPS", output.FullDotDPS or 0
+	if trap then
+		dps, metric, dot = trap.dps, trap.metric, trap.dot
+		table.insert(warnings, "Paired trap cooldown-gated DPS used (AvgHit / Cooldown + DoT).")
+	elseif full <= 0 then
+		local avgFallback = skills.showAverageFallback(skill, flags, output)
+		if avgFallback then
+			dps, metric, dot = avgFallback.dps, avgFallback.metric, avgFallback.dot
+		elseif flags.showAverage or skill.skillData.showAverage or not output.CombinedDPS then
 			resource.unknown, resource.sustainable = true, false
 			dps, metric = 0, "unavailable"
 			table.insert(warnings, "No DPS rate available. Average hit excluded.")
 		else
-			dps, metric = output.CombinedDPS, "CombinedDPS"
+			dps, metric, dot = output.CombinedDPS, "CombinedDPS", output.TotalDotDPS or 0
 			table.insert(warnings, "No positive FullDPS. Using main skill CombinedDPS.")
 		end
 	end
 	local speed = output.Speed or 0
-	local interval = speed > 0 and math.max((output.Repeats or 1) / speed, output.Cooldown or 0) or nil
+	local cooldown = trap and trap.cooldown or output.Cooldown
+	local interval = trap and trap.cooldown or (speed > 0 and math.max((output.Repeats or 1) / speed, cooldown or 0) or nil)
 	local fraction = resource.fraction
 	local cycle = interval and fraction > 0 and interval / fraction or nil
 	local duration = output.Duration
-	local dot = output.FullDotDPS or 0
-	if metric == "CombinedDPS" then dot = output.TotalDotDPS or 0 end
 	local coverage = cycle and duration and math.min(1, duration / cycle) or nil
 	local baseDot = output.TotalDot or 0
 	local singleDot = baseDot > 0 and baseDot <= dot and coverage and duration > 0 and not resource.unknown
@@ -262,11 +282,11 @@ local function measure(state, inspected, output)
 	local overlap = flags.projectile or output.ProjectileSpeedMod ~= nil or dot > (singleDot and baseDot or 0)
 	if overlap then table.insert(warnings, "Actual overlap unknown. No extra hits or lingering ailments assumed.") end
 	return { name = state.name, reason = state.reason, config = state.config, warnings = warnings,
-		enemyLevel = U.env().enemyLevel,
+		enemyLevel = env.enemyLevel,
 		skill = skill.activeEffect.grantedEffect.name, sources = inspected, sustain = resource,
 		native = native(output), averageMode = not not (flags.showAverage or skill.skillData.showAverage),
 		overlapUnknown = not not overlap, fullDPS = full, components = output.SkillDPS or {}, metric = metric, dps = dps, dotDPS = dot,
-		duration = duration, cooldown = output.Cooldown, useInterval = interval, cycle = cycle,
+		duration = duration, cooldown = cooldown, useInterval = interval, cycle = cycle,
 		durationCoverage = coverage, activeSeconds = cycle and interval, idleSeconds = cycle and cycle - interval,
 		dotWeight = singleDot and coverage or nil }
 end

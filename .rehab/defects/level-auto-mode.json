@@ -1,0 +1,24 @@
+{
+  "root_cause": "PoB2 v0.26.0 runs EstimatePlayerProgress() inside RefreshStatList() after calcsTab:BuildOutput() without setting buildFlag, leaving mainOutput stale when characterLevelAutoMode changes characterLevel on a single frame. loadout_select also returned loadout_list() before U.recalc() and lacked weapon-set switching on activeItemSet.weaponSet, while set_character did not forward level_auto_mode.",
+  "prevention": "U.frame() captures build.characterLevel before OnFrame and runs one follow-up OnFrame when characterLevelAutoMode changes characterLevel. loadout_select and loadout_weapon_set validate weaponSet, update activeItemSet.weaponSet with PopulateSlots(), and call U.recalc() before returning loadout_list(). set_character forwards level_auto_mode with boolean validation in applyCharacter, and combat/damage-comparison guides document verified PoB2 v0.26.0 gaps.",
+  "scope": "Searched src/pob2_mcp and tests for characterLevelAutoMode, levelAutoMode, U.frame, U.loadXML, loadout_select, weaponSet and useSecondWeaponSet, and verified PoB2 v0.26.0 Build.lua, ItemsTab.lua, SkillsTab.lua and CalcSetup.lua. Fixed the three boundary gaps across util.lua, loadouts.lua and set_character/build.lua plus knowledge documentation.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob2_mcp/toolset_build.py",
+    "src/pob2_mcp/lua/api/build.lua",
+    "src/pob2_mcp/lua/api/util.lua",
+    "src/pob2_mcp/lua/api/loadouts.lua",
+    "src/pob2_mcp/knowledge/combat.md",
+    "src/pob2_mcp/knowledge/damage-comparison.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_level_auto_mode.py",
+    "command": "python -m pytest -q tests/test_level_auto_mode.py tests/test_loadouts.py tests/test_engine_build.py tests/test_guides.py",
+    "failure": "Enabling characterLevelAutoMode on a level 50 character with 0 allocated passives updated build.characterLevel to 1 while mainOutput Life remained stale at 683 instead of 65; loadout_select also returned stale sharedLevel before U.recalc() and could not switch weaponSet.",
+    "success": "All 6 tests passed with 0 skips. set_character(level_auto_mode=True) immediately updated level and Life (683 -> 65), explicit level=50 reset characterLevelAutoMode to false, XML export/reload preserved characterLevelAutoMode=true, loadout_select immediately scaled sharedLevel and mainOutput between level 1 and level 28, and weaponSet 1/2 switching updated stats, warnings and rejected invalid values.",
+    "mutation": "In src/pob2_mcp/lua/api/util.lua U.frame(), gated the auto-level second OnFrame check with 'false and build.characterLevelAutoMode and build.characterLevel ~= level'. Running pytest on tests/test_level_auto_mode.py::test_level_auto_mode_persists_and_scales failed at assert _life(engine) == ref_l1_life with assert 683 == 65 (exit 1). Restored exact line and re-ran the full proof command (6 passed, 0 skips).",
+    "sha256": "1758cb1aba42f491e751caaff8acf6ed8da7666655a2b1d298c51338a79f2d01"
+  }
+}

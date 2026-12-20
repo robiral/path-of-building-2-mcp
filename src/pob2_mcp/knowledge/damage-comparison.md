@@ -26,6 +26,15 @@
    `boss.sustainKnown` is false, leave sustain unverified. A zero estimate
    does not establish observed fight damage. Check defensive minimums with
    `combat_report(enemy="boss", floors=...)` before recommending a change.
+6. Inspect `engineGaps` on `damage_audit()` before concluding a skill, support,
+   passive or defense is stronger or weaker on PoE2 1.0 builds. `engineGaps`
+   flags PoB2 v0.26.0 model blind spots (empty `baseFlags` support drops,
+   missing `is_final_strike`, unparsed passives, unmapped gem/support stats,
+   Armour-to-Elemental pre-resistance scaling, Deflection flat-base/max-hit
+   caps and Companion/Squire presence splits) while preserving 100% native
+   PoB2 output fidelity across `configured.native`, `withoutCustomMods`,
+   `withoutConditions` and `boss`. Never rewrite native PoB2 numbers to
+   compensate; report the exact native figures alongside any `engineGaps` note.
 
 ## Historical example from Fubgun
 

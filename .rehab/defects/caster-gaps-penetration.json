@@ -1,0 +1,21 @@
+{
+  "root_cause": "gaps.lua did not detect Chronomancer Phased Form [28153] missing its delayed 30% recoil, Lich/Abyssal Lich Crystalline Phylactery [17788] unparsed SocketedJewelEffect (applying socketed jewels at 1x instead of 2x), unmapped stats on enabled non-main Tree:-granted active skills (Pyromantic Pact, Covenant of Beidat/Ghorr/K'Tash, Abyssal Apparition), or redundant Elemental Penetration supports when a skill deals zero elemental hit damage or target enemy elemental resistance is already at or below ElementalPenetrationMinimum; meanwhile support_guard.lua left Elemental Penetration unflagged on pure non-elemental skills like Essence Drain and Bone Cage.",
+  "prevention": "Extended gaps.lua M.inspect with phased_form_recoil and phylactery_jewel_effect defence caveats, deduplicated non-main Tree:-granted active skill unmapped_skill_stat scanning filtered by ENGINE_META_STATS (preserving clean Demon Form and Fire Spell on Hit), and penetration_floor_caveat evaluating HitAverage (including MainHand/OffHand and Minion outputs) against CalcOffence enemyDB resistance and ElementalPenetrationMinimum; extended support_guard.lua checkTrap to flag supports granting base_penetrate_elemental_resistances_% on active skills lacking fire/cold/lightning/elemental tags while keeping elemental skills unflagged and explicit gems_apply overrides non-blocking.",
+  "scope": "Audited gaps.lua, support_guard.lua, pinned PoB2 v0.26.0 CalcOffence.lua (lines 471-480, 829-841, 4520-4540), CalcSetup.lua (lines 1495-1530), ModParser.lua (lines 895-897, 3706), ItemsTab.lua (line 4054), Data/Skills/other.lua, Data/Skills/sup_int.lua, and all tree-granted active skills across Witch, Sorceress, and Warrior ascendancies.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/lua/api/gaps.lua",
+    "src/pob2_mcp/lua/api/support_guard.lua",
+    "tests/test_caster_gaps.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_caster_gaps.py",
+    "command": "python -m pytest -q tests/test_caster_gaps.py tests/test_engine_gaps.py tests/test_support_guard.py tests/test_damage_audit.py",
+    "failure": "Before repair, damage_audit omitted defence_or_companion_caveat entries for Phased Form [28153] and Crystalline Phylactery [17788], omitted tree_skill unmapped_skill_stat entries for Pyromantic Pact / Covenant of Beidat / Abyssal Apparition, and emitted no penetration_floor_caveat on Essence Drain + Elemental Penetration or 0%-res Spark/Fireball/Skeletal Arsonist; gems_supports left Elemental Penetration trap unset on Essence Drain and Bone Cage.",
+    "success": "All 13 tests across tests/test_caster_gaps.py, tests/test_engine_gaps.py, tests/test_support_guard.py, and tests/test_damage_audit.py passed in 32.08s with 0 skips (plus tests/test_audit_invariants.py 2 passed with 0 skips).",
+    "mutation": "Mutation 1 (AC14a) changed `if phased then` to `if false then` at src/pob2_mcp/lua/api/gaps.lua:260; test_caster_gaps_and_penetration_floor failed at `assert \"phased_form_recoil\" in chrono_caveats` (`AssertionError: assert 'phased_form_recoil' in {}`, exit 1); restored byte-exact (sha256 70f2bef0d4037eda3331c704a57cf5ae0570717637676bed2b9a815bb93b5b1e). Mutation 2 (AC14a) changed `if anyHit and anyEff then return end` to `if true then return end` at src/pob2_mcp/lua/api/gaps.lua:229; test_caster_gaps_and_penetration_floor failed at `assert len(ed_pen) == 1` (`AssertionError: assert 0 == 1`, exit 1); restored byte-exact (sha256 70f2bef0d4037eda3331c704a57cf5ae0570717637676bed2b9a815bb93b5b1e). Mutation 3 (AC14b) changed `if hasElementalPenetration(set) and not hasElementalTag(active) then` to `if false then` at src/pob2_mcp/lua/api/support_guard.lua:215; test_elemental_penetration_non_elemental_guard failed at `assert ed_row.get(\"trap\")` (`AssertionError: assert None`, exit 1); restored byte-exact (sha256 792df7106d8485d60098a5282429d28e065ed63b191bf49b23b44e5a8010d6f6). Re-ran full 13-test proof suite green.",
+    "sha256": "fbc79d31738f355f2a4a3dcddb70f7cba2aabcbb732a2465613aa03cb4f690a7"
+  }
+}

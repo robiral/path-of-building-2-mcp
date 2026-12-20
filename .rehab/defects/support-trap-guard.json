@@ -1,0 +1,21 @@
+{
+  "root_cause": "Automatic support selection in gems.lua only checked gem tags and calcLib compatibility, so supports with unmodeled flask-charge drain, life sacrifice, Rage consumption, long cooldown lockouts, or ModFlag damage modifiers on empty-baseFlags skills entered supportCandidates and support_search as high-rank candidates while QoL clear supports had no structured tag.",
+  "prevention": "Static gem inspection in support_guard.lua filters unmodeled consumable, Rage, heavy-cooldown, and empty-baseFlags ModFlag-mismatch traps out of POBMCP.supportCandidates and optimise while preserving valid flagged skills such as Earthquake with Concentrated Area, keeping explicit gems_apply overrides legal with warnings, and annotating trap and QoL metadata in gems_supports and support_search.",
+  "scope": "Searched src/pob2_mcp/lua/api and tests for supportCandidates, optimise, gems_supports, gems_apply, and supportSearch callers, and audited PoB2 v0.26.0 support and active skill data across sup_str.lua, sup_dex.lua, sup_int.lua, SkillStatMap.lua, and act_str.lua.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob2_mcp/lua/api/support_guard.lua",
+    "src/pob2_mcp/lua/api/gems.lua",
+    "src/pob2_mcp/lua/api/support_search.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_support_guard.py",
+    "command": "python -m pytest -q tests/test_support_guard.py tests/test_support_search.py tests/test_optional_supports.py",
+    "failure": "Before support_guard.lua, POBMCP.supportCandidates returned Concoct I/II, Ambrosia I/II, Rageforged I/II, Hourglass, Heavy Swing, and Concentrated Area for Perforate and Extraction for Spark, failing exclusion assertions.",
+    "success": "All eight tests across test_support_guard.py, test_support_search.py, and test_optional_supports.py passed with 0 skips; trap supports are excluded automatically, Earthquake retains Concentrated Area and Heavy Swing, explicit gems_apply equips traps with warnings, and gems_supports plus support_search expose QoL tags.",
+    "mutation": "Changed M.trapReason body in src/pob2_mcp/lua/api/support_guard.lua from return checkTrap(active, support) to return nil. tests/test_support_guard.py::test_excludes_flask_and_broken_flag_traps failed with AssertionError: Concoct I should be excluded for Perforate (exit 1). Restored exact original line, verified identical SHA-256 bytes, and reran tests green.",
+    "sha256": "a12f9f191b54dd24978456d860c7935b54006a7bca26186a19f607ad3a129758"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "root_cause": "equipment.lua resolved weaponRequirements with a first-comma substring heuristic that misrouted PoE2 1.0 dual-wield, shield-subtype, unarmed, minion Sceptre, Trap, Staff, and class-aware martial skills, filtered out Talisman bases lacking /Four, applied armour affixes to dual-wield Weapon 2 and Wand affixes to Sceptre, left weapons equipped for Unarmed, while scaling.lua ignored skillTypes on empty-baseFlags skills like Perforate and passives.lua omitted PoE2 1.0 archetype keywords.",
+  "prevention": "Centralized deterministic gem and all-27 weaponRequirements resolution in weapon_profiles.lua, wired Talisman base selection, Buckler/Armoured Shield tag filters, Staff vs Quarterstaff tag matching, Sceptre and dual-wield Weapon 2 affix groups, and Unarmed slot clearing in equipment.lua, added skillTypes fallback and Bleed/Ailment/Accuracy/Crit groups in scaling.lua, and added gated PoE2 1.0 archetype keywords in passives.lua, all verified by native PoB2 engine tests in tests/test_weapon_profiles.py.",
+  "scope": "Audited equipment.lua, passives.lua, scaling.lua, and read-only PoB2 v0.26.0 Data/Gems.lua and Data/Bases/*.lua across all 27 distinct weaponRequirements strings, minion and trap gems, Shield/Staff/Talisman/Trap/Sceptre bases, and empty-baseFlags skills. Preserved passives.lua budget(), starting-node routing, Bow+Quiver, Wand+Focus, and Titan Rolling Slam progression.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "src/pob2_mcp/lua/api/weapon_profiles.lua",
+    "src/pob2_mcp/lua/api/equipment.lua",
+    "src/pob2_mcp/lua/api/passives.lua",
+    "src/pob2_mcp/lua/api/scaling.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_weapon_profiles.py",
+    "command": "python -m pytest -q tests/test_weapon_profiles.py tests/test_equipment.py tests/test_scaling.py tests/test_passives.py tests/test_ascendancy_scaling.py",
+    "failure": "Before repair, equipment_apply failed to find non-/Four Talisman bases, equipped Shield instead of dual One Hand Swords for Dual Swords, equipped Wand instead of +100 Spirit Sceptre for Skeletal Sniper, left weapons equipped on Unarmed, omitted Buckler vs Armoured Shield tag filtering, and scaling.lua missed Melee/Area fallback on empty-baseFlags skills.",
+    "success": "All 10 tests across test_weapon_profiles.py, test_equipment.py, test_scaling.py, test_passives.py, and test_ascendancy_scaling.py passed with 0 skips covering all 27 weaponRequirements, Sceptre Spirit, Unarmed clearing, empty-baseFlags Perforate scaling, and 1.0 passive relevance; test_melee_progression.py also passed.",
+    "mutation": "Changed `if exact then` to `if false and exact then` in src/pob2_mcp/lua/api/weapon_profiles.lua so exact weaponRequirements fell through to class martial defaults. Ran `python -m pytest -q tests/test_weapon_profiles.py::test_1_0_weapon_profiles` and observed failure on Gladiator's Prowess at `assert 'Shield' == 'One Hand Sword'` (exit 1). Restored exact original line and re-ran full proof command green.",
+    "sha256": "02bb8af23cbf0c8be66879268d593c65e68e2fd43940d47a87a260063730e4ba"
+  }
+}

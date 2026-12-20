@@ -1,5 +1,6 @@
 local U = POBMCP.util
 local equip = dofile(POBMCP_API_DIR .. "/planner_items.lua")
+local compat = POBMCP.gemCompat or dofile(POBMCP_API_DIR .. "/gem_compat.lua")
 local json = require("dkjson")
 
 local function newReport()
@@ -76,16 +77,12 @@ local function instance(gem, entry, r)
 		if quality > 23 then quality = 0 end
 	end
 	return { gemId = gem.id, level = level, quality = quality, enabled = true, note = entry.additional_text,
-		enableGlobal1 = true, enableGlobal2 = false, count = 1, corrupted = false, corruptLevel = 0,
+		enableGlobal1 = true, enableGlobal2 = true, count = 1, corrupted = false, corruptLevel = 0,
 		statSet = { index = 1 }, statSetCalcs = { index = 1 } }
 end
 
 local function compatible(active, gem)
-	local effect = active.grantedEffect
-	return calcLib.canGrantedEffectSupportActiveSkill(gem.grantedEffect, {
-		activeEffect = { grantedEffect = effect, gemData = active }, actor = U.env().player,
-		skillTypes = effect.skillTypes, minionSkillTypes = effect.minionSkillTypes,
-	})
+	return compat.compatible(active, gem, { maxTier = math.huge, level = math.huge })
 end
 
 local function addSupports(group, active, gems, entry, index, r)

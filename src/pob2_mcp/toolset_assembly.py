@@ -9,7 +9,7 @@ from .app import run, run_text, server, to_text
 from .synergy.consistency import analyze_build_mechanics, diff_mechanic_consistency
 from .toolset_budget import Label
 
-Stage = Annotated[int, Field(ge=1, le=7)]
+Stage = Annotated[int, Field(ge=1, le=10)]
 Level = Annotated[int, Field(ge=1, le=100)]
 Limit = Annotated[int, Field(ge=1, le=100)]
 Enemy = Literal["mapping", "boss", "pinnacle"]
@@ -96,6 +96,7 @@ class Passives(Edit):
     weaponSet: Literal[0, 1, 2, 3] | None = None
     goal: Goal = DEFAULT_GOAL
     floors: PassiveFloors | None = None
+    includeQuestPoints: bool = False
 
 
 class Combat(Edit):
@@ -202,11 +203,11 @@ async def assemble_build(
     combat: Combat | None = None,
 ) -> str:
     """Apply one or more edits to the current build in argument order with one undo.
-    Use stage 1-6 for acts or 7 for endgame. For automatic choices supply auto and skill per edit.
+    Use stage 1-6 for acts or 7-10 for endgame. For automatic choices supply auto and skill per edit.
     Passives refund before allocation and accept weaponSet 0-3. Equipment accepts slot/raw items,
     auto gear and weaponSet 1-3. Gems replace the main group (use preserveSecondary=true or addGroups
     to keep/add secondary enabler groups, socketedSkills for Meta 5-socket groups, and gemLevel/quality/weaponSets).
-    Automatic passive choices default to mixed. Set goal and floors to customize.
+    Supplying groups replaces ordinary groups. Automatic passive choices default to mixed. Set goal and floors to customize.
     Combat replaces supported conditions. Check returned stats, warnings, editImpact and mechanicAudit before exporting.
     """
     changes = dict(passives=passives, equipment=equipment, gems=gems, combat=combat)

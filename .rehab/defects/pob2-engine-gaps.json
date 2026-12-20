@@ -1,0 +1,20 @@
+{
+  "root_cause": "PoB2 v0.26.0 ships 1.0 skills with empty baseFlags, PerformsFinalStrike skills lacking is_final_strike, unparsed passive tree lines with mod.extra, unmapped gem quality and support stats, and Armour-to-Elemental/Deflection/Companion calculation caveats, while damage_audit reported native outputs without surfacing those silent modeling gaps.",
+  "prevention": "Added read-only runtime gap inspection in gaps.lua invoked by damage_audit.lua before compare mutates config, reporting structured engineGaps for empty_base_flags, missing_final_strike, unparsed_passive, unmapped_skill_stat, and defence_or_companion_caveat while leaving native PoB2 outputs unaltered and gated by engine regression tests.",
+  "scope": "Inspected damage_audit.lua and pinned PoB2 v0.26.0 runtime modules (CalcActiveSkill.lua, PassiveTree.lua, CalcDefence.lua, CalcPerform.lua, Data.lua, SkillStatMap.lua, and 1.0 skill/tree datasets). Verified all five gap categories dynamically without hardcoding skill or passive names and without mutating build or env state.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/lua/api/gaps.lua",
+    "src/pob2_mcp/lua/api/damage_audit.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_engine_gaps.py",
+    "command": "python -m pytest -q tests/test_engine_gaps.py tests/test_damage_audit.py",
+    "failure": "Before gaps.lua, damage_audit returned no engineGaps field and silently reported Perforate with Heavy Swing, Concentrated Area, Ancestral Crescendo, Haemocrystals, Find Weakness, Champion of Theopolis, Spirit of Daresso, Lead the Crusade, Target: Cadigan's Forge, and Armour-to-Elemental/Deflection/Companion caveats without warning.",
+    "success": "All 7 tests across tests/test_engine_gaps.py and tests/test_damage_audit.py passed with 0 skips; Perforate and Knight/Infiltrator builds surfaced all five gap codes with zero state mutation and unaltered native DPS, while clean Earthquake and Tempest Flurry builds produced no false positives.",
+    "mutation": "Mutation 1 changed `if #missing > 0 then` to `if false then` in gaps.lua; test_perforate_and_unparsed_passives failed at `assert len(empty_gaps) == 1` (`assert 0 == 1`, exit 1). Mutation 2 changed `if #unparsed > 0 then` to `if false then` in gaps.lua; test_unparsed_ascendancy_and_defence_caveats failed at `assert \"Champion of Theopolis\" in by_subject` (`in {}`, exit 1). Reversed each exact line, verified identical file byte sha256, and re-ran green.",
+    "sha256": "e94e3bcd29154935407ef7eaebd4b1b024f736481fef224904d69da56e26948a"
+  }
+}
