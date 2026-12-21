@@ -1,0 +1,19 @@
+{
+  "root_cause": "lupa 2.9 bundles LuaJIT 2.1.1795877850, whose lj_lex_setup skips only POSIX #! shebang lines and rejects leading #@ directives with 'unexpected symbol near \"#\"'. Path of Building PoE2's Launch.lua and six other vendor files start with #@ directives, and luasyntax.downlevel returned None whenever no compound-assignment, safe-navigation, continue, or lambda syntax was present, passing #@ directly to LuaJIT loadfile.",
+  "prevention": "luasyntax._comment_directive rewrites any leading non-#! # line (preserving an optional UTF-8 BOM and line count) to a Lua comment (--#...) at the start of downlevel without _rewrite_continue clearing changed=True. tokenize also skips an optional UTF-8 BOM and #! shebang line. Regression tests in tests/test_luasyntax.py assert directly on downlevel output (including BOM, CRLF, comment-only continue, and loop continue cases) so both lupa 2.8 and lupa 2.9+ catch recurrence.",
+  "scope": "Scanned all 1,421 .lua files under vendor/PathOfBuilding-PoE2 (v0.26.0; 7 start with #@: src/HeadlessWrapper.lua, src/Launch.lua, src/LaunchInstall.lua, src/UpdateApply.lua, src/UpdateCheck.lua, src/Export/browse.lua, src/Export/Launch.lua; 0 parse failures after downlevel under lupa 2.9 / LuaJIT 2.1.1795877850) and all 30 .lua files under src/pob2_mcp/lua (0 hash headers, 0 parse failures under lupa 2.9). Checked all Lua loading paths in src/pob2_mcp (single shared boundary: luasyntax.downlevel via PobEngine._load_source).",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/luasyntax.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_luasyntax.py",
+    "command": "python -m pytest -q tests/test_luasyntax.py",
+    "failure": "CI tests job on main run 50868554093 (lupa 2.9 / LuaJIT 2.1.1795877850) failed with lupa.luajit21.LuaError: [string \"<python>\"]:120: Launch.lua:1: unexpected symbol near '#'. With _comment_directive disabled via mutation, test_simplegraphic_header_commented_out fails in tests/test_luasyntax.py.",
+    "success": "26 passed in 0.08s on local .venv (lupa 2.8) across tests/test_luasyntax.py and tests/test_continue.py; all 1,421 vendor + 30 bundled Lua files parsed with 0 errors under isolated uv run --with lupa>=2.9 (LuaJIT 2.1.1795877850); 42 passed in 13.42s across test_luasyntax, test_continue, test_sandbox, test_engine_build, and test_engine_calc under lupa>=2.9.",
+    "mutation": "Replaced the condition in _comment_directive with 'if False:' and ran tests/test_luasyntax.py: exited 1 (test_simplegraphic_header_commented_out failed). Restored src/pob2_mcp/luasyntax.py byte-for-byte (sha256 242178e0b7eef3275f07a4e57d336878f1fc23dcf85a4eb08f2b93817497810e) and reran: ......................                                                   [100%]\n22 passed in 0.05s.",
+    "sha256": "67413ace1a1bd15ef494de4ab5e3031ca50c0a9e9a0dbd1ac91d1f8cb73ec60e"
+  }
+}
