@@ -1443,5 +1443,3 @@ Executed by a **Fresh Isolated Lead** (Session 14, `6 <= 8` dispatches: `4` para
   5. `verify_changes.py` & `--audit-defects`: `0 failures` (`--fix` N/A on feature commit).
   6. `check_continuity.py`: pass (`controls=40, routes=22, skills=2`); `.rehab-baseline.json` SHA-256 unchanged (`3075d1edc64807f5215678915433dcfd9d22a4f04589a55ab73e29dcd14ebd7a`); `vendor/PathOfBuilding-PoE2` clean.
 - **Next Handoff:** Parent coordinator runs Section 14.2 full 79-file `pytest` suite, privacy/hygiene audit, and owner-authorized push of `feat/ascendancy-build-gauntlet`.
-
-
