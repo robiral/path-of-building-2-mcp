@@ -225,7 +225,7 @@
         "Oracle",
         "Shaman"
       ],
-      "status": "pending",
+      "status": "completed",
       "focus": "Projectiles/Tailwind/Mirage, Poison/Flask sustain, MoM/Harmony/Unlucky-Enemy/Totems, Talisman Shapeshift/Rage/Adaptation"
     }
   ],
@@ -5930,36 +5930,987 @@
       "batch": 8,
       "className": "Ranger",
       "ascendancy": "Deadeye",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "lightning_arrow_tailwind_far_shot_deadeye",
+          "name": "Lightning Arrow Tailwind & Far Shot Crit Bow Deadeye",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/ranger/deadeye/lightning_arrow_tailwind_far_shot_deadeye.xml",
+          "reportPath": "docs/gauntlet/builds/ranger/deadeye/lightning_arrow_tailwind_far_shot_deadeye_report.md",
+          "primarySkill": "Lightning Arrow",
+          "weaponSetup": "2H Bow (Warmonger Bow) + Quiver (Visceral Quiver)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Deadeye",
+            "https://poe2db.tw/us/Gathering_Winds",
+            "https://poe2db.tw/us/Endless_Munitions",
+            "https://poe2db.tw/us/Mirage_Deadeye",
+            "https://poe2db.tw/us/Lightning_Arrow",
+            "https://poe2db.tw/us/Lightning_Rod",
+            "https://poe2db.tw/us/Stormcaller_Arrow",
+            "https://poe2db.tw/us/Warmonger_Bow",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/ranger-builds",
+            "https://mobalytics.gg/poe-2/profile/fubgun",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+lightning+arrow+deadeye+build+guide"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Mirage Deadeye",
+            "defence_or_companion_caveat: Deflection"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 6.0,
+                "sustained_boss_dps": 3.5,
+                "survivability_recovery": 3.8,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 7.5,
+                "overall": 5.47
+              },
+              "sustainedDps": 3516.0,
+              "burstDps": 9275.1,
+              "life": 2317,
+              "es": 250,
+              "maxHits": {
+                "phys": 2627,
+                "fire": 5239,
+                "cold": 4504,
+                "lightning": 4504,
+                "chaos": 2571
+              },
+              "resists": {
+                "fire": 54,
+                "cold": 46,
+                "lightning": 46,
+                "chaos": 5
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 8.1,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.5,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 7.8,
+                "overall": 7.47
+              },
+              "sustainedDps": 80408.5,
+              "burstDps": 80408.5,
+              "life": 2389,
+              "es": 3914,
+              "maxHits": {
+                "phys": 6537,
+                "fire": 22511,
+                "cold": 22511,
+                "lightning": 22511,
+                "chaos": 17384
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-22 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 8.3,
+                "sustained_boss_dps": 7.6,
+                "survivability_recovery": 7.6,
+                "budget_progression": 6.6,
+                "pob2_accuracy": 7.9,
+                "overall": 7.58
+              },
+              "sustainedDps": 142306.6,
+              "burstDps": 142306.6,
+              "life": 2403,
+              "es": 3701,
+              "maxHits": {
+                "phys": 6343,
+                "fire": 24416,
+                "cold": 24416,
+                "lightning": 24416,
+                "chaos": 17723
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 78,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~40-55 Div)"
+            }
+          }
+        },
+        {
+          "slug": "ice_shot_point_blank_bullseye_deadeye",
+          "name": "Ice Shot Point Blank & Bullseye Mark-Crit Bow Deadeye",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/ranger/deadeye/ice_shot_point_blank_bullseye_deadeye.xml",
+          "reportPath": "docs/gauntlet/builds/ranger/deadeye/ice_shot_point_blank_bullseye_deadeye_report.md",
+          "primarySkill": "Ice Shot",
+          "weaponSetup": "2H Bow (Fanatic Bow) + Quiver (Visceral Quiver)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Deadeye",
+            "https://poe2db.tw/us/Gathering_Winds",
+            "https://poe2db.tw/us/Called_Shots",
+            "https://poe2db.tw/us/Bullseye",
+            "https://poe2db.tw/us/Ice_Shot",
+            "https://poe2db.tw/us/Freezing_Salvo",
+            "https://poe2db.tw/us/Snipe",
+            "https://poe2db.tw/us/Sniper%27s_Mark",
+            "https://poe2db.tw/us/Fanatic_Bow",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/ranger-builds",
+            "https://mobalytics.gg/poe-2/profile/fubgun",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+ice+shot+snipe+deadeye+build+guide"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Called Shots",
+            "defence_or_companion_caveat: Deflection"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.8,
+                "sustained_boss_dps": 4.0,
+                "survivability_recovery": 3.8,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 7.3,
+                "overall": 5.48
+              },
+              "sustainedDps": 5182.6,
+              "burstDps": 11239.5,
+              "life": 2317,
+              "es": 250,
+              "maxHits": {
+                "phys": 2627,
+                "fire": 5239,
+                "cold": 4504,
+                "lightning": 4504,
+                "chaos": 2571
+              },
+              "resists": {
+                "fire": 54,
+                "cold": 46,
+                "lightning": 46,
+                "chaos": 5
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.3,
+                "map_clear_qol": 7.9,
+                "sustained_boss_dps": 7.4,
+                "survivability_recovery": 7.5,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 7.5,
+                "overall": 7.43
+              },
+              "sustainedDps": 107745.3,
+              "burstDps": 107745.3,
+              "life": 2389,
+              "es": 3914,
+              "maxHits": {
+                "phys": 6537,
+                "fire": 22511,
+                "cold": 22511,
+                "lightning": 22511,
+                "chaos": 17384
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-22 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.6,
+                "map_clear_qol": 8.1,
+                "sustained_boss_dps": 8.0,
+                "survivability_recovery": 7.6,
+                "budget_progression": 6.6,
+                "pob2_accuracy": 7.6,
+                "overall": 7.58
+              },
+              "sustainedDps": 214986.0,
+              "burstDps": 214986.0,
+              "life": 2403,
+              "es": 3701,
+              "maxHits": {
+                "phys": 6343,
+                "fire": 24416,
+                "cold": 24416,
+                "lightning": 24416,
+                "chaos": 17723
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 78,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~40-55 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "ranger/pathfinder",
       "batch": 8,
       "className": "Ranger",
       "ascendancy": "Pathfinder",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "poisonburst_overwhelming_toxicity_pathfinder",
+          "name": "Poisonburst Overwhelming Toxicity Bow Pathfinder",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/ranger/pathfinder/poisonburst_overwhelming_toxicity_pathfinder.xml",
+          "reportPath": "docs/gauntlet/builds/ranger/pathfinder/poisonburst_overwhelming_toxicity_pathfinder_report.md",
+          "primarySkill": "Poisonburst Arrow",
+          "weaponSetup": "2H Bow (Chieftain Bow) + Toxic Quiver",
+          "researchLinks": [
+            "https://poe2db.tw/us/Pathfinder",
+            "https://poe2db.tw/us/Overwhelming_Toxicity",
+            "https://poe2db.tw/us/Sustainable_Practices",
+            "https://poe2db.tw/us/Relentless_Pursuit",
+            "https://poe2db.tw/us/Running_Assault",
+            "https://poe2db.tw/us/Poisonburst_Arrow",
+            "https://poe2db.tw/us/Toxic_Growth",
+            "https://poe2db.tw/us/Gas_Arrow",
+            "https://poe2db.tw/us/Chieftain_Bow",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/ranger-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+pathfinder+poisonburst+arrow+overwhelming+toxicity+build+guide"
+          ],
+          "engineGaps": [
+            "defence_or_companion_caveat: Armour-to-Elemental",
+            "evasion_to_elemental: Evasion-to-Elemental"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 6.0,
+                "sustained_boss_dps": 4.0,
+                "survivability_recovery": 4.5,
+                "budget_progression": 7.2,
+                "pob2_accuracy": 7.2,
+                "overall": 5.65
+              },
+              "sustainedDps": 3897.7,
+              "burstDps": 5908.3,
+              "life": 2520,
+              "es": 1176,
+              "maxHits": {
+                "phys": 3696,
+                "fire": 13395,
+                "cold": 13395,
+                "lightning": 13395,
+                "chaos": 3108
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.8,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.3,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 8.1,
+                "overall": 7.43
+              },
+              "sustainedDps": 98594.3,
+              "burstDps": 98594.3,
+              "life": 1876,
+              "es": 3346,
+              "maxHits": {
+                "phys": 5222,
+                "fire": 19160,
+                "cold": 19160,
+                "lightning": 19160,
+                "chaos": 14196
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-22 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.5,
+                "map_clear_qol": 8.1,
+                "sustained_boss_dps": 7.7,
+                "survivability_recovery": 7.6,
+                "budget_progression": 6.6,
+                "pob2_accuracy": 8.1,
+                "overall": 7.6
+              },
+              "sustainedDps": 172304.8,
+              "burstDps": 172304.8,
+              "life": 1892,
+              "es": 3525,
+              "maxHits": {
+                "phys": 5417,
+                "fire": 22163,
+                "cold": 22163,
+                "lightning": 22163,
+                "chaos": 15227
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 78,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~45-60 Div)"
+            }
+          }
+        },
+        {
+          "slug": "fulminating_concoction_elixirs_pathfinder",
+          "name": "Fulminating Concoction Elixirs Buckler Pathfinder",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/ranger/pathfinder/fulminating_concoction_elixirs_pathfinder.xml",
+          "reportPath": "docs/gauntlet/builds/ranger/pathfinder/fulminating_concoction_elixirs_pathfinder_report.md",
+          "primarySkill": "Fulminating Concoction",
+          "weaponSetup": "Unarmed (Empty Weapon 1) + Desert Buckler (Weapon 2)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Pathfinder",
+            "https://poe2db.tw/us/Brew_Concoction",
+            "https://poe2db.tw/us/Fulminating_Concoction",
+            "https://poe2db.tw/us/Enduring_Elixirs",
+            "https://poe2db.tw/us/Sustainable_Practices",
+            "https://poe2db.tw/us/Relentless_Pursuit",
+            "https://poe2db.tw/us/Alchemist's_Boon",
+            "https://poe2db.tw/us/Desert_Buckler",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/ranger-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+pathfinder+fulminating+concoction+build+guide"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Fulminating Concoction",
+            "unparsed_passive: Enduring Elixirs",
+            "defence_or_companion_caveat: Armour-to-Elemental",
+            "evasion_to_elemental: Evasion-to-Elemental"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.5,
+                "sustained_boss_dps": 4.4,
+                "survivability_recovery": 4.5,
+                "budget_progression": 7.4,
+                "pob2_accuracy": 5.5,
+                "overall": 5.38
+              },
+              "sustainedDps": 0,
+              "burstDps": 29505.4,
+              "life": 2552,
+              "es": 714,
+              "maxHits": {
+                "phys": 3427,
+                "fire": 11887,
+                "cold": 11887,
+                "lightning": 7321,
+                "chaos": 2909
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 57,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.5,
+                "sustained_boss_dps": 6.4,
+                "survivability_recovery": 7.5,
+                "budget_progression": 7.3,
+                "pob2_accuracy": 6.6,
+                "overall": 7.08
+              },
+              "sustainedDps": 0,
+              "burstDps": 88066.9,
+              "life": 2087,
+              "es": 2934,
+              "maxHits": {
+                "phys": 5279,
+                "fire": 18764,
+                "cold": 18764,
+                "lightning": 18764,
+                "chaos": 14216
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~12-18 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.4,
+                "map_clear_qol": 7.7,
+                "sustained_boss_dps": 6.6,
+                "survivability_recovery": 7.9,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 6.6,
+                "overall": 7.2
+              },
+              "sustainedDps": 0,
+              "burstDps": 103133.7,
+              "life": 2088,
+              "es": 2892,
+              "maxHits": {
+                "phys": 5236,
+                "fire": 20730,
+                "cold": 22464,
+                "lightning": 22464,
+                "chaos": 16829
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 80,
+                "lightning": 80,
+                "chaos": 79
+              },
+              "budget": "Mid-High Endgame (~30-42 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "druid/oracle",
       "batch": 8,
       "className": "Druid",
       "ascendancy": "Oracle",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "unseen_path_inevitable_crit_plant_oracle",
+          "name": "Unseen Path Inevitable Crit Plant Oracle",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/druid/oracle/unseen_path_inevitable_crit_plant_oracle.xml",
+          "reportPath": "docs/gauntlet/builds/druid/oracle/unseen_path_inevitable_crit_plant_oracle_report.md",
+          "primarySkill": "Thrashing Vines",
+          "weaponSetup": "1H Wand (Dueling Wand) + Focus (Tasalian Focus)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Oracle",
+            "https://poe2db.tw/us/The_Unseen_Path",
+            "https://poe2db.tw/us/Forced_Outcome",
+            "https://poe2db.tw/us/The_Lesser_Harm",
+            "https://poe2db.tw/us/Fateful_Vision",
+            "https://poe2db.tw/us/Thrashing_Vines",
+            "https://poe2db.tw/us/Entangle",
+            "https://poe2db.tw/us/Thunderstorm",
+            "https://poe2db.tw/us/Wildsurge_Incantation",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/druid-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+oracle+thrashing+vines+entangle+plant+build+guide"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Align Fate",
+            "unparsed_passive: The Lesser Harm"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.2,
+                "map_clear_qol": 5.6,
+                "sustained_boss_dps": 4.5,
+                "survivability_recovery": 5.4,
+                "budget_progression": 7.2,
+                "pob2_accuracy": 7.4,
+                "overall": 5.88
+              },
+              "sustainedDps": 9634.4,
+              "burstDps": 9634.4,
+              "life": 2644,
+              "es": 3422,
+              "maxHits": {
+                "phys": 6066,
+                "fire": 21664,
+                "cold": 21664,
+                "lightning": 21664,
+                "chaos": 6500
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 33
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.4,
+                "map_clear_qol": 7.4,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.7,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 8.0,
+                "overall": 7.45
+              },
+              "sustainedDps": 73937.0,
+              "burstDps": 73937.0,
+              "life": 2346,
+              "es": 6583,
+              "maxHits": {
+                "phys": 8929,
+                "fire": 35716,
+                "cold": 35716,
+                "lightning": 35716,
+                "chaos": 23490
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 78,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "Mid Endgame (~15-22 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.6,
+                "map_clear_qol": 7.5,
+                "sustained_boss_dps": 7.5,
+                "survivability_recovery": 7.9,
+                "budget_progression": 6.6,
+                "pob2_accuracy": 8.0,
+                "overall": 7.52
+              },
+              "sustainedDps": 121105.7,
+              "burstDps": 121105.7,
+              "life": 2365,
+              "es": 6975,
+              "maxHits": {
+                "phys": 9340,
+                "fire": 37360,
+                "cold": 37360,
+                "lightning": 37360,
+                "chaos": 24385
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 78,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~45-60 Div)"
+            }
+          }
+        },
+        {
+          "slug": "entwined_realities_lunar_wolf_talisman_oracle",
+          "name": "Entwined Realities Lunar Wolf Talisman Oracle",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/druid/oracle/entwined_realities_lunar_wolf_talisman_oracle.xml",
+          "reportPath": "docs/gauntlet/builds/druid/oracle/entwined_realities_lunar_wolf_talisman_oracle_report.md",
+          "primarySkill": "Lunar Assault",
+          "weaponSetup": "2H Talisman (Alpha Talisman — Grants Skill: Level 20 Shred)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Oracle",
+            "https://poe2db.tw/us/Entwined_Realities",
+            "https://poe2db.tw/us/The_Unseen_Path",
+            "https://poe2db.tw/us/Forced_Outcome",
+            "https://poe2db.tw/us/The_Lesser_Harm",
+            "https://poe2db.tw/us/Lunar_Assault",
+            "https://poe2db.tw/us/Cross_Slash",
+            "https://poe2db.tw/us/Shred",
+            "https://poe2db.tw/us/Alpha_Talisman",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/druid-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+druid+oracle+werewolf+lunar+assault+shred+talisman+build+guide"
+          ],
+          "engineGaps": [
+            "unparsed_passive: The Lesser Harm"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 5.0,
+                "map_clear_qol": 5.6,
+                "sustained_boss_dps": 4.4,
+                "survivability_recovery": 4.8,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 7.8,
+                "overall": 5.77
+              },
+              "sustainedDps": 8867.3,
+              "burstDps": 8867.3,
+              "life": 2528,
+              "es": 1705,
+              "maxHits": {
+                "phys": 4233,
+                "fire": 12094,
+                "cold": 16932,
+                "lightning": 15118,
+                "chaos": 4226
+              },
+              "resists": {
+                "fire": 68,
+                "cold": 78,
+                "lightning": 75,
+                "chaos": 20
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.5,
+                "sustained_boss_dps": 7.1,
+                "survivability_recovery": 7.6,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 8.3,
+                "overall": 7.45
+              },
+              "sustainedDps": 61654.6,
+              "burstDps": 61654.6,
+              "life": 2373,
+              "es": 5222,
+              "maxHits": {
+                "phys": 7595,
+                "fire": 30380,
+                "cold": 34523,
+                "lightning": 30380,
+                "chaos": 20767
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 81,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "Mid Endgame (~15-22 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.4,
+                "map_clear_qol": 7.6,
+                "sustained_boss_dps": 7.5,
+                "survivability_recovery": 7.8,
+                "budget_progression": 6.6,
+                "pob2_accuracy": 8.3,
+                "overall": 7.53
+              },
+              "sustainedDps": 116595.1,
+              "burstDps": 116595.1,
+              "life": 2242,
+              "es": 5474,
+              "maxHits": {
+                "phys": 7716,
+                "fire": 30864,
+                "cold": 35073,
+                "lightning": 30864,
+                "chaos": 20746
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 81,
+                "lightning": 78,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~45-60 Div)"
+            }
+          }
+        }
+      ]
     },
     {
       "id": "druid/shaman",
       "batch": 8,
       "className": "Druid",
       "ascendancy": "Shaman",
-      "status": "pending",
+      "status": "completed",
       "targetBuilds": 2,
-      "builds": []
+      "builds": [
+        {
+          "slug": "furious_slam_maji_bear_shaman",
+          "name": "Furious Slam Maji Bear Shaman",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/druid/shaman/furious_slam_maji_bear_shaman.xml",
+          "reportPath": "docs/gauntlet/builds/druid/shaman/furious_slam_maji_bear_shaman_report.md",
+          "primarySkill": "Furious Slam",
+          "weaponSetup": "2H Talisman (Alpha Talisman)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Shaman",
+            "https://poe2db.tw/us/Wisdom_of_the_Maji",
+            "https://poe2db.tw/us/Sacred_Flow",
+            "https://poe2db.tw/us/Turning_of_the_Seasons",
+            "https://poe2db.tw/us/Bringer_of_the_Apocalypse",
+            "https://poe2db.tw/us/Furious_Slam",
+            "https://poe2db.tw/us/Fury_of_the_Mountain",
+            "https://poe2db.tw/us/Rampage",
+            "https://poe2db.tw/us/Maul",
+            "https://poe2db.tw/us/Alpha_Talisman",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/druid-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+shaman+bear+furious+slam+talisman+build+guide"
+          ],
+          "engineGaps": [
+            "unmapped_skill_stat: Apocalypse",
+            "unmapped_skill_stat: Hailstorm",
+            "unmapped_skill_stat: Meteor",
+            "unmapped_skill_stat: Crash Lightning",
+            "defence_or_companion_caveat: Armour-to-Elemental"
+          ],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 4.8,
+                "map_clear_qol": 5.0,
+                "sustained_boss_dps": 3.5,
+                "survivability_recovery": 4.4,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 6.2,
+                "overall": 5.12
+              },
+              "sustainedDps": 1423.4,
+              "burstDps": 8160.0,
+              "life": 3072,
+              "es": 6,
+              "maxHits": {
+                "phys": 3810,
+                "fire": 12613,
+                "cold": 4576,
+                "lightning": 4576,
+                "chaos": 3075
+              },
+              "resists": {
+                "fire": 76,
+                "cold": 16,
+                "lightning": 16,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.2,
+                "map_clear_qol": 7.0,
+                "sustained_boss_dps": 7.5,
+                "survivability_recovery": 7.3,
+                "budget_progression": 7.0,
+                "pob2_accuracy": 7.2,
+                "overall": 7.2
+              },
+              "sustainedDps": 141107.6,
+              "burstDps": 141107.6,
+              "life": 3553,
+              "es": 6,
+              "maxHits": {
+                "phys": 4753,
+                "fire": 16415,
+                "cold": 16227,
+                "lightning": 15408,
+                "chaos": 14224
+              },
+              "resists": {
+                "fire": 77,
+                "cold": 76,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~18-25 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.3,
+                "map_clear_qol": 7.2,
+                "sustained_boss_dps": 7.9,
+                "survivability_recovery": 7.6,
+                "budget_progression": 6.5,
+                "pob2_accuracy": 7.1,
+                "overall": 7.27
+              },
+              "sustainedDps": 214564.7,
+              "burstDps": 214564.7,
+              "life": 3584,
+              "es": 6,
+              "maxHits": {
+                "phys": 5054,
+                "fire": 18453,
+                "cold": 18254,
+                "lightning": 17331,
+                "chaos": 14946
+              },
+              "resists": {
+                "fire": 78,
+                "cold": 77,
+                "lightning": 76,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~45-60 Div)"
+            }
+          }
+        },
+        {
+          "slug": "druidic_champion_elemental_caster_shaman",
+          "name": "Druidic Champion Wildsurge Thunderstorm Shaman",
+          "status": "completed",
+          "xmlPath": "docs/gauntlet/builds/druid/shaman/druidic_champion_elemental_caster_shaman.xml",
+          "reportPath": "docs/gauntlet/builds/druid/shaman/druidic_champion_elemental_caster_shaman_report.md",
+          "primarySkill": "Thunderstorm",
+          "weaponSetup": "1H Wand (Runic Fork) + Focus (Tasalian Focus)",
+          "researchLinks": [
+            "https://poe2db.tw/us/Shaman",
+            "https://poe2db.tw/us/Druidic_Champion",
+            "https://poe2db.tw/us/Wisdom_of_the_Maji",
+            "https://poe2db.tw/us/Sacred_Flow",
+            "https://poe2db.tw/us/Turning_of_the_Seasons",
+            "https://poe2db.tw/us/Thunderstorm",
+            "https://poe2db.tw/us/Wildsurge_Incantation",
+            "https://poe2db.tw/us/Archmage",
+            "https://poe2db.tw/us/Orb_of_Storms",
+            "https://poe2db.tw/us/Runic_Fork",
+            "https://maxroll.gg/poe2/build-guides",
+            "https://mobalytics.gg/poe-2/druid-builds",
+            "https://poe.ninja/poe2/builds",
+            "https://www.youtube.com/results?search_query=poe2+shaman+druidic+champion+thunderstorm+spell+build+guide"
+          ],
+          "engineGaps": [],
+          "warningsCount": 0,
+          "versions": {
+            "v1": {
+              "grades": {
+                "leveling_curve": 4.8,
+                "map_clear_qol": 5.0,
+                "sustained_boss_dps": 3.0,
+                "survivability_recovery": 4.3,
+                "budget_progression": 6.8,
+                "pob2_accuracy": 7.0,
+                "overall": 5.15
+              },
+              "sustainedDps": 0.0,
+              "burstDps": 2516.9,
+              "life": 2478,
+              "es": 0,
+              "maxHits": {
+                "phys": 5325,
+                "fire": 19014,
+                "cold": 10238,
+                "lightning": 10238,
+                "chaos": 5324
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 51,
+                "lightning": 51,
+                "chaos": 0
+              },
+              "budget": "League Start (~1-2 Div)"
+            },
+            "v2": {
+              "grades": {
+                "leveling_curve": 7.3,
+                "map_clear_qol": 7.4,
+                "sustained_boss_dps": 7.0,
+                "survivability_recovery": 7.5,
+                "budget_progression": 7.1,
+                "pob2_accuracy": 8.5,
+                "overall": 7.47
+              },
+              "sustainedDps": 57673.4,
+              "burstDps": 57673.4,
+              "life": 2037,
+              "es": 5421,
+              "maxHits": {
+                "phys": 8761,
+                "fire": 31287,
+                "cold": 31287,
+                "lightning": 31287,
+                "chaos": 24199
+              },
+              "resists": {
+                "fire": 75,
+                "cold": 75,
+                "lightning": 75,
+                "chaos": 75
+              },
+              "budget": "Mid Endgame (~15-22 Div)"
+            },
+            "v3": {
+              "grades": {
+                "leveling_curve": 7.6,
+                "map_clear_qol": 7.5,
+                "sustained_boss_dps": 7.2,
+                "survivability_recovery": 7.7,
+                "budget_progression": 6.7,
+                "pob2_accuracy": 8.7,
+                "overall": 7.57
+              },
+              "sustainedDps": 66635.0,
+              "burstDps": 66635.0,
+              "life": 2037,
+              "es": 6338,
+              "maxHits": {
+                "phys": 9678,
+                "fire": 35842,
+                "cold": 35842,
+                "lightning": 35842,
+                "chaos": 27118
+              },
+              "resists": {
+                "fire": 76,
+                "cold": 76,
+                "lightning": 76,
+                "chaos": 76
+              },
+              "budget": "High Endgame (~35-50 Div)"
+            }
+          }
+        }
+      ]
     }
   ]
 }
