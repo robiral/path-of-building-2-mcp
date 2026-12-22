@@ -52,22 +52,21 @@ local function requirements(output, reasons)
 	end
 end
 
+--- PoB's configured damage figure for a skill: FullDPS, else CombinedDPS, else the average-hit fallback.
+function POBMCP.damageMetric(output, skill)
+	local flags = skill.activeEffect.statSet.skillFlags
+	local average = flags.showAverage or skill.skillData.showAverage
+	if (output.FullDPS or 0) > 0 then return "FullDPS", output.FullDPS, average end
+	if not average and (output.CombinedDPS or 0) > 0 then return "CombinedDPS", output.CombinedDPS, average end
+	local fb = average and skills.showAverageFallback(skill, flags, output)
+	if fb then return fb.metric, fb.dps, average end
+	return "unavailable", nil, average
+end
+
 local function measure()
 	local skill, out = U.env().player.mainSkill, U.output()
 	local values = native(out)
-	local flags = skill.activeEffect.statSet.skillFlags
-	local average = flags.showAverage or skill.skillData.showAverage
-	local metric, dps = "unavailable", nil
-	if (values.FullDPS or 0) > 0 then
-		metric, dps = "FullDPS", values.FullDPS
-	elseif not average and (values.CombinedDPS or 0) > 0 then
-		metric, dps = "CombinedDPS", values.CombinedDPS
-	elseif average then
-		local fb = skills.showAverageFallback(skill, flags, out)
-		if fb ~= nil then
-			metric, dps = fb.metric, fb.dps
-		end
-	end
+	local metric, dps, average = POBMCP.damageMetric(out, skill)
 	local reasons = {}
 	requirements(values, reasons)
 	local problem = U.mainSkillProblem()
@@ -132,6 +131,7 @@ function M.damage_audit()
 	if build.skillsTab then build.skillsTab:UpdateGlobalGemCountAssignments() end
 	U.recalc()
 	if not ok then error(err, 0) end
+	report.readiness = POBMCP.quickReadiness()
 	report.blindSpots = POBMCP.auditBlindSpots and POBMCP.auditBlindSpots() or nil
 	report.enablerGroups = POBMCP.enablerSummary and POBMCP.enablerSummary(build) or {}
 	return report

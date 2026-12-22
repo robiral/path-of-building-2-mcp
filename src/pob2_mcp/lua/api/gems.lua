@@ -130,6 +130,7 @@ local function instance(gem, level)
 		enableGlobal2 = true, count = 1, statSet = { index = 1 }, statSetCalcs = { index = 1 },
 	}
 end
+POBMCP.gemSockets = { bounds = bounds, instance = instance }
 
 local function starterFor(gem, limit)
 	if not gem.tags.attack then

@@ -1,0 +1,24 @@
+{
+  "root_cause": "The audits measured the damage of whatever the build currently displayed and never asked whether the build was finished. A build with empty support sockets, a main skill that was not its strongest group, relevant config options left unset or gems below the level the character can equip still came back without any finding, so an unfinished build read as verified.",
+  "prevention": "A build_readiness handler emits one blocker per unfinished state and marks the build incomplete while any high or medium blocker remains. damage_audit attaches the same gate to every report, so the audit can no longer be read without it. A config_coverage handler lists every option Path of Building shows for the top damage group and trials the unset ones on a cloned build. Engine regression tests build a fixture for each state, assert the blocker appears and clears once the state is repaired, and assert build XML, config and history are unchanged afterwards.",
+  "scope": "Searched src/pob2_mcp Lua and Python sources for socket counts, gem level and requirement handling, main socket group selection and audit verdict fields, and read the damage, mechanic, synergy and invariant audits and the gem and attribute budget helpers. Counted the four unfinished states that damage_audit reported nothing about at the base revision: open support sockets, a main skill below the top damage group, unset relevant config options and underleveled gems. The Python synergy package already reports remaining sockets for Meta gems only and is left unchanged. The Python tool surface for the new handlers belongs to a later task.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "src/pob2_mcp/lua/api/readiness.lua",
+    "src/pob2_mcp/lua/api/config_coverage.lua",
+    "src/pob2_mcp/lua/api/damage_audit.lua",
+    "src/pob2_mcp/lua/api/init.lua",
+    "src/pob2_mcp/lua/api/gems.lua",
+    "tests/test_build_readiness.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_build_readiness.py",
+    "command": "python -m pytest -q tests/test_build_readiness.py --tb=short",
+    "failure": "With the two readiness modules unregistered all six tests failed with engine errors: the build_readiness and config_coverage handlers did not exist and damage_audit carried no readiness verdict for the unfinished fixture builds.",
+    "success": "All six tests passed with the pinned engine. Each unfinished fixture produced its blocker and an incomplete verdict, each repaired fixture cleared it, sub-threshold and excluded options were not blockers, and build XML, config and the history entries were identical before and after the build_readiness, config_coverage and damage_audit calls.",
+    "mutation": "Six one-line faults were applied one at a time. Comparing used sockets against zero failed the open socket and audit tests. Forcing the main skill margin false failed the main skill test. Dropping the build restore after the cloned trial failed four tests on the state snapshot. Dropping unset rows failed four tests with missing option rows and blockers. Inverting the gem level comparison failed the gem level and audit tests. Removing the readiness assignment in damage_audit failed the audit test with KeyError. Each fault was reverted byte-for-byte, confirmed by an identical file hash, and all six tests passed.",
+    "sha256": "49dd310f1385f2a3a659e93e1ef593f97c6cefc8f063acfde97c2a13ad06dfa4"
+  }
+}

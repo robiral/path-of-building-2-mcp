@@ -93,3 +93,31 @@ It excludes the hypothetical gear and gems, so total affordability is unknown.
 For scoped improvements, inspect the active loadout and record a combat report.
 Choose candidates within the agreed scope. After approval use `assemble_build`,
 recheck sustained DPS and survival, then export or undo the change.
+
+## Finishing a build
+
+A generated or edited build is unfinished until `build_readiness()` returns
+`complete: true` or every remaining blocker is listed with its measured cost.
+Run it on each loadout before presenting any build, stage or DPS figure.
+
+1. `main_skill_not_top_damage`: select `detail.top.group` with
+   `set_main_skill`, so the saved file opens on the damage skill.
+2. `open_support_sockets`: fill each open socket with a compatible support
+   from `gems_supports`, or state why it stays open (attributes, Spirit or
+   no measured gain).
+3. `underleveled_gem`: socket the gem at `detail.attainable` with
+   `assemble_build` once `detail.requirements` are met.
+4. `unset_relevant_condition`: enable the option with `set_config` only when
+   the build has a producer for the condition and its uptime is reported by
+   the player or measured. Otherwise pass it in `excluded` with the reason
+   and name it in the answer with its measured change.
+5. `tree_not_reviewed`: compare reallocations with `passives_search` and
+   `passives_compare` as in `pob://guides/path-value`, then pass
+   `tree_reviewed=true`.
+
+A blocker's `nextTool` can name a tool this server does not list yet. Use
+the tool given in the matching step above instead.
+
+Custom modifiers never stand in for a missing mechanic. Present PoB's
+configured metric for the saved file as the primary figure, with
+`rotation_report` as the cross-check (see `pob://guides/damage-comparison`).
