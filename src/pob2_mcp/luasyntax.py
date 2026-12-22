@@ -2,9 +2,9 @@
 
 Path of Building ships a LuaJIT fork that accepts compound assignment
 (``x += 1``, ``s ..= "a"``), safe navigation (``a?.b``, ``a?.:m()``,
-``a?[k]``), ``const`` declarations, ``continue`` and short lambdas (``|a, b| -> expr``).
-The embedded LuaJIT used here does not, so sources containing
-those forms are rewritten before they are compiled.
+``a?[k]``), ``const`` declarations, ``continue``, short lambdas (``|a, b| -> expr``),
+and leading ``#`` directives (such as ``#@ SimpleGraphic``). The embedded LuaJIT used
+here does not, so sources containing those forms are rewritten before they are compiled.
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ _CONTINUE = re.compile(rb"\bcontinue\b")
 _CONST = re.compile(rb"\bconst\b")
 _OPEN = {b"(": b")", b"[": b"]", b"{": b"}"}
 _CLOSE = {v: k for k, v in _OPEN.items()}
+_UTF8_BOM = b"\xef\xbb\xbf"
 
 
 @dataclass
@@ -57,6 +58,11 @@ def tokenize(src: bytes) -> list[Token]:
     """Split Lua source into tokens, dropping whitespace and comments."""
     tokens: list[Token] = []
     pos, n, newline = 0, len(src), False
+    if src.startswith(_UTF8_BOM):
+        pos = len(_UTF8_BOM)
+    if src.startswith(b"#!", pos):
+        end = src.find(b"\n", pos)
+        pos = n if end < 0 else end
     while pos < n:
         ch = src[pos : pos + 1]
         if ch in b" \t\r\f\v":
@@ -347,9 +353,17 @@ def _rewrite_const(src: bytes) -> bytes:
     return bytes(out)
 
 
+def _comment_directive(src: bytes) -> tuple[bytes, bool]:
+    offset = len(_UTF8_BOM) if src.startswith(_UTF8_BOM) else 0
+    if src.startswith(b"#", offset) and not src.startswith(b"#!", offset):
+        return src[:offset] + b"--" + src[offset:], True
+    return src, False
+
+
 def downlevel(src: bytes) -> bytes | None:
     """Return rewritten source, or None when no extension syntax is present."""
     original = src
+    src, _ = _comment_directive(src)
     if _CONST.search(src):
         src = _rewrite_const(src)
     if _CONTINUE.search(src):
