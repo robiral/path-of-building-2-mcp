@@ -70,7 +70,7 @@ local function consider(E, ctx, slot, kind, plan)
 	if kind == "Charm" and tonumber(name:match("%d+$")) > plan.limit then
 		return skip("Exceeds calculated charm limit")
 	end
-	if plan.locked[name] or slot.active then return skip("Retained explicit equipment or active effect") end
+	if plan.locked[name] or slot.active or (name == "Ring 3" and (slot.selItemId or 0) > 0) then return skip("Retained explicit equipment or active effect") end
 	if kind == "Arm" or kind == "Leg" then
 		if not plan.incursionLimbs then return skip("Incursion limb availability unconfirmed for this stage") end
 		kind = limbType

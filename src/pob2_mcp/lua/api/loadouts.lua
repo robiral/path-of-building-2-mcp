@@ -34,7 +34,11 @@ end
 function M.loadout_list()
 	local build = U.build()
 	local entries = indexSets(build)
-	local result = { loadouts = {}, sharedLevel = build.characterLevel }
+	local result = {
+		loadouts = {},
+		sharedLevel = build.characterLevel,
+		activeWeaponSet = build.itemsTab.activeItemSet.weaponSet,
+	}
 	for _, name in ipairs(U.sortedKeys(entries)) do
 		local entry = entries[name]
 		if complete(entry) then
@@ -107,14 +111,45 @@ local function selectLoadout(build, entry)
 	end
 end
 
+local function validWeaponSet(build, set)
+	local limit = build.itemsTab:GetWeaponSetCount()
+	if type(set) ~= "number" or set ~= math.floor(set) or set < 1 or set > limit then
+		U.fail("Invalid weaponSet '%s'. Expected integer between 1 and %d.", tostring(set), limit)
+	end
+	return set
+end
+
+local function applyWeaponSet(build, set)
+	local tab = build.itemsTab
+	if tab.activeItemSet.weaponSet ~= set then
+		tab.activeItemSet.weaponSet = set
+		tab:PopulateSlots()
+	end
+end
+
 function M.loadout_select(args)
 	local build = U.build()
 	local entry = indexSets(build)[args.name]
 	if not complete(entry) then
 		U.fail("Unknown, incomplete or ambiguous loadout. Use list_loadouts for exact names.")
 	end
+	local weaponSet = args.weaponSet ~= nil and validWeaponSet(build, args.weaponSet) or nil
 	return U.mutate("select loadout", function()
 		selectLoadout(build, entry)
+		if weaponSet then
+			applyWeaponSet(build, weaponSet)
+		end
+		U.recalc()
+		return M.loadout_list()
+	end)
+end
+
+function M.loadout_weapon_set(args)
+	local build = U.build()
+	local weaponSet = validWeaponSet(build, args.weaponSet)
+	return U.mutate("select weapon set", function()
+		applyWeaponSet(build, weaponSet)
+		U.recalc()
 		return M.loadout_list()
 	end)
 end

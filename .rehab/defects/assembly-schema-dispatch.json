@@ -1,0 +1,19 @@
+{
+  "root_cause": "The merged assembly tool uses structured run calls around edits and defaults includeQuestPoints to false. The old schema test mocked only run_text, accidentally dispatching a live edit.",
+  "prevention": "Isolate both dispatch paths and assert the entire ordered audit and edit sequence, including mixed and explicit goals and the quest point default.",
+  "scope": "Searched every test for mocked run_text and assembly_apply assertions. One schema test had stale dispatch expectations.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_path_schema.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_path_schema.py",
+    "command": "python -m pytest -q tests/test_path_schema.py",
+    "failure": "The prior test expected assembly_apply on the comparison mock. A separate structured mock also exposed the new includeQuestPoints default.",
+    "success": "The schema test passed with both ordered audit calls and exact passive payloads.",
+    "mutation": "Replacing the post-edit audit with the pre-edit result in memory failed the sequence assertion at line 44 with the missing audit call. The unmodified module passed.",
+    "sha256": "36166ad8883e2d88ad8fbc67ea4d09fbcc944b781407e57e83578b5b987eaead"
+  }
+}

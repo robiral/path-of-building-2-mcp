@@ -1,0 +1,24 @@
+{
+  "root_cause": "Post-edit and diagnostic MCP workflows (what_if, assemble_build, audit_spirit_and_slots, damage_audit, combat_report, and build_advice) did not surface mechanic consistency audits, bare granted skills, or atomic before-vs-after editImpact regression diffs, allowing edits that stripped mechanic producers (such as removing Sand Scour) to silently orphan passives and supports.",
+  "prevention": "Added optional includeMechanicDiff snapshotting to calc_what_if in calc.lua, exposed standalone audit_mechanics in toolset_synergy.py, attached mechanicAudit and atomic before-vs-after editImpact diffs to what_if and assemble_build, integrated mechanicConsistency/metaSocketAudit/bareGrantedSkills into spirit_slots.py, damage_audit, combat_report, and build_advice, and covered the full MCP stdio pipeline in tests/test_orphan_mcp_e2e.py.",
+  "scope": "Searched src/pob2_mcp/toolset_*.py, src/pob2_mcp/lua/api/calc.lua, and src/pob2_mcp/synergy/spirit_slots.py for every build-editing, what-if, audit, and advice MCP tool. Wired mechanic audits and/or editImpact diffs across all 6 changed runtime/toolset modules (calc.lua, spirit_slots.py, toolset_synergy.py, toolset_assembly.py, toolset_calc.py, toolset_advice.py).",
+  "found": 6,
+  "fixed": 6,
+  "paths": [
+    "src/pob2_mcp/lua/api/calc.lua",
+    "src/pob2_mcp/synergy/spirit_slots.py",
+    "src/pob2_mcp/toolset_synergy.py",
+    "src/pob2_mcp/toolset_assembly.py",
+    "src/pob2_mcp/toolset_calc.py",
+    "src/pob2_mcp/toolset_advice.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_orphan_mcp_e2e.py",
+    "command": "python -m pytest -q tests/test_orphan_mcp_e2e.py",
+    "failure": "Before wiring, what_if and assemble_build returned neither editImpact nor mechanicAudit, audit_mechanics did not exist as an MCP tool, and audit_spirit_and_slots, damage_audit, combat_report, and build_advice omitted mechanic consistency and bare granted-skill findings.",
+    "success": "Restored suite passed on PoB2 v0.26.0 with 2 passed, 0 skipped (32.63s): full live stdio MCP end-to-end test verified server instructions, audit_mechanics, Summon Squire 4/5 apply and >5 rejection, consistent findings across audit_spirit_and_slots/damage_audit/combat_report/build_advice, non-mutating what_if editImpact regression diff plus live assemble_build editImpact, and spirit_slots advisory-vs-critical ok invariants.",
+    "mutation": "In src/pob2_mcp/toolset_calc.py omitted the single line includeMechanicDiff=True, from the await run(\"calc_what_if\", ...) call. Targeted test test_edit_impact_and_meta_stdio_e2e exited with code 1 at tests/test_orphan_mcp_e2e.py:186 with KeyError: 'editImpact' (at sim_impact = sim[\"editImpact\"]). Reversed edit byte-for-byte and full file passed (2 passed, 0 skipped, exit code 0).",
+    "sha256": "08326c70eb8ea9ee6bbfefeb16a37a75c1df95f8a47aa3eeb2ce3e3fda025e82"
+  }
+}

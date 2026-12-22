@@ -1,10 +1,26 @@
 """Read-only planning for new routes and scoped upgrades."""
 
+import asyncio
 from typing import Literal
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from . import knowledge
-from .app import run, server, to_text
+from .app import engines, run, server, to_text
+from .engine import PobError
+from .synergy.consistency import analyze_build_mechanics
+from .synergy.graph import query_synergies
 from .toolset_budget import Amount
+
+_ROTATION_COVERAGE = {
+    "complete": False,
+    "nextTool": "rotation_report",
+    "reasons": [
+        "No encounter timeline yet. Confirm duration, active group IDs, weapon sets and action and hit timings.",
+        "Check resource costs, available mana and recovery. Include swaps and downtime.",
+        "Use non-overlapping config windows for joint uptime of buffs and enemy states. Ask for missing timings.",
+    ],
+}
 
 _FOCUS = {
     "minion": "Check Spirit per summon, revival time and command availability. Compare minion damage and survival.",
@@ -198,15 +214,35 @@ async def build_advice(
     skills, focus, starter_tag, exact, tags = await _skills(archetype or "")
     evidence = {"skills": skills}
     calls = []
+    syn_skill = exact["name"] if exact else (archetype or None)
+    syn_asc = ascendancy if ascendancy and ascendancy != "None" else None
+    engine = engines.get()
+    try:
+        evidence["synergies"] = await asyncio.to_thread(
+            query_synergies,
+            engine.call,
+            skill=syn_skill,
+            ascendancy=syn_asc,
+            tag=starter_tag,
+            include_active_build=bool(current),
+        )
+    except PobError as exc:
+        raise ToolError(str(exc)) from exc
     if current:
         evidence["loadout"] = await run("catalog_loadout")
+        evidence["mechanicAudit"] = analyze_build_mechanics(await run("audit_mechanics"))
         calls.append({"tool": "combat_report", "args": {"enemy": "boss"}})
+        calls.append({"tool": "audit_spirit_and_slots", "args": {}})
+        calls.append({"tool": "audit_mechanics", "args": {}})
+        calls.append({"tool": "suggest_weapon_swap", "args": {}})
     else:
         evidence["route"] = await _route(ascendancy, archetype, exact, tags, budget_mode, focus)
         calls.append({"tool": "search_skills", "args": {"max_tier": 1, "tag": starter_tag}})
+    syn_args = {k: v for k, v in (("skill", syn_skill), ("ascendancy", syn_asc)) if v}
+    calls.append({"tool": "find_synergies", "args": syn_args})
     if ascendancy and ascendancy != "None":
         calls.append({"tool": "ascendancy_nodes", "args": {"ascendancy": ascendancy}})
-    guides = {topic: knowledge.read(topic) for topic in ("combat", "economy")}
+    guides = {topic: knowledge.read(topic) for topic in ("combat", "economy", "synergies")}
     if not current:
         guides["stages"] = knowledge.read("stages")
     if not current and ascendancy == "Deadeye" and archetype.casefold() == "lightning arrow":
@@ -214,6 +250,7 @@ async def build_advice(
         calls.append({"tool": "search_skills", "args": {"query": "Lightning Rod", "max_tier": 1}})
     return to_text({
         "status": "ready", "intent": intent, "className": class_name, "ascendancy": ascendancy,
+        "rotationCoverage": _ROTATION_COVERAGE,
         "archetype": archetype, "goal": goal, "scope": scope, "current": current,
         "budget": {"mode": budget_mode, "cap": str(cap) if cap is not None else None,
                    "league": league or None, "currency": currency or None},

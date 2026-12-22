@@ -145,10 +145,21 @@ async def build_info() -> str:
 
 @server.tool()
 async def set_character(
-    class_name: str | None = None, ascendancy: str | None = None, level: int | None = None, reset_tree: bool = False
+    class_name: str | None = None,
+    ascendancy: str | None = None,
+    level: int | None = None,
+    reset_tree: bool = False,
+    level_auto_mode: bool | None = None,
 ) -> str:
-    """Change class, ascendancy or level."""
-    return await run_text("build_set_character", className=class_name, ascendancy=ascendancy, level=level, resetTree=reset_tree)
+    """Change class, ascendancy, level or automatic level scaling."""
+    return await run_text(
+        "build_set_character",
+        className=class_name,
+        ascendancy=ascendancy,
+        level=level,
+        resetTree=reset_tree,
+        levelAutoMode=level_auto_mode,
+    )
 
 
 @server.tool()

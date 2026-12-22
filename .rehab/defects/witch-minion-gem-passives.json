@@ -1,0 +1,22 @@
+{
+  "root_cause": "passives.lua excluded all isFreeAllocate nodes from ordinary(node), charged raw path length instead of paidCost(path), divided by candidate.cost without a floor in bestPath(), and compared node.ascendancyName only against curAscendClassBaseName (blocking Blood Mage Sanguimancy [8415] / Sunder the Flesh [26383] and Abyssal Lich replace='Lich' nodes such as Umbral Well [26085]); meanwhile gems.lua only inspected gem.grantedEffect with enableGlobal2=false and ranked support candidates solely by gem.tags overlap, dropping +107 secondary-effect supports on Dark Effigy (plus Grim Feast/Blink/Convalescence) and 63-84 minionSkillTypes supports on Skeletal Arsonist/Sniper/Frost Mage/Reaver.",
+  "prevention": "Updated passives.lua to fold tree-native free-allocate nodes (not isGrantedPassive) into ordinary(node), route via sameAscendancy(spec, node) honoring curAscendClass.replace and hashOverrides text matching, score/budget paths via paidCost(path) with math.max(candidate.cost, 1) in bestPath(), and widen candidate pathDist pre-filtering by 1; extracted gem_compat.lua (delegated from gems.lua) implementing CalcSetup-safe activeEffects(gem), multi-effect compatible()/groupSkills()/supportsApplied(), SkillType-mapped priority() scoped to minion and multi-effect skills, and SkillsTab-aligned enableGlobal2=true in instance(). Added engine regression suite tests/test_witch_caster_support.py.",
+  "scope": "Audited passives.lua, gems.lua, pinned PoB2 v0.26.0 PassiveSpec.lua, PassiveTree.lua, CalcSetup.lua, SkillsTab.lua, Data.lua, Global.lua, Gems.lua, and Skills/*.lua across all tree-native isFreeAllocate nodes (Blood Mage, Smith of Kitava, Spirit Walker, Master at Arms), replace ascendancies (Abyssal Lich), all 87 multi-effect active gems, and all Skeletal minion gems. Noted planner.lua:79 also sets enableGlobal2=false outside CP5-A ownership.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "src/pob2_mcp/lua/api/passives.lua",
+    "src/pob2_mcp/lua/api/gem_compat.lua",
+    "src/pob2_mcp/lua/api/gems.lua",
+    "tests/test_witch_caster_support.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_witch_caster_support.py",
+    "command": "python -m pytest -q tests/test_witch_caster_support.py tests/test_passives.py tests/test_gems.py tests/test_support_search.py tests/test_skill_matrix.py",
+    "failure": "Before repair, passives_search/passives_apply rejected Blood Mage Sanguimancy [8415] and Sunder the Flesh [26383] at 2 ascendancy points and rejected Abyssal Lich Umbral Well [26085] as disconnected; Dark Effigy missed 107 Vile Effusion secondary-effect supports and failed with Inactive support Controlled Destruction; Skeletal Arsonist dropped Rapid Attacks I and Elemental Armament I from supportCandidates.",
+    "success": "All 11 tests across tests/test_witch_caster_support.py, tests/test_passives.py, tests/test_gems.py, tests/test_support_search.py, and tests/test_skill_matrix.py passed in 31.55s with 0 failures and 0 skips.",
+    "mutation": "Mutation 1 (AC13a) changed `if not step.isFreeAllocate then cost = cost + 1 end` to `if true then cost = cost + 1 end` at src/pob2_mcp/lua/api/passives.lua:58; test_blood_mage_and_abyssal_lich_passives failed at `assert sanguimancy[0][\"cost\"] == 0` (`assert 1 == 0`, exit 1); restored byte-exact (sha256 fdad3d18efdaed53db592188f2e520e91bcf358666e3bd15bdd1acdbd3fbca17). Mutation 2 (AC13b) changed `local out, list = {}, gem and (gem.grantedEffectList or { gem.grantedEffect }) or {}` to `local out, list = {}, gem and { gem.grantedEffect } or {}` at src/pob2_mcp/lua/api/gem_compat.lua:13; test_secondary_effect_and_minion_supports failed at `assert {\"Controlled Destruction\", \"Withering Touch\", \"Heavy Projectiles I\", \"Concentrated Area\"} <= de_names` (all 4 missing, exit 1); restored byte-exact (sha256 022ee26230fbcf9975df24f93ce32f28857e63ecab8f5b20730f89e78031372f) and re-ran full 11-test proof suite green.",
+    "sha256": "5c0cda078896b97b33dbb47fbe5d802b081a6ff16c9ea2583adaaa3b4fcb0797"
+  }
+}

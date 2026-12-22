@@ -1,7 +1,8 @@
 local U = POBMCP.util
+local skills = dofile(POBMCP_API_DIR .. "/combat_skills.lua")
 local M = {}
 local enemies = { mapping = "None", boss = "Boss", pinnacle = "Pinnacle" }
-local allowed = {}
+local allowed, options = {}, {}
 for key in ([[
 conditionMoving conditionStationary conditionFullLife conditionLowLife conditionFullMana conditionLowMana
 conditionEnemyFullLife conditionEnemyLowLife conditionEnemyMoving conditionEnemyFrozen conditionEnemyBleeding
@@ -13,11 +14,17 @@ usePowerCharges useFrenzyCharges useEnduranceCharges overridePowerCharges overri
 buffOnslaught buffArcaneSurge buffAdrenaline buffUnholyMight multiplierRage multiplierTailwind
 conditionLeeching conditionHitRecently conditionCritRecently conditionKilledRecently conditionUsingFlask
 enemyDistance enemyLevel enemyFireResist enemyColdResist enemyLightningResist enemyChaosResist
+multiplierCombo companionInPresence conditionUsedSkillFromReadyStanceRecently changedStance parryActive
+bannerPlanted bannerValour conditionBleedAggravated multiplierWitheredStackCount conditionEnemyPinned
+conditionPinnedEnemyRecently conditionEnemyImmobilised conditionEnemyElectrocuted conditionImpaledRecently
+multiplierImpalesOnEnemy conditionOpenWeaknessEnemyPresence
+multiplierNearbyAlly TotalCompanionLife summonCompanionEnableBuffs summonCompanionEnableCurses
+conditionEnemyHasOpenWeakness conditionParriedRecently
+conditionUsingCharm conditionGainedFrenzyChargeRecently windDancerStacks
 ]]):gmatch("%S+") do
 	allowed[key] = true
 end
 
-local options = {}
 for _, spec in ipairs(require("Modules.ConfigOptions")) do
 	if allowed[spec.var] and (spec.apply or spec.var == "enemyLevel") then
 		options[spec.var] = spec
@@ -76,12 +83,11 @@ local function calculate(tab)
 end
 
 function M.combat_apply(args)
-	local tab = U.build().configTab
-	local config = args.config
+	local tab, config = U.build().configTab, args.config
 	if config == nil then config = {} end
 	validate(config)
 	local enemy = enemyName(args)
-	for key in pairs(options) do tab.input[key] = config[key] end
+	for key, spec in pairs(options) do if config[key] ~= nil then tab.input[key] = config[key] else tab.input[key] = spec.defaultState end end
 	tab.input.enemyIsBoss = enemies[enemy]
 	calculate(tab)
 	return { enemy = enemy, config = config, hypothetical = true, warnings = U.warnings() }
@@ -115,7 +121,7 @@ end
 local maintained = {
 	["Arctic Armour"] = true, ["Alchemist's Boon"] = true, ["Overwhelming Presence"] = true,
 	Archmage = true, Transience = true, Discipline = true, Impurity = true, Warmth = true,
-	["Purity of Fire"] = true, ["Purity of Ice"] = true, ["Purity of Lightning"] = true,
+	["Purity of Fire"] = true, ["Purity of Ice"] = true, ["Purity of Lightning"] = true, ["Wind Dancer"] = true,
 }
 
 function POBMCP.maintainedBuff(effect)
@@ -157,23 +163,31 @@ local function sources(player, excluded)
 	return rows
 end
 
-local pools = {"Mana", "Life", "EnergyShield", "Rage", "Ward"}
+local native, pools, sustained = dofile(POBMCP_API_DIR .. "/combat_metrics.lua")
 
 local function sustain(output, warnings)
 	local result = { fraction = 1, resources = {}, spiritReserved = output.SpiritReserved,
 		spiritUnreserved = output.SpiritUnreserved }
 	for _, pool in ipairs(pools) do
 		local key = pool == "EnergyShield" and "ES" or pool
-		local cost = output[key .. "Cost"] or 0
-		local rate = output[key .. "PerSecondCost"] or 0
 		local available = output[key .. "CostPayablePool"] or output[pool .. "Unreserved"] or output[pool]
+		local basePool = output[pool] or available
+		local rawPctCost, rawPctRate = output[key .. "PercentCost"], output[key .. "PercentPerSecondCost"]
+		local pctCost = rawPctCost and basePool and rawPctCost * basePool / 100 or 0
+		local pctRate = rawPctRate and basePool and rawPctRate * basePool / 100 or 0
+		local cost = (output[key .. "Cost"] or 0) + pctCost
+		local rate = (output[key .. "PerSecondCost"] or 0) + pctRate
+		local pctUnknown = (((rawPctCost or 0) > 0 or (rawPctRate or 0) > 0) and not basePool)
+			or (output[key .. "PercentHasCost"] and not rawPctCost)
+			or (output[key .. "PercentPerSecondHasCost"] and not rawPctRate)
 		local regen = output[pool .. "RegenRecovery"] or output[pool .. "Regen"]
 		local recovery = output["Net" .. pool .. "Regen"] or regen
 		local net = recovery and math.max(0, recovery)
-		if rate > 0 or cost > 0 or pool == "Mana" or output[key .. "HasCost"] or output[key .. "PerSecondHasCost"] then
+		if rate > 0 or cost > 0 or pool == "Mana" or output[key .. "HasCost"] or output[key .. "PerSecondHasCost"]
+			or output[key .. "PercentHasCost"] or output[key .. "PercentPerSecondHasCost"] or pctUnknown then
 			local fraction = 1
 			if (cost > 0 and not available) or output[key .. "HasCost"] and not output[key .. "Cost"]
-				or output[key .. "PerSecondHasCost"] and not output[key .. "PerSecondCost"] then
+				or output[key .. "PerSecondHasCost"] and not output[key .. "PerSecondCost"] or pctUnknown then
 				result.unknown = true
 				table.insert(warnings, pool .. " cost or payable pool unknown.")
 			elseif cost > 0 and cost > available then
@@ -199,44 +213,13 @@ local function sustain(output, warnings)
 	return result
 end
 
-local function native(output)
-	local values = {}
-	for key in ([[
-FullDPS SkillDPS FullDotDPS CombinedDPS AverageDamage TotalDPS TotalDotDPS TotalDot TotalDotInstance IgniteDPS
-Life EnergyShield FireResist ColdResist LightningResist ChaosResist Armour Evasion PhysicalDamageReduction
-BlockChance SpellBlockChance PhysicalMaximumHitTaken FireMaximumHitTaken ColdMaximumHitTaken
-LightningMaximumHitTaken ChaosMaximumHitTaken SpiritReserved SpiritUnreserved ManaUnreserved ManaCostPayablePool SoulCost
-Str Dex Int ReqStr ReqDex ReqInt Speed Cooldown Duration
-]]):gmatch("%S+") do
-		values[key] = output[key]
-	end
-	for _, pool in ipairs(pools) do
-		local key = pool == "EnergyShield" and "ES" or pool
-		for _, stat in ipairs({ key .. "Cost", key .. "PerSecondCost", pool .. "RegenRecovery", "Net" .. pool .. "Regen" }) do
-			values[stat] = output[stat]
-		end
-	end
-	if output.Minion then values.Minion = native(output.Minion) end
-	return values
-end
-
-local function uncertain(player, output)
-	if output.Minion then return "Minion survival and revival uptime unknown." end
-	for _, skill in ipairs(player.activeSkillList) do
-		local included = skill.socketGroup and skill.socketGroup.includeInFullDPS
-		if skill == player.mainSkill or included then
-			if skill.activeEffect.grantedEffect.skillTypes[SkillType.Herald] then return "Herald damage rate unknown." end
-			if skill.triggeredBy or skill.skillData.triggered then return "Trigger rate and costs unknown." end
-			if skill ~= player.mainSkill then return "Secondary Full DPS costs and uptime unknown." end
-		end
-	end
-end
-
-local function measure(state, inspected)
-	local output, player = U.output(), U.env().player
+local function measure(state, inspected, output)
+	local env = U.env()
+	local player = env.player
 	local skill = player.mainSkill
 	local warnings = U.warnings()
-	local resource = sustain(output, warnings)
+	local trap = skills.pairedTrapEstimate(U.build(), env, output, pools)
+	local resource = sustain(trap and trap.sustainOutput or output, warnings)
 	if (resource.spiritUnreserved or 0) < 0 then
 		for _, source in ipairs(inspected) do
 			if source.modeledUptime and (source.spiritFlat or source.spiritPercent) then
@@ -245,31 +228,36 @@ local function measure(state, inspected)
 		end
 	end
 	local flags = skill.activeEffect.statSet.skillFlags
-	local reason = uncertain(player, output)
+	local reason = skills.uncertain(player, output, trap and trap.companion)
 	if reason then
 		resource.unknown = true
 		resource.sustainable = false
 		table.insert(warnings, reason)
 	end
 	local full = output.FullDPS or 0
-	local dps, metric = full, "FullDPS"
-	if full <= 0 then
-		if flags.showAverage or skill.skillData.showAverage or not output.CombinedDPS then
+	local dps, metric, dot = full, "FullDPS", output.FullDotDPS or 0
+	if trap then
+		dps, metric, dot = trap.dps, trap.metric, trap.dot
+		table.insert(warnings, "Paired trap cooldown-gated DPS used (AvgHit / Cooldown + DoT).")
+	elseif full <= 0 then
+		local avgFallback = skills.showAverageFallback(skill, flags, output)
+		if avgFallback then
+			dps, metric, dot = avgFallback.dps, avgFallback.metric, avgFallback.dot
+		elseif flags.showAverage or skill.skillData.showAverage or not output.CombinedDPS then
 			resource.unknown, resource.sustainable = true, false
 			dps, metric = 0, "unavailable"
 			table.insert(warnings, "No DPS rate available. Average hit excluded.")
 		else
-			dps, metric = output.CombinedDPS, "CombinedDPS"
+			dps, metric, dot = output.CombinedDPS, "CombinedDPS", output.TotalDotDPS or 0
 			table.insert(warnings, "No positive FullDPS. Using main skill CombinedDPS.")
 		end
 	end
 	local speed = output.Speed or 0
-	local interval = speed > 0 and math.max((output.Repeats or 1) / speed, output.Cooldown or 0) or nil
+	local cooldown = trap and trap.cooldown or output.Cooldown
+	local interval = trap and trap.cooldown or (speed > 0 and math.max((output.Repeats or 1) / speed, cooldown or 0) or nil)
 	local fraction = resource.fraction
 	local cycle = interval and fraction > 0 and interval / fraction or nil
 	local duration = output.Duration
-	local dot = output.FullDotDPS or 0
-	if metric == "CombinedDPS" then dot = output.TotalDotDPS or 0 end
 	local coverage = cycle and duration and math.min(1, duration / cycle) or nil
 	local baseDot = output.TotalDot or 0
 	local singleDot = baseDot > 0 and baseDot <= dot and coverage and duration > 0 and not resource.unknown
@@ -280,42 +268,58 @@ local function measure(state, inspected)
 	local overlap = flags.projectile or output.ProjectileSpeedMod ~= nil or dot > (singleDot and baseDot or 0)
 	if overlap then table.insert(warnings, "Actual overlap unknown. No extra hits or lingering ailments assumed.") end
 	return { name = state.name, reason = state.reason, config = state.config, warnings = warnings,
-		enemyLevel = U.env().enemyLevel,
+		enemyLevel = env.enemyLevel,
 		skill = skill.activeEffect.grantedEffect.name, sources = inspected, sustain = resource,
 		native = native(output), averageMode = not not (flags.showAverage or skill.skillData.showAverage),
 		overlapUnknown = not not overlap, fullDPS = full, components = output.SkillDPS or {}, metric = metric, dps = dps, dotDPS = dot,
-		duration = duration, cooldown = output.Cooldown, useInterval = interval, cycle = cycle,
+		duration = duration, cooldown = cooldown, useInterval = interval, cycle = cycle,
 		durationCoverage = coverage, activeSeconds = cycle and interval, idleSeconds = cycle and cycle - interval,
 		dotWeight = singleDot and coverage or nil }
 end
 
+local function contribution(row)
+	return row.weight * row.dps + ((row.dotWeight or row.weight) - row.weight) * (row.native.TotalDot or 0)
+end
+
+local function prepare(tab, base, enemy, config, excluded)
+	local set = tab.configSets[tab.activeConfigSetId]
+	tab.placeholder = {}
+	set.placeholder = tab.placeholder
+	local input = { enemyIsBoss = enemies[enemy], enemyLevel = base.enemyLevel, resistancePenalty = base.resistancePenalty }
+	for key, value in pairs(base) do
+		if type(key) == "string" and key:match("^quest") then input[key] = value end
+	end
+	for key, value in pairs(config) do input[key] = value end
+	tab.input, set.input = input, input
+	calculate(tab)
+	local inspected = sources(U.env().player, excluded)
+	if excluded and next(excluded) then
+		for group in pairs(excluded) do group.enabled = false end
+		calculate(tab)
+	end
+	return inspected
+end
+
 local function evaluate(tab, base, enemy, states, hypothetical, excluded)
+	local gaps = { ["No encounter timeline. Supply timed group actions, swaps and downtime windows."] = true }
 	local result = { enemy = enemy, states = {}, burstDPS = 0, sustainedDPS = 0, downtime = 1,
 		sustainKnown = true, hypothetical = hypothetical, warnings = {}, assumptions = {
 			"Whole states are disjoint. Downtime stops new uses. Only measured single-instance DoT can persist.",
 			"Persistent native buffs modeled while enabled. No credit for unproven secondary buff uptime.",
 			"Passive recovery only. No flasks, leech, kills or assumed movement schedule.",
 		} }
-	local set = tab.configSets[tab.activeConfigSetId]
 	for _, state in ipairs(states) do
-		set.placeholder = {}
-		tab.placeholder = set.placeholder
-		local input = { enemyIsBoss = enemies[enemy], enemyLevel = base.enemyLevel, resistancePenalty = base.resistancePenalty }
-		for key, value in pairs(base) do
-			if type(key) == "string" and key:match("^quest") then input[key] = value end
-		end
-		for key, value in pairs(state.config) do input[key] = value end
-		tab.input, set.input = input, input
-		calculate(tab)
-		local inspected = sources(U.env().player, not hypothetical and excluded or nil)
-		if next(excluded) then
-			for group in pairs(excluded) do group.enabled = false end
-			calculate(tab)
-		end
-		local row = measure(state, inspected)
+		local inspected = prepare(tab, base, enemy, state.config, not hypothetical and excluded or nil)
+		local row = measure(state, inspected, U.output())
 		for group, enabled in pairs(excluded) do group.enabled = enabled end
 		if next(excluded) then
 			table.insert(row.warnings, "Secondary buffs without verified uptime excluded from automatic damage.")
+		end
+		if row.overlapUnknown then gaps["Unknown overlap. Supply measured hit offsets for " .. row.skill .. "."] = true end
+		if row.metric == "CombinedDPS" then gaps["Main skill only. Include concurrent sources as separate actions."] = true end
+		for _, source in ipairs(inspected) do
+			if source.triggered then gaps["Supply measured trigger times for " .. source.name .. "."] = true end
+			if source.reason then gaps["Supply uptime windows for " .. source.name .. "."] = true end
 		end
 		if row.sustain.unknown then result.sustainKnown = false end
 		row.weight = state.weight or (row.sustain.unknown and 0 or row.sustain.fraction)
@@ -325,10 +329,13 @@ local function evaluate(tab, base, enemy, states, hypothetical, excluded)
 		table.insert(result.states, row)
 		for _, warning in ipairs(row.warnings) do table.insert(result.warnings, row.name .. ": " .. warning) end
 		result.burstDPS = math.max(result.burstDPS, row.dps)
-		row.contribution = row.weight * row.dps + ((row.dotWeight or row.weight) - row.weight) * (row.native.TotalDot or 0)
+		row.contribution = contribution(row)
 		result.sustainedDPS = result.sustainedDPS + row.contribution
 		result.downtime = math.max(0, result.downtime - row.weight)
 	end
+	result.sustainedDPS = sustained(result.sustainedDPS)
+	if not result.sustainKnown then gaps["Unknown sustain. Verify resource recovery and use intervals."] = true end
+	result.rotationCoverage = { complete = false, nextTool = "rotation_report", reasons = U.sortedKeys(gaps) }
 	return result
 end
 
@@ -346,30 +353,47 @@ local function floorFailures(states, floors)
 	return failures
 end
 
-function M.combat_report(args)
-	local enemy, states = enemyName(args), scenarios(args.states)
+local function isolated(run)
 	local tab = U.build().configTab
 	local set = tab.configSets[tab.activeConfigSetId]
-	local input, placeholder = set.input, set.placeholder
-	local customModsList = set.customModsList
+	local input, placeholder, customModsList = set.input, set.placeholder, set.customModsList
 	local excluded = {}
-	local ok, report = pcall(function()
-		set.customModsList = {}
+	set.customModsList = {}
+	local ok, report = pcall(run, tab, input, excluded)
+	for group, enabled in pairs(excluded) do group.enabled = enabled end
+	tab.input, tab.placeholder = input, placeholder
+	set.input, set.placeholder, set.customModsList = input, placeholder, customModsList
+	calculate(tab)
+	if not ok then error(report, 0) end
+	return report
+end
+
+function POBMCP.withBoss(run)
+	return isolated(function(tab, input, excluded)
+		prepare(tab, input, "boss", {}, excluded)
+		return run(function(output)
+			local row = measure({}, {}, output)
+			row.weight = row.sustain.fraction
+			return { states = { row }, sustainKnown = not row.sustain.unknown, sustainedDPS = sustained(contribution(row)) }
+		end)
+	end)
+end
+
+function M.combat_report(args)
+	local enemy, states = enemyName(args), scenarios(args.states)
+	local report = isolated(function(tab, input, excluded)
 		local result = evaluate(tab, input, enemy, states, args.states ~= nil, excluded)
 		result.floorFailures = floorFailures(result.states, args.floors or {})
 		result.comparison = {}
 		for _, name in ipairs(U.sortedKeys(enemies)) do
 			local other = name == enemy and result or evaluate(tab, input, name, states, args.states ~= nil, excluded)
-			result.comparison[name] = { sustainedDPS = other.sustainedDPS, burstDPS = other.burstDPS, sustainKnown = other.sustainKnown }
+			result.comparison[name] = { sustainedDPS = other.sustainedDPS, burstDPS = other.burstDPS,
+				sustainKnown = other.sustainKnown, rotationCoverage = other.rotationCoverage }
 		end
 		return result
 	end)
-	for group, enabled in pairs(excluded) do group.enabled = enabled end
-	tab.input, set.input = input, input
-	tab.placeholder, set.placeholder = placeholder, placeholder
-	set.customModsList = customModsList
-	calculate(tab)
-	if not ok then error(report, 0) end
+	report.blindSpots = POBMCP.auditBlindSpots and POBMCP.auditBlindSpots() or nil
+	report.enablerGroups = POBMCP.enablerSummary and POBMCP.enablerSummary(U.build()) or {}
 	return report
 end
 

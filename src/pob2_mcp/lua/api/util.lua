@@ -136,11 +136,12 @@ end
 
 function U.frame()
 	local build = U.build()
+	local level = build.characterLevel
 	if build.targetVersion and build.viewMode ~= "NOTES" then
 		build.viewMode = "NOTES"
 	end
 	runCallback("OnFrame")
-	if build.targetVersion and syncCalcsSkill(build) then
+	if build.targetVersion and (syncCalcsSkill(build) or build.characterLevelAutoMode and build.characterLevel ~= level) then
 		build.buildFlag = true
 		runCallback("OnFrame")
 	end

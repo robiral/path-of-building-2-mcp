@@ -1,0 +1,20 @@
+{
+  "root_cause": "remaining used CountAllocNodes total for an effective point budget, charging mutually exclusive weapon sets together.",
+  "prevention": "Compute shared spend plus the maximum charged weapon set, excluding free nodes. Keep raw cost for comparisons even when effective spend is unchanged.",
+  "scope": "Searched sources and tests for CountAllocNodes, remaining and passive budget consumers. One shared budget calculation serves manual allocation, refunds and automatic allocation. build_info separately exposes the native raw count.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/path_value.lua",
+    "src/pob2_mcp/lua/api/passives.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_path_value.py",
+    "command": "python -m pytest -q tests/test_path_value.py tests/test_passives.py",
+    "failure": "One point in set 1 with two in set 2 counted as three instead of two effective points.",
+    "success": "14 native tests passed without skips, including a one-point weapon change at zero marginal effective spend and a two-point budget.",
+    "mutation": "Return total for effective in V.counts. test_modes reported effective 3 instead of 2.",
+    "sha256": "12ccde69e49dd517d83c7c70b067c76478d1bca2e1f0ee7d522a5b8d37172721"
+  }
+}

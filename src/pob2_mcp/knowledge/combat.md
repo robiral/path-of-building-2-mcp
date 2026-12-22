@@ -10,6 +10,12 @@ floors such as `floors={"Life": 1500, "FireResist": 75}` and check
 `floorFailures` before ranking sustained DPS. A missing measurement fails
 the floor. Generation checks the same boss snapshot and rejects failed floors.
 
+Treat sustained DPS, including `sustainedBleedDPS`, as a partial estimate.
+Before comparing encounter damage, follow the rotation procedure in
+`pob://guides/damage-comparison`. Ask for missing timings before calling
+`rotation_report` with active groups, swaps and joint uptime windows.
+Check resource costs and recovery across the full encounter.
+
 Each state's `native` values come from PoB. FullDPS includes the selected
 groups. CombinedDPS describes the main skill and can represent average
 damage in average mode. AverageDamage alone gives no rate. Burst uses the
@@ -64,6 +70,39 @@ With 100 free Spirit, two cost 84 before modifiers. Recheck other persistent
 skills and support costs. Compare minion damage and survival for ordinary
 bomb throws. The command detonates another minion, so check its availability
 and the damage lost while waiting for revival.
+
+## PoE2 1.0 gaps in PoB2 v0.26.0
+
+Check `damage_audit` `engineGaps` before trusting sheet DPS or EHP on PoE2 1.0
+skills and defenses. Native PoB2 outputs remain unaltered; treat each gap as a
+model caveat:
+
+- **Empty `baseFlags` skill/support interaction:** Some 1.0 skills (such as
+  `Perforate`) leave `statSet.baseFlags` empty even when `skillTypes` declares
+  `Melee` or `Area`, so supports gated on `ModFlag.Melee` or `ModFlag.Area`
+  (like `Heavy Swing` or `Concentrated Area`) silently contribute zero damage.
+- **Missing `is_final_strike` flag:** Skills with `PerformsFinalStrike` whose
+  `statSets` omit `is_final_strike` (such as `Perforate`) leave final-strike
+  supports like `Ancestral Crescendo` at 0% empowered or Ancestrally Boosted
+  uptime in PoB2 v0.26.0.
+- **Consumable-cost and lockout trap supports:** `Concoct` (Life Flask charge
+  drain), `Ambrosia` (Mana Flask charge drain), `Extraction` (Life sacrifice
+  per use), `Rageforged` (unmodeled Rage consumption) and `Hourglass` (long
+  cooldown lockout) inflate sheet hit or DPS numbers without modeling flask
+  depletion, self-damage or rotation lockout. Verify real encounter uptime
+  before equipping them.
+- **Armour-to-Elemental pre-resistance scaling:** PoB2 v0.26.0 evaluates
+  Armour-to-Elemental hit reduction against pre-resistance incoming damage
+  instead of post-resistance elemental damage, understating elemental Armour
+  mitigation.
+- **Deflection flat-base and max-hit cap:** Percentage `DeflectionRating`
+  modifiers scale Evasion- and Armour-derived deflection but not flat base
+  `DeflectionRating`, and max-hit calculations credit `DeflectEffect` only at
+  exact 100% `DeflectChance` (zero max-hit credit below 100%).
+- **Squire and Companion presence split:** `CreatesCompanion` sets
+  `HaveCompanion` without incrementing `multiplierNearbyAlly`, and
+  `TotalCompanionLife` excludes undamageable companions, leaving ally-presence
+  bonuses and Squire EHP uncredited unless verified.
 
 ## Validate the rotation
 

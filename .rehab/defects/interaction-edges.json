@@ -1,0 +1,17 @@
+{
+  "root_cause": "Graph matching lacked typed consumer evidence for gas clouds, Bell hits and passing projectiles. Broad melee and projectile tags could also bypass eligibility, while the probe pool omitted Explosive Grenade and Spark.",
+  "prevention": "Use the same typed evidence on both sides of the graph, resolve the secondary Explosive Shot effect, require a real Hit for Bell and a Strike for Combo, and match passing projectiles only by Projectile. Engine tests verify both directions and negative controls.",
+  "scope": "Searched graph and mechanics callers, skill inspection, pinned skill type aliases and active effects. Counted three interaction families at the live graph boundary. Orb of Storms supplies Lightning Infusion on expiry and has no projectile edge.",
+  "found": 3,
+  "fixed": 3,
+  "paths": ["src/pob2_mcp/synergy/graph.py", "src/pob2_mcp/synergy/interactions.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_interaction_edges.py",
+    "command": ".venv/Scripts/python -m pytest -q tests/test_interaction_edges.py tests/test_synergy_graph.py tests/test_state_evidence.py tests/test_synergy_tools.py",
+    "failure": "The original graph lacked Explosive Grenade for Gas Grenade, Ice Strike for Tempest Bell and Spark for Flame Wall.",
+    "success": "The three engine regressions passed with reverse edges, both Detonators and negative controls including fake hits, supports and projectile modifiers.",
+    "mutation": "Isolated one-line mutations disabled Detonator, admitted Strike without a Hit, and admitted ProjectileNumber. The three tests failed respectively on missing Explosive Grenade, false Bell and Combo, and false Flame Wall. Mutated modules were discarded before rerunning.",
+    "sha256": "24060c73448ceb2233039751da0e9137e6ba27fd3436e130ba9739be9611aa92"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "root_cause": "The engine and synergy layer lacked a read-only build-wide and per-group mechanic consistency auditor, so unmet passive unlockConstraint prerequisites or ascendancy mismatches, orphaned single-mechanic passives and travel smalls (stance/blind), passive block nodes with zero passive block chance (such as Untouchable on dual swords), orphaned local/cross supports, and dead config flags went undetected.",
+  "prevention": "Added read-only Lua endpoint audit_mechanics in mechanic_audit.lua (registered in init.lua) extracting allocated passives with unlockConstraint metadata, exact base/effective passive block chance, item/passive mods, active/support group stats, and config inputs, paired with analyze_build_mechanics and diff_mechanic_consistency in consistency.py. Real-engine regression tests in tests/test_orphan_meta_bare.py exercise broken, repaired, and post-removal states.",
+  "scope": "Searched src/pob2_mcp/lua/api/ and src/pob2_mcp/synergy/ for passive tree, skill group, block chance, and config inspection endpoints. Implemented 5 consistency audit capabilities across mechanic_audit.lua, init.lua, and consistency.py: unlockConstraint checks, orphaned mechanic passives (including zero-passive-block Untouchable), orphaned local/cross supports, orphaned skills/config flags, and before-vs-after regression diffing.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/lua/api/mechanic_audit.lua",
+    "src/pob2_mcp/lua/api/init.lua",
+    "src/pob2_mcp/synergy/consistency.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_orphan_meta_bare.py",
+    "command": "python -m pytest -q tests/test_orphan_meta_bare.py",
+    "failure": "Before implementation, audit_mechanics did not exist and consistency auditing did not detect orphaned stance/blind/block passives (nodes 23537, 43370, 55483, 49326, 60831, 52684, 56910), unmet unlockConstraint prerequisites/ascendancy mismatch (55483, 32768), orphaned local/cross supports (Armour Demolisher II, Blindside, Exploit Weakness), or dead config flag conditionEnemyBlinded.",
+    "success": "Restored suite passed on PoB2 v0.26.0 with 5 passed, 0 skipped: Duelist Knight orphan detection/repair/diff (including ready_stance nodes 7094/16234/40318, armour_break node 14091, and non-false-positive defaultState config filtering for companionInPresence), critical unlockConstraint checks, Meta 6-socket/split companion audit, XML untiered support/config orphans, and Shield Block / passive Sceptre aura non-false-positive verification.",
+    "mutation": "In src/pob2_mcp/synergy/consistency.py excluded 'blind' and 'sand_stance' from the _PASSIVE_MECHANIC_RULES comprehension in _audit_passives. Targeted test test_duelist_knight_orphans_meta_and_bare exited with code 1 at tests/test_orphan_meta_bare.py:92 with AssertionError: assert (43370 in {23537: ..., 55483: ..., 56910: ...}). Reversed edit byte-for-byte and full file passed (5 passed, 0 skipped, exit code 0).",
+    "sha256": "ed2f5e86697c3962ece916ecaf07b9139a55ee5dff756fcf4a9d6ede5ea5b2c0"
+  }
+}

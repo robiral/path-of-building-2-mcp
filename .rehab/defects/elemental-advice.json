@@ -1,0 +1,20 @@
+{
+  "root_cause": "Six packages treated fire as a Detonator, generic Lightning hits as guaranteed rod or Orb triggers, or refreshed poison as infinite.",
+  "prevention": "Check both package lists for impossible trigger descriptions and require positive interaction conditions.",
+  "scope": "Reviewed all Gas, Flame Wall, Orb of Storms, Lightning Rod and Acidic Concoction packages in both rule modules against the native skill descriptions. Six packages required corrections.",
+  "found": 6,
+  "fixed": 6,
+  "exceptions": [],
+  "paths": [
+    "src/pob2_mcp/synergy/rules_caster.py",
+    "src/pob2_mcp/synergy/rules_martial.py"
+  ],
+  "proof": {
+    "test": "tests/test_elemental_advice.py",
+    "command": "python -m pytest -q tests/test_elemental_advice.py",
+    "failure": "Original Flame Wall advice omitted a required Detonator. The same test caught an infinite poison claim.",
+    "success": "Corrected packages passed the skill prerequisite checks.",
+    "mutation": "Restoring the nearby Lightning cast claim failed the expiry assertion, then passed after restoring the original bytes.",
+    "sha256": "45f54395d37be204b0a0acfd1315b063172f318260d9b2625332085ababb4fe2"
+  }
+}

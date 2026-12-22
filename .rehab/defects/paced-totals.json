@@ -1,0 +1,20 @@
+{
+  "root_cause": "Two combat evaluation paths returned unrounded floating-point products. Different cast speeds with identical recovery-limited damage could look like a loss.",
+  "prevention": "Compare final totals at the 14 significant digits of native Lua numeric serialization. Keep resource and state arithmetic unrounded.",
+  "scope": "All Lua sustainedDPS writers and comparison consumers including generation, support search, reservations, gear and passive evaluation.",
+  "found": 2,
+  "fixed": 2,
+  "exceptions": [],
+  "paths": [
+    "src/pob2_mcp/lua/api/combat.lua",
+    "src/pob2_mcp/lua/api/combat_metrics.lua"
+  ],
+  "proof": {
+    "test": "tests/test_paced_totals.py",
+    "command": "python -m pytest -q tests/test_paced_totals.py tests/test_incursion_gear.py",
+    "failure": "test_spell_code failed the utility stage recheck for 51.53750000000001 vs 51.5375 DPS after faster casting.",
+    "mutation": "Return value unchanged in the in-memory Lua module. The equality assertion failed. Restoring the module passed including a genuine small loss.",
+    "success": "Native precision test distinguished genuine rate changes while treating numerical roundoff as equal.",
+    "sha256": "cdb1cfdd6643e4db7f5448db004a83dc67d922609eeefb1474ddc4317404366f"
+  }
+}

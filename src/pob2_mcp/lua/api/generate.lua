@@ -103,6 +103,12 @@ local function stage(args)
 	args.supports = {}
 	H.gems_apply(args, true)
 	local passives = H.passives_apply(args)
+	if POBMCP.attributeBudget and POBMCP.attributeBudget.rebalance then
+		POBMCP.attributeBudget.rebalance(args)
+	end
+	if not args.deferOptimization and POBMCP.upgradeBases then
+		gear = POBMCP.upgradeBases(args, gear)
+	end
 	local result = selectSupports(args)
 	if args.deferOptimization then
 		result.equipment = gear
@@ -124,6 +130,7 @@ end
 function M.generate_finish(args)
 	return U.transaction("finish stage", function()
 		args.auto = true
+		if POBMCP.upgradeBases then POBMCP.upgradeBases(args) end
 		return progress(args, selectSupports(args))
 	end, true)
 end

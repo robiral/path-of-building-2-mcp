@@ -1,0 +1,17 @@
+{
+  "root_cause": "The custom modifier guard compared every stance stat with the union of Champion and Master percentages. It rejected unrelated Armour and Evasion increases.",
+  "prevention": "Match the selected buff's value for each stat, including the Armour component of ArmourAndEvasion. Test two unrelated increases and real duplicate bleed and combined defence modifiers.",
+  "scope": "Searched Lua and Python in src and tests for stance guards, percentage comparisons and ArmourAndEvasion. One shared comparison affected both buff scenarios.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["src/pob2_mcp/lua/api/bleed.lua"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_bleed_report.py",
+    "command": "python -m pytest -q tests/test_bleed_report.py::test_champion --tb=short",
+    "failure": "Before repair the Champion call with 10% increased Armour failed with Potential duplicate stance modifier for Armour.",
+    "success": "One test passed. Champion accepts 10% increased Armour and 15% increased Evasion Rating. Duplicate 10% faster bleed and Master 30% combined Armour and Evasion remain rejected.",
+    "mutation": "Restored the union of 30, 10 and 15 percent on one line in a disposable copy. The Armour case failed with exit 1. Restored and verified the original bytes.",
+    "sha256": "bc33fa93a75d1fa03277f50fca8bbf1216f7c064a6945f2c55b573ce76fc9b70"
+  }
+}

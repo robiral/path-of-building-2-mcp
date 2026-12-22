@@ -1,0 +1,21 @@
+{
+  "root_cause": "The timeline ignored measured constraints in two places. A kind check forced all bleeds and ignites to a single application, and per-group cooldowns were the only timing check for manual uses.",
+  "prevention": "Use the minimum live cap for every ailment, retaining the strongest curve at cap one. Track the latest player action end across groups and windows. Regression tests cover mixed caps, exact readiness, invalid durations, preserved contacts and concurrent automatic sources.",
+  "scope": "Searched project sources and tests for strongest selection, mixed caps, actionTime and cooldown conflicts. Traced the Lua snapshot producer through the Python event loop. Found one rate selector and one use handler. Drill already emits cap one.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob2_mcp/rotation_effects.py",
+    "src/pob2_mcp/rotation_sim.py",
+    "tests/test_rotation_followup.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_rotation_followup.py",
+    "command": "$env:POB_PATH=(Resolve-Path vendor/PathOfBuilding-PoE2).Path; .venv/Scripts/python.exe -m pytest -q tests/test_rotation_followup.py",
+    "failure": "Seven failures before repair. Two 10 DPS applications over one second produced 10 instead of 20 for ignite and bleed. A use at 0.29 during a 0.1 to 0.3 action and four unknown duration cases lacked warnings.",
+    "success": "17 follow-up cases passed with the pinned engine. Both capped ailments dealt 20 damage. The boundary at 0.3 is legal and both overlapping and adjacent schedules deliver all 12 hit damage.",
+    "mutation": "Restoring the kind override failed both cap cases. Disabling player occupancy failed five cases. Applying it to all sources failed both automatic cases. Changing the readiness comparison to inclusive failed three boundary cases. Each exited 1 and was reversed byte-for-byte.",
+    "sha256": "2c20a9ded92e431faebafd4ee5773d8aa511c63146e0edc2780b05a34ac9fe43"
+  }
+}

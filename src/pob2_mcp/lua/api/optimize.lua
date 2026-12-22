@@ -244,6 +244,26 @@ local function compare(ctx)
 	return result
 end
 
+local function checkBaseImplicits(base, level, variant)
+	if not base.implicitLines or #base.implicitLines == 0 then return end
+	local lines = { "Rarity: NORMAL", base.name, "Base Type Id: " .. base.id, "Item Level: " .. level, "Quality: 0" }
+	if base.variantList then
+		for _, name in ipairs(base.variantList) do table.insert(lines, "Variant: " .. name) end
+		table.insert(lines, "Selected Variant: " .. variant)
+	end
+	table.insert(lines, "Implicits: " .. #base.implicitLines)
+	for _, line in ipairs(base.implicitLines) do
+		table.insert(lines, itemLib.applyRange(line, line:find("Grants Skill") and 0 or 0.5))
+	end
+	local probe = new("Item"):Item(table.concat(lines, "\n"))
+	for _, mod in ipairs(probe.implicitModLines or {}) do
+		local trigger = base.charm and mod.line == base.implicit
+		if mod.extra and not trigger and probe:CheckModLineVariant(mod) then
+			U.fail("Base '%s' has unsupported implicit '%s'", base.name, mod.line)
+		end
+	end
+end
+
 function POBMCP.optimize(args)
 	local build = U.build()
 	local tab, level = build.itemsTab, build.characterLevel
@@ -255,9 +275,13 @@ function POBMCP.optimize(args)
 	if not tab:IsItemValidForSlot({ type = base.type, base = base, baseName = base.name }, args.slot) then
 		U.fail("Invalid base for '%s'", args.slot)
 	end
+	if (base.req.level or 0) > level then
+		U.fail("Base '%s' requires level %d above character level %d", base.name, base.req.level, level)
+	end
 	if base.variantList and not base.variantList[args.variant] or not base.variantList and args.variant then
 		U.fail("Check base variant with get_implicits.")
 	end
+	checkBaseImplicits(base, level, args.variant)
 	local generation = args.generation == true
 	local itemLevel = generation and math.min(level, args.item_level or level) or args.item_level
 	local spec = { base = base.id, rarity = args.rarity or "rare", item_level = itemLevel,

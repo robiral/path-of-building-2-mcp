@@ -1,0 +1,21 @@
+{
+  "root_cause": "combat.lua sustain() only read flat *Cost and *PerSecondCost outputs and ignored PoB2 *PercentCost, *PercentPerSecondCost, *PercentHasCost, and *PercentPerSecondHasCost outputs across all five resource pools (causing percent-life skills like Exsanguinate to report 0 cost/s and false 100% sustain even at 0 LifeRegenRecovery), while planner.lua created gem instances with enableGlobal2 = false and checked support compatibility only against active.grantedEffect instead of gem_compat.lua multi-effect activeEffects (disabling secondary skill effects like Dark Effigy Vile Effusion and rejecting valid secondary-effect supports like Controlled Destruction).",
+  "prevention": "Updated combat.lua sustain() across Mana, Life, EnergyShield, Rage, and Ward to resolve basePool = output[pool] or available without zero-coercion, convert *PercentCost and *PercentPerSecondCost via basePool / 100 into cost and rate, and mark result.unknown = true whenever percent costs exist without basePool or *PercentHasCost/*PercentPerSecondHasCost flags lack raw percent values; updated planner.lua to load POBMCP.gemCompat with a standalone dofile fallback to gem_compat.lua, set enableGlobal2 = true in instance() matching gems.lua and PoB2 SkillsTab.lua, and delegate compatible() to compat.compatible() with unbounded tier/level limits; added engine regression coverage in tests/test_percent_cost_and_planner.py.",
+  "scope": "Audited all src/pob2_mcp/lua/api/*.lua modules for PercentCost, PerSecondCost, HasCost, enableGlobal2, and canGrantedEffectSupportActiveSkill, plus pinned PoB2 v0.26.0 CalcOffence.lua (lines 2465-2485, 6585-6630), CalcSections.lua (lines 718-734), BuildDisplayStats.lua (lines 111-125), CalcDefence.lua (lines 159-162), CalcSetup.lua (lines 2041-2046, 2320-2328), SkillsTab.lua (lines 364-368, 525-529, 765-769, 864-868), Data/Gems.lua, and docs/gauntlet/builds/witch/blood_mage/exsanguinate_blood_barbs_blood_mage.xml.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob2_mcp/lua/api/combat.lua",
+    "src/pob2_mcp/lua/api/planner.lua",
+    "tests/test_percent_cost_and_planner.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_percent_cost_and_planner.py",
+    "command": "python -m pytest -q tests/test_percent_cost_and_planner.py tests/test_combat.py tests/test_planner_import.py tests/test_planner_native.py",
+    "failure": "Before repair, combat_report reported Life perSecond=0, fraction=1, and full sustainedDPS on a 0-regen Exsanguinate build instead of fraction=0 and sustainedDPS=0, reported Life perSecond=0 instead of 480.05 on Blood Mage Exsanguinate L90 Endgame, and planner_import imported Dark Effigy with enableGlobal2=false while dropping Controlled Destruction as an incompatible support.",
+    "success": "All 11 tests across tests/test_percent_cost_and_planner.py, tests/test_combat.py, tests/test_planner_import.py, and tests/test_planner_native.py passed in 53.03s with 0 failures and 0 skips.",
+    "mutation": "AC17a: changed `local basePool = output[pool] or available` to `local basePool = 0` at src/pob2_mcp/lua/api/combat.lua:169; python -m pytest -q tests/test_percent_cost_and_planner.py failed in test_percent_cost_sustain at line 64 `assert low_life[\"fraction\"] == 0 and low_regen[\"sustainedDPS\"] == 0` (`AssertionError: assert (1 == 0)`, 1 failed, 1 passed in 9.05s, exit 1); reverted byte-exact (lf_sha256 7152b7865cfe662b690cba029fc49db260b39596a50a947a50df98512fc1c82a pre/post-revert) and re-ran tests/test_percent_cost_and_planner.py (2 passed in 11.20s). AC17b: changed `enableGlobal2 = true` to `enableGlobal2 = false` at src/pob2_mcp/lua/api/planner.lua:80; python -m pytest -q tests/test_percent_cost_and_planner.py failed in test_planner_secondary_effect_and_enable_global2 at line 125 `assert 'enableGlobal2=\"true\"' in exported[\"xml\"]` (`AssertionError`, 1 failed, 1 passed in 11.09s, exit 1); reverted byte-exact (lf_sha256 e846550ac415914dfc45174d7c18d92fed16a1f71d56f92d490733c42a0c2add pre/post-revert) and re-ran full 4-file proof suite (11 passed in 53.03s).",
+    "sha256": "9029bdca6ab154debfdefc65fea792d3db9630ac8b5ca223349443da6616e923"
+  }
+}

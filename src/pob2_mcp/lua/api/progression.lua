@@ -12,15 +12,20 @@ local function equipped(locked)
 end
 
 local function affixLimit(args)
-	if args.stage == 7 and (args.budgetMode == "capped" or args.budgetMode == "unlimited") then return 6 end
-	return (args.stage or 7) >= 4 and 4 or 3
+	if args.maxAffixes ~= nil then return args.maxAffixes end
+	local stage = args.stage or 7
+	if stage >= 9 then return 6 end
+	if stage == 8 then return 5 end
+	if stage == 7 and (args.budgetMode == "capped" or args.budgetMode == "unlimited") then return 6 end
+	return stage >= 4 and 4 or 3
 end
 
 local function screen(args, item, best, locked, measure)
 	local slot = item.slot
-	local row = { slot = slot, base = item.base, itemLevel = args.level, accepted = false,
+	local itemLevel = args.itemLevel or args.level
+	local row = { slot = slot, base = item.base, itemLevel = itemLevel, accepted = false,
 		baselineDPS = best.combat.sustainedDPS, recheckedDPS = best.combat.sustainedDPS }
-	local ok, search = pcall(POBMCP.optimize, { slot = slot, base = item.baseId, item_level = args.level,
+	local ok, search = pcall(POBMCP.optimize, { slot = slot, base = item.baseId, item_level = itemLevel,
 		max_affixes = affixLimit(args),
 		floors = args.floors, generation = true, max_trials = args.trialLimit, finalists = args.finalistLimit })
 	if not ok then

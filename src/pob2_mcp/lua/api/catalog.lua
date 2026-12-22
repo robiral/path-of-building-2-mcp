@@ -29,6 +29,13 @@ local function describeGem(data, gem, level)
 		end
 	end
 	table.sort(tags)
+	local statSetLabels, hasEmptyBaseFlags = {}, false
+	for _, ss in ipairs(effect.statSets or {}) do
+		table.insert(statSetLabels, ss.label or effect.name)
+		if not effect.support and not next(ss.baseFlags or {}) then
+			hasEmptyBaseFlags = true
+		end
+	end
 	return {
 		name = gem.name, variantId = gem.variantId, gemId = gem.id, tags = tags,
 		tier = gem.Tier and gem.Tier > 0 and gem.Tier or U.null,
@@ -42,6 +49,9 @@ local function describeGem(data, gem, level)
 		costs = next(costs) and costs or U.null,
 		spiritReservationFlat = stats.spiritReservationFlat,
 		spiritReservationPercent = stats.spiritReservationPercent,
+		statSetCount = #statSetLabels,
+		statSetLabels = statSetLabels,
+		hasEmptyBaseFlags = hasEmptyBaseFlags,
 	}
 end
 
@@ -127,11 +137,19 @@ end
 function M.catalog_loadout()
 	local build = U.build()
 	local passives, skills = {}, {}
+	local wsCount = build.itemsTab:GetWeaponSetCount()
+	local helpers = POBMCP.synergyAuditHelpers
+	local usedSlots = 0
 	for id, node in pairs(build.spec.allocNodes) do
-		table.insert(passives, describeNode(id, node))
+		local row = describeNode(id, node)
+		row.allocMode = node.allocMode or 0
+		table.insert(passives, row)
 	end
 	table.sort(passives, byId)
 	for index, group in ipairs(build.skillsTab.socketGroupList) do
+		if helpers and helpers.classifyGroupSlot(group) then
+			usedSlots = usedSlots + 1
+		end
 		local gems = {}
 		for _, gem in ipairs(group.gemList) do
 			table.insert(gems, {
@@ -141,10 +159,19 @@ function M.catalog_loadout()
 		end
 		table.insert(skills, {
 			index = index, main = index == build.mainSocketGroup, enabled = group.enabled,
-			label = group.displayLabel or group.label, source = group.source, gems = gems,
+			label = group.displayLabel or group.label, source = group.source,
+			includeInFullDPS = not not group.includeInFullDPS,
+			weaponSets = helpers and helpers.groupWeaponSets(group, wsCount) or {},
+			gems = gems,
 		})
 	end
-	return { items = equipment(build.itemsTab), passives = passives, skills = skills }
+	local maxSlots = U.env().player.modDB:Sum("BASE", nil, "SkillSlots")
+	return {
+		items = equipment(build.itemsTab), passives = passives, skills = skills,
+		weaponSet = build.itemsTab.activeItemSet.weaponSet or 1,
+		weaponSetCount = wsCount,
+		slotUsage = { used = usedSlots, max = maxSlots },
+	}
 end
 
 return M

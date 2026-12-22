@@ -1,0 +1,22 @@
+{
+  "root_cause": "The pinned Perforate Drill stat set has empty base flags and lacks mappings for Readied quality, two-handed area and hit frequency. A configured main skill calculation cannot distinguish repeated successful rolls from simultaneous damaging bleeds.",
+  "prevention": "Select Drill on a transaction clone with copied gem data, preserve the original output and use verified PoB count overrides. Regression tests exercise the public tool, clustered application timing, support and stance controls, stack limits and restoration after failure.",
+  "scope": "Searched MCP calculation, skill selection, audit and combat handlers, Python registration, knowledge and fixtures against the pinned PerforatePlayer stat sets, stat map, ConfigOptions and CalcOffence. One Perforate Drill calculation gap addressed at the report boundary. Vendor and native totals remain unchanged.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/bleed.lua",
+    "src/pob2_mcp/lua/api/bleed_contact.lua",
+    "src/pob2_mcp/lua/api/init.lua",
+    "src/pob2_mcp/toolset_assembly.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_bleed_report.py",
+    "command": "python -m pytest -q tests/test_bleed_report.py tests/test_engine_gaps.py tests/test_damage_audit.py tests/test_path_schema.py",
+    "failure": "Direct XML loading reused the active build and changed the exported name and skill stats. Removing Drill selection failed the stdio call. Duplicating the native 400% modifier raised magnitude from 5 to 9.",
+    "success": "All 14 checkpoint tests passed, including restored export and history, injected failure, single and four rolls, gated stance snapshots and wraparound coverage.",
+    "mutation": "In disposable source copies removed Drill selection, removed melee, duplicated the native magnitude stat, disabled Readied gain, removed Champion bleed speed, stacked Master speed, forced every count to one, used uniform coverage and wrote a sentinel to the shared Drill flags. Each fault failed its target test with exit 1 and was reversed byte for byte.",
+    "sha256": "bc33fa93a75d1fa03277f50fca8bbf1216f7c064a6945f2c55b573ce76fc9b70"
+  }
+}

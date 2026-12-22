@@ -1,0 +1,24 @@
+{
+  "root_cause": "Stage schemas and build generation hardcoded a 7-stage ceiling ending in a single Endgame checkpoint, rejected stages 8-10 and explicit itemLevel/maxAffixes in progression.lua and passives.lua, capped passives at level - 1 without opt-in PoE2 QuestRewards.lua passive book points, and generate.lua skipped post-passive attribute rebalancing and basetype upgrades before support selection.",
+  "prevention": "Widened Stage, Upgrade.stage, Passives, Progression, and passives.lua to stages 1-10; added opt-in endgame_tiers (Early Maps L75/ilvl75/4-affix, Mid Maps L82/ilvl79/5-affix, T15 Pinnacle L90/ilvl82/6-affix, Chase L95+/ilvl84/6-affix with -60 resistancePenalty clamp, overridable resist floors, cumulative expectedPenalties, and isEndgame verification) and opt-in include_quest_points/includeQuestPoints matching all 12 PoE2 QuestRewards.lua passive book tuples (up to 24 quest points / 123 total at L100) while preserving legacy defaults; updated progression.lua to honor args.maxAffixes, stage 8-10 defaults, and args.itemLevel on both row.itemLevel and optimize item_level; and wired POBMCP.attributeBudget.rebalance and POBMCP.upgradeBases in generate.lua right after passives_apply and before selectSupports, verified by tests/test_endgame_stages.py.",
+  "scope": "Audited toolset_assembly.py, toolset_generate.py, passives.lua, progression.lua, generate.lua, read-only PoB2 v0.26.0 Data/QuestRewards.lua (12 quest passive book entries totaling 24 points), equipment.lua, gems.lua, attribute_budget.lua, loadouts.lua, and all locked tests covering generation, progression options, stage affix limits, passives, campaign spirit, full progression, melee progression, and crafting flow.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/toolset_assembly.py",
+    "src/pob2_mcp/toolset_generate.py",
+    "src/pob2_mcp/lua/api/passives.lua",
+    "src/pob2_mcp/lua/api/progression.lua",
+    "src/pob2_mcp/lua/api/generate.lua",
+    "tests/test_endgame_stages.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_endgame_stages.py",
+    "command": "python -m pytest -q tests/test_endgame_stages.py tests/test_progression_options.py tests/test_stage_affix_limits.py tests/test_passives.py tests/test_campaign_spirit.py tests/test_full_progression.py tests/test_melee_progression.py",
+    "failure": "Before repair, Stage and Progression rejected stages 8-10 and points above 99, _schedule lacked multi-endgame Waystone tiers and quest passive books, passives_apply rejected quest-inclusive budgets like 113 points at level 90 (points must be an integer from 0 to 89), progression.lua ignored args.itemLevel and args.maxAffixes for stages 8-10, and generate.lua never called attributeBudget.rebalance or POBMCP.upgradeBases after passives_apply.",
+    "success": "All 40 tests across tests/test_endgame_stages.py, tests/test_progression_options.py, tests/test_stage_affix_limits.py, tests/test_passives.py, tests/test_campaign_spirit.py, tests/test_full_progression.py, and tests/test_melee_progression.py passed with 0 skips (889.63s), plus 19 passed with 0 skips across tests/test_generate.py, tests/test_crafting_flow.py, tests/test_assembly.py, tests/test_incursion_gear.py, and tests/test_reservations.py.",
+    "mutation": "Mutation 1 changed `if not endgame_tiers:` to `if True or not endgame_tiers:` at src/pob2_mcp/toolset_generate.py:50; pytest tests/test_endgame_stages.py::test_multi_endgame_and_quest_points failed at line 196 (`AssertionError: assert (7 == 9)`, exit 1); restored byte-exact (sha256 05c8227724ecdd6651df8c2819406aa14c70cc7a2374dfc1ecf4b0726ad5dd41). Mutation 2 changed `args.includeQuestPoints == true` to `false and args.includeQuestPoints == true` at src/pob2_mcp/lua/api/passives.lua:33; pytest tests/test_endgame_stages.py::test_multi_endgame_and_quest_points failed at line 201 (`PobError: points must be an integer from 0 to 11`, exit 1); restored byte-exact (sha256 53d4486c1a23c66827c1b244d9f1c48c6a74fc7928ea9a3e8e02070c45025765) and re-ran tests/test_endgame_stages.py green (6 passed in 111.34s).",
+    "sha256": "98541f206b8f06e4e909b069c8792000a4d412e736ead3a1c780bc042695bfe9"
+  }
+}

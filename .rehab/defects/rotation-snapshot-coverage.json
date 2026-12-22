@@ -1,0 +1,21 @@
+{
+  "root_cause": "The rotation projection accepted every measured ailment as a successful application, combined trap detonation damage with detonation costs, defaulted missing values to zero and omitted the build warnings and specific roles needed to interpret those numbers.",
+  "prevention": "Require guaranteed hit and application percentages or explicit opt-in for generic ailments. Measure paired throw resources in the selected weapon set, preserve absent measurements, include build warnings and classify omitted skills by grant and skill types. Exercise each boundary with the pinned engine.",
+  "scope": "Traced rotation input, Lua snapshots, Python timeline and effects consumers. Checked the PoB CalcOffence percentage calculations, paired trap selection in combat_skills and warning collection in util. Found five projection sites covering generic ailments, paired resources, missing measurements, warnings and omitted roles.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/lua/api/rotation.lua",
+    "src/pob2_mcp/lua/api/rotation_stats.lua",
+    "tests/test_rotation_engine.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_rotation_engine.py",
+    "command": "python -m pytest -q tests/test_rotation_engine.py --tb=short",
+    "failure": "A Fire Trap probe showed zero mana and absent cooldown on the detonation while the throw measured 22 mana and six seconds. The original projection also returned skill for both War Banner and Summon Squire despite their specific granted types.",
+    "success": "Seven engine tests passed including partial poison and ignite omission, opt-in poison, paired Fire Trap resources, absent measurements, negative Spirit, unmet requirements, companion and banner roles, Drill and undo isolation.",
+    "mutation": "Individually replaced the chance guard with false, the throw output with detonation, missing values with zero, warnings with an empty table and roles with skill. The poison and ignite omission, six-second cooldown, missing-key, requirement and specific-role assertions failed respectively. Reloaded original Lua after each mutation.",
+    "sha256": "15819dac02043064afc380090823b928e1ce4741a9411925e390bb8fa9f8154e"
+  }
+}

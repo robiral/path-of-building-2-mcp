@@ -1,0 +1,20 @@
+{
+  "root_cause": "The audit treated native telemetry as a direct measure of capacity. It counted a compatible attack nested in a granted Meta group as a paid slot, reported capped Spirit reservation as demand and treated native empty charms as physical vacancies.",
+  "prevention": "Verify the grant owner, source, skill ID and PoB socket compatibility in the shared classifier. Derive Spirit demand from signed free Spirit and charm occupancy from equipped count and capacity. Regression tests preserve native values and check each warning independently.",
+  "scope": "Searched src and tests for classifyGroupSlot, countsTowardSlotCap, SpiritReserved, SpiritUnreserved, spirit_over_budget and EmptyCharms. Catalog reuses the classifier. Other affordability checks already use signed free Spirit. Sacred Flow uses native empty charms for the engine bonus.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob2_mcp/lua/api/synergy_audit.lua",
+    "src/pob2_mcp/synergy/spirit_slots.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_granted_budget.py",
+    "command": "python -m pytest -q tests/test_granted_budget.py tests/test_synergy_tools.py tests/test_orphan_meta_bare.py",
+    "failure": "The original engine audit reported 10 paid groups instead of 9. The analysis lacked required Spirit and excess charm counts.",
+    "success": "Nine paid groups plus nested Perforate fit. A tenth group and incompatible or mismatched grants still count. Required Spirit is 117 with 17 missing. Three charms against two slots trigger overflow even with sufficient Spirit.",
+    "mutation": "Removing the nesting check failed with 10 == 9. Using capped reservation failed with 100 == 117. Requiring a Spirit deficit for charm overflow failed with assert not True. Each isolated fault exited 1 and each exact reversal passed its test.",
+    "sha256": "3bbff6f4d6ee5d97a7b43ed2656092b3d6d2d943b2c14cb957e628208b0c5ace"
+  }
+}

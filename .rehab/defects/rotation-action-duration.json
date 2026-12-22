@@ -1,0 +1,19 @@
+{
+  "root_cause": "Rotation snapshots exposed hit and cooldown metrics without a player use duration. PoB Speed can include cooldown limits or describe channel stages.",
+  "prevention": "Use the uncapped CastRate for single actions or measured trap throw time. Reject ambiguous timings and test Spark, Flameblast and Drill against the pinned engine.",
+  "scope": "Searched src and tests for actionTime and rotation_stats, traced the single snapshot producer and simulator consumer, and checked CalcOffence timing, repeat and trap branches.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/rotation_stats.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_rotation_followup.py",
+    "command": "$env:POB_PATH=(Resolve-Path vendor/PathOfBuilding-PoE2).Path; .venv/Scripts/python.exe -m pytest -q tests/test_rotation_followup.py",
+    "failure": "Spark lacked actionTime and Flameblast lacked an unknown time reason despite a positive stage Time.",
+    "success": "17 follow-up cases passed with the pinned engine. Spark matched PoB Time and reciprocal Speed at 0.7 seconds. Flameblast and Drill omitted actionTime and flagged uncertainty.",
+    "mutation": "Substituting use.Speed for the duration helper failed both player action cases. Spark returned 1.4285714285714 instead of 0.7 and Flameblast returned 4 instead of omitting the field. Reversed before the passing run.",
+    "sha256": "2c20a9ded92e431faebafd4ee5773d8aa511c63146e0edc2780b05a34ac9fe43"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "root_cause": "PoB2 v0.26.0 links 58815 directly to 37084. The shared route resolver trusted that adjacency, which upstream removed in c9d287746a765aebc0a5622a3b639bc5e3294d99.",
+  "prevention": "Check the root and every travel edge on affected trees. Reject the shortcut and identify missing intermediate IDs on loaded trees. test_greatsword also exercises a legal prefix through 57292.",
+  "scope": "Searched first-party sources and tests for pathRoot, pathDist, AllocNode, DeallocNode and dependency refresh. Search, explicit and automatic allocation share one route decision. Checked both directions of the one bad link against the pinned PassiveSpec graph.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/path_value.lua",
+    "src/pob2_mcp/lua/api/passives.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_path_value.py",
+    "command": "python -m pytest -q tests/test_path_value.py tests/test_passives.py",
+    "failure": "From Warrior with 58815 allocated, search returned Greatsword 10048 at cost 2 via 37084, omitting 29997, 30636 and 57292.",
+    "success": "14 native tests passed without skips. Search excludes the bad path, direct allocation and comparison explain the rejection, and inspection preserves the loaded build.",
+    "mutation": "Force V.edgeError to return immediately. test_greatsword failed its search assertion with id 10048 and cost 2.",
+    "sha256": "12ccde69e49dd517d83c7c70b067c76478d1bca2e1f0ee7d522a5b8d37172721"
+  }
+}
