@@ -6,12 +6,18 @@ from mcp_types import ToolAnnotations
 from pydantic import Field, StrictBool, StringConstraints
 
 from .app import run_text, server
+from .toolset_assembly import PassiveFloors
 
 Option = Annotated[str, StringConstraints(min_length=1, max_length=64, pattern=r"^[A-Za-z][A-Za-z0-9_]*$")]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)]
 # INVARIANT: the engine trials at most 80 unset options, so more exclusions could never match a measured row.
 Excluded = Annotated[dict[Option, Reason], Field(max_length=80)]
 GroupIndex = Annotated[int, Field(strict=True, ge=1, le=1000)]
+# INVARIANT: these bounds equal the limits the passives_rebalance and supports_rank engine handlers enforce.
+Points = Annotated[int, Field(strict=True, ge=1, le=24)]
+Trials = Annotated[int, Field(strict=True, ge=1, le=240)]
+WeaponSet = Annotated[int, Field(strict=True, ge=1, le=3)]
+Rows = Annotated[int, Field(strict=True, ge=1, le=40)]
 
 
 @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
@@ -19,19 +25,27 @@ async def build_readiness(tree_reviewed: StrictBool = False, excluded: Excluded 
     """Report what keeps the active build from being presented as finished. Call it before
     presenting any build, stage or DPS figure. complete is false while a high or medium blocker
     remains. Each blockers row has code, severity, subject, summary, detail and nextTool.
-    Codes: main_skill_not_top_damage (nextTool set_main_skill), open_support_sockets (medium
-    below level 90, where the socket limit is an estimate), underleveled_gem (assemble_build),
-    unset_relevant_condition (set_config) and tree_not_reviewed (low). A nextTool this server
-    does not list is not callable yet: use gems_supports for open sockets and passives_compare
-    with pob://guides/path-value for the tree. displayState is the figure PoB shows for the
-    saved file. sockets and gems list each checked group and gem. configCoverage is the
-    config_coverage result behind the condition blockers.
+    Codes: main_skill_not_top_damage (nextTool set_main_skill), open_support_sockets
+    (supports_rank; medium below level 90, where the socket limit is an estimate, or when the
+    group shows no damage), underleveled_gem (assemble_build), unset_relevant_condition
+    (set_config) and profitable_passive_swaps (medium, passives_rebalance).
+    For an open socket detail.candidates holds up to three supports_rank rows for that group,
+    strongest first, and detail.candidatesReason says why when none could be ranked.
+    profitable_passive_swaps means a probe of 30 passives_rebalance trials found equal-cost
+    exchanges worth more than 1% while holding the build's current defences as floors. Its
+    detail is that proposal. passiveProbe reports ran with before, after, tested and complete,
+    or ran false with the reason (tree_reviewed, or failed with the error).
+    displayState is the figure PoB shows for the saved file. sockets and gems list each
+    checked group and gem. configCoverage is the config_coverage result behind the condition
+    blockers.
     Resolve each blocker or report it with its measured cost. Enable an unset condition with
     set_config only when the build has a source for it and its uptime is reported or measured.
     Otherwise pass excluded={option: reason}. An option whose trial raises the metric by 1% or
     more then moves from blockers to acknowledged with the reason, trial and deltaPercent.
     It stops counting toward complete and must still be named in the answer.
-    Set tree_reviewed=true only after comparing passive reallocations. The build is unchanged.
+    tree_reviewed=true skips the probe, so no profitable_passive_swaps blocker is raised. Set
+    it only after running passives_rebalance and applying or reporting its proposal.
+    The build is unchanged.
     """
     return await run_text("build_readiness", tree_reviewed=tree_reviewed or None, excluded=excluded or None)
 
@@ -47,3 +61,58 @@ async def config_coverage(group: GroupIndex | None = None) -> str:
     Enemy stat overrides and quest rewards are omitted. The build is unchanged.
     """
     return await run_text("config_coverage", group=group)
+
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True))
+async def passives_rebalance(
+    points: Points = 12,
+    floors: PassiveFloors | None = None,
+    weapon_set: WeaponSet | None = None,
+    max_trials: Trials = 120,
+) -> str:
+    """Propose equal-cost passive exchanges: allocated points that would add more damage
+    elsewhere on the tree. Each trial is a PoB calculation of the active build with nodes
+    removed and added. metric names the main skill's configured damage figure, before is its
+    value now and after its value with the proposal. remove and add list the node IDs,
+    pointsMoved counts the points exchanged (at most points) and swaps describes each exchange.
+    floors maps a stat to the lowest value the proposal may leave it at, as in
+    passives_compare. A stat already under its floor may not fall further. The result's floors
+    gives floor, before and after per stat. lowered lists the defences, Mana and Spirit the
+    proposal reduces: hold the ones that matter with floors. An exchange that raises an unmet
+    attribute requirement or overspends Spirit is rejected. Keystones, jewel sockets and
+    ascendancy passives are never removed. weapon_set searches the passives of that weapon set
+    instead of the shared ones. tested counts the trials and rejected lists up to 20 refused
+    candidates with the reason. complete false means max_trials stopped the search before
+    every candidate was measured: raise max_trials or report the search as partial.
+    The search is greedy. It takes the best measured gain per point first and pays for it with
+    the removals that cost the least damage while keeping the tree connected. An empty add
+    means no gain was found, which does not prove the tree is optimal.
+    The build is unchanged. To apply, pass apply as passives to assemble_build, then run this
+    tool again.
+    """
+    return await run_text(
+        "passives_rebalance", points=points, floors=floors, weapon_set=weapon_set, max_trials=max_trials
+    )
+
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=True))
+async def supports_rank(group: GroupIndex, limit: Rows = 10) -> str:
+    """Rank the supports that fit the first open support socket of a socket group by measured
+    damage. group is an enabled player skill group from inspect_loadout. Each candidate is
+    socketed on a copy of the build beside the supports already there. rows is sorted by
+    groupDelta, the change of the group's own figure (metric.group), then by mainDelta, the
+    change of the main skill's figure (metric.main). Each row has support, groupDelta,
+    mainDelta, groupValue, mainValue, requirements (level, spirit, Str, Dex, Int), warnings and
+    apply. before holds both current figures. sockets holds used, limit and open, with
+    estimated true below level 90.
+    screened counts the compatible candidates ordered by one single-skill calculation each,
+    tested the full trials behind the rows (at most 40) and untested the candidates left once
+    limit rows were measured. skipped lists the supports ruled out with the reason, such as a
+    family already socketed, an unmet attribute requirement or missing Spirit. Lineage
+    supports are never candidates.
+    A row whose groupDelta and mainDelta are zero or less adds no damage: leave the socket open
+    and report that. It fails for an unknown group, a group with no open socket and a skill
+    that cannot be supported. The build is unchanged. To apply a row, pass its apply as gems
+    to assemble_build.
+    """
+    return await run_text("supports_rank", group=group, limit=limit)

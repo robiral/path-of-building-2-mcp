@@ -102,21 +102,27 @@ Run it on each loadout before presenting any build, stage or DPS figure.
 
 1. `main_skill_not_top_damage`: select `detail.top.group` with
    `set_main_skill`, so the saved file opens on the damage skill.
-2. `open_support_sockets`: fill each open socket with a compatible support
-   from `gems_supports`, or state why it stays open (attributes, Spirit or
-   no measured gain).
+2. `open_support_sockets`: run `supports_rank` on `detail.group`.
+   `detail.candidates` already holds its top three rows. Socket the top
+   row by passing its `apply` as `gems` to `assemble_build`, then rank
+   again until the group is full. A socket stays open only when no row
+   raises `groupDelta` or `mainDelta`, or when `skipped` rules out the
+   rest for attributes or Spirit. State that reason with the best
+   measured row.
 3. `underleveled_gem`: socket the gem at `detail.attainable` with
    `assemble_build` once `detail.requirements` are met.
 4. `unset_relevant_condition`: enable the option with `set_config` only when
    the build has a producer for the condition and its uptime is reported by
    the player or measured. Otherwise pass it in `excluded` with the reason
    and name it in the answer with its measured change.
-5. `tree_not_reviewed`: compare reallocations with `passives_search` and
-   `passives_compare` as in `pob://guides/path-value`, then pass
-   `tree_reviewed=true`.
-
-A blocker's `nextTool` can name a tool this server does not list yet. Use
-the tool given in the matching step above instead.
+5. `profitable_passive_swaps`: a 30-trial probe found equal-cost passive
+   exchanges that raise damage by more than 1% while holding the current
+   defences. Run `passives_rebalance` with the floors the build must keep.
+   Apply the proposal by passing its `apply` as `passives` to
+   `assemble_build`, or report it with `before`, `after` and `lowered`
+   (see `pob://guides/path-value`). `tree_reviewed=true` skips the probe.
+   Pass it only after `passives_rebalance` has run and its proposal is
+   applied or reported.
 
 Custom modifiers never stand in for a missing mechanic. Present PoB's
 configured metric for the saved file as the primary figure, with

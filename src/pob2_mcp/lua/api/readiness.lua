@@ -3,7 +3,12 @@ local U, H = POBMCP.util, POBMCP.handlers
 local M = {}
 local MAIN_MARGIN, CONDITION_PERCENT, QUICK_TRIALS = 1.05, 1, 40
 local FULL_SOCKET_LEVEL, FULL_SOCKETS = 90, 5
+local RANK_TRIALS, RANK_BUDGET, RANK_ROWS, PROBE_TRIALS, PROBE_MARGIN = 6, 30, 3, 30, 1.01
 local BLOCKING = { high = true, medium = true }
+
+local function message(err)
+	return U.clean(type(err) == "table" and err.message or tostring(err))
+end
 
 local function emit(out, code, severity, subject, summary, detail, nextTool)
 	out[#out + 1] = { code = code, severity = severity, subject = subject, summary = summary, detail = detail,
@@ -67,13 +72,18 @@ local function socketLimit(build)
 	return POBMCP.gemSockets.bounds({}).slots, true
 end
 
+local function usedSockets(group)
+	return group.isMeta and group.nonBaseGemCount or #group.socketedSupports
+end
+POBMCP.groupSockets = { limit = socketLimit, used = usedSockets, metric = groupMetric }
+
 local function sockets(blockers, rows, build)
 	local limit, estimated = socketLimit(build)
 	local out = {}
 	for _, row in ipairs(rows) do
 		local group = row.audit
 		if not group.noSupports and not group.socketedActives[1].cannotBeSupported then
-			local used = group.isMeta and group.nonBaseGemCount or #group.socketedSupports
+			local used = usedSockets(group)
 			local entry = { group = group.index, skill = row.metric.skill, meta = group.isMeta, used = used, limit = limit,
 				open = math.max(0, limit - used), estimated = estimated, value = row.metric.value }
 			table.insert(out, entry)
@@ -86,6 +96,55 @@ local function sockets(blockers, rows, build)
 		end
 	end
 	return out
+end
+
+-- WHY: the strongest groups are ranked first, so the shared trial budget goes where a support matters most.
+local function rankOpen(entries)
+	local open, groups = {}, {}
+	for _, entry in ipairs(entries) do
+		if entry.open > 0 and entry.value > 0 then
+			table.insert(open, entry)
+		elseif entry.open > 0 then
+			entry.candidates, entry.candidatesReason = {}, "This group shows no damage figure to rank supports by"
+		end
+	end
+	table.sort(open, function(a, b)
+		if a.value ~= b.value then return a.value > b.value end
+		return a.group < b.group
+	end)
+	for index, entry in ipairs(open) do groups[index] = entry.group end
+	if not open[1] then return end
+	local ok, ranked = pcall(POBMCP.rankSupports, groups, RANK_TRIALS, RANK_BUDGET, RANK_ROWS)
+	for index, entry in ipairs(open) do
+		local result = ok and ranked[index] or { error = message(ranked) }
+		entry.candidates, entry.candidatesReason = result.rows or {}, result.error
+	end
+end
+
+-- WHY: the probe reports swaps that cost no defence, so a balanced build is not told to trade survival for damage.
+local function heldDefences()
+	local floors, output = {}, U.output()
+	for _, key in ipairs(POBMCP.passiveDefences) do
+		local value = output[key]
+		if type(value) == "number" and value == value and math.abs(value) < math.huge then floors[key] = value end
+	end
+	return floors
+end
+
+local function passiveProbe(blockers, args)
+	if args.quick or args.tree_reviewed == true then
+		return { ran = false, reason = args.quick and "quick" or "tree_reviewed" }
+	end
+	local ok, proposal = pcall(H.passives_rebalance, { max_trials = PROBE_TRIALS, floors = heldDefences() })
+	if not ok then return { ran = false, reason = "failed", error = message(proposal) } end
+	if proposal.after > proposal.before * PROBE_MARGIN then
+		emit(blockers, "profitable_passive_swaps", "medium", "passive tree", string.format(
+			"Moving %d passive points raises %s from %s to %s without lowering the held defences in detail.floors. Review detail.remove and detail.add.",
+			proposal.pointsMoved, proposal.metric, U.fmt(proposal.before), U.fmt(proposal.after)), proposal,
+			"passives_rebalance")
+	end
+	return { ran = true, before = proposal.before, after = proposal.after, tested = proposal.tested,
+		complete = proposal.complete }
 end
 
 local function attainable(data, characterLevel)
@@ -145,9 +204,10 @@ local function exclusions(excluded)
 	return excluded
 end
 
---- Reports blockers for the main skill choice, open support sockets, gem levels and unset relevant conditions.
---- args.excluded maps a config option to the reason it stays unset, args.tree_reviewed clears the tree reminder
---- and args.quick caps config trials and returns coverage counts without its rows.
+--- Reports blockers for the main skill choice, open support sockets, gem levels, unset relevant conditions and
+--- profitable passive swaps. args.excluded maps a config option to the reason it stays unset, args.tree_reviewed
+--- skips the passive swap probe and args.quick caps config trials, returns coverage counts without its rows and
+--- runs neither the probe nor the support ranking attached to open sockets as detail.candidates.
 function M.build_readiness(args)
 	local excluded = exclusions(args.excluded)
 	local build, blockers = U.build(), {}
@@ -155,13 +215,11 @@ function M.build_readiness(args)
 	local result = { displayState = displayState(build), acknowledged = {} }
 	local top = mainSkill(blockers, rows, result.displayState)
 	result.sockets, result.gems = sockets(blockers, rows, build), gemLevels(blockers, rows, build)
+	if not args.quick then rankOpen(result.sockets) end
 	local coverage = H.config_coverage({ group = top, cap = args.quick and QUICK_TRIALS or nil })
 	conditions(blockers, result.acknowledged, coverage, excluded)
 	if args.quick then coverage.set, coverage.unset = nil, nil end
-	if args.tree_reviewed ~= true then
-		emit(blockers, "tree_not_reviewed", "low", "passive tree",
-			"No measured reallocation of the passive tree has been reviewed for this build.", U.null, "passives_rebalance")
-	end
+	result.passiveProbe = passiveProbe(blockers, args)
 	result.configCoverage, result.blockers, result.complete = coverage, blockers, true
 	for _, blocker in ipairs(blockers) do
 		if BLOCKING[blocker.severity] then result.complete = false end
@@ -173,7 +231,7 @@ end
 function POBMCP.quickReadiness()
 	local ok, result = pcall(M.build_readiness, { quick = true })
 	if ok then return result end
-	return { complete = false, error = U.clean(type(result) == "table" and result.message or tostring(result)) }
+	return { complete = false, error = message(result) }
 end
 
 return M

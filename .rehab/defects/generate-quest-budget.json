@@ -1,0 +1,22 @@
+{
+  "root_cause": "generate_build sized each stage's passive budget from _QUEST_PASSIVES, a Python copy of the per-quest passive rewards in Path of Building 0.26, while the engine sizes the same budget in Lua from the campaign table of whichever PoB version is loaded. Nothing compared the two at run time, so they agreed only on 0.26. Version 0.27 ships cumulative per-act rows instead. With quest points included the Python ceiling was 15, 30 and 47 points for stages 1 to 3 where the engine allows 11, 28 and 45, and the engine refused those stage budgets with points must be an integer from 0 to N. At stage 6 and level 61 the copy was lower than the engine, 78 against 80, so a valid override was refused in Python.",
+  "prevention": "With an engine the tool layer no longer decides the quest allowance. A new engine query, quest_budget, returns the quest passive points for each stage and level from the quest_points.lua helper the passive budget already uses. generate_build builds a quest-inclusive schedule only after its isolated engine has answered, so the default points and the override ceiling both follow the loaded version. The Python table remains only as the default of _schedule for callers that pass no engine answer. An engine test swaps the pinned build to the later table shape and requires every scheduled stage budget to equal the ceiling passives_apply reports and to be accepted by it. The shipped table is the unchanged neighbour, and a just-booted engine must answer the query.",
+  "scope": "Searched src/pob2_mcp Python sources for quest, campaign, act, penalty, trial and stage level tables and for numeric field bounds, and the Lua API for the tables they mirror. Counted one Python copy of version-specific campaign data that sizes a budget the engine also computes: the quest passive table behind _quest_points, read at one place in _schedule and reached from one caller in src, generate_build. That use is fixed. The table stays as the fallback of _schedule for existing tests that call _schedule and _quest_points without an engine, and for an engine stub that serves no quest_budget method. Reported to the lead and left unchanged as a different cause or outside the owned lines: the stage levels and trial thresholds _LEVELS and _TRIALS, which are this tool's own schedule repeated in passives.lua and gems.lua and are not PoB data; the 123 point and 8 ascendancy point schema bounds on Progression; the act level estimate in toolset_build.py; the resistance penalty per act in toolset_generate.py, toolset_advice.py and toolset_loadouts.py, which is identical in both PoB versions; and the campaign Spirit note in synergy/spirit_slots.py.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/toolset_generate.py",
+    "src/pob2_mcp/lua/api/quest_budget.lua",
+    "src/pob2_mcp/lua/api/init.lua",
+    "tests/test_generate_quest_budget.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_generate_quest_budget.py",
+    "command": "python -m pytest -q tests/test_generate_quest_budget.py --tb=short",
+    "failure": "Before the repair two of the three tests failed on the pinned engine. With the later table shape the Act 1 budget generate_build scheduled was 15 where the engine reports 11 (assert 15 == 11), and the engine did not know the quest_budget method. The shipped table test passed.",
+    "success": "All three tests passed on the pinned engine. With the later table shape the ten scheduled budgets were 11, 28, 45, 61, 75, 88, 98, 105, 113 and 123, each equal to the ceiling passives_apply reports and accepted by it, a 12 point Act 1 override was refused, and an 80 point override at stage 6 and level 61 was accepted. With the shipped table the budgets were 15, 30, 47, 61, 75, 88, 98, 105, 113 and 123 as before and the same 80 point override was refused at 78.",
+    "mutation": "Replacing quest(index, level) with _quest_points(index, level) in _schedule, so the engine's answer is ignored, failed test_stage_ceilings_follow_the_cumulative_act_rows with AssertionError: Act 1, assert 15 == 11. The fault was reversed by the exact inverse edit, confirmed by an identical file hash, and all three tests passed again.",
+    "sha256": "4c7464875026fb34360ef3df4aa5a4fbc1c7f515e9933c3801dcf0a4bf3079b7"
+  }
+}

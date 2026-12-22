@@ -54,10 +54,9 @@ finished. Before presenting any build, stage or DPS figure, call
    report the option, the reason and its `deltaPercent` from `acknowledged`.
    `config_coverage()` lists every option PoB shows for the build and the
    measured change for each unset one.
-4. Resolve `open_support_sockets` with `gems_supports` and
+4. Resolve `open_support_sockets` with `supports_rank` and
    `underleveled_gem` with `assemble_build`, or list each remaining blocker
-   with its measured cost. When a blocker's `nextTool` names a tool this
-   server does not list yet, follow `pob://guides/construction`.
+   with its measured cost.
 5. Custom modifiers never stand in for a missing mechanic. A buff, ailment
    or stack without a producer stays unset and is reported as missing.
 

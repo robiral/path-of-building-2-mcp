@@ -1,5 +1,6 @@
 local U = POBMCP.util
 local V = dofile(POBMCP_API_DIR .. "/path_value.lua")
+local Q = dofile(POBMCP_API_DIR .. "/quest_points.lua")
 local M = {}
 local trials = { 0, 0, 2, 4, 4, 6, 8, 8, 8, 8 }
 local attributes = { Str = "Strength", Dex = "Dexterity", Int = "Intelligence" }
@@ -9,16 +10,6 @@ local function integer(value, min, max, label)
 		U.fail("%s must be an integer from %d to %d", label, min, max)
 	end
 	return value
-end
-
-local function questPoints(build, stage, level)
-	local total = 0
-	for _, quest in ipairs(build.data and build.data.questRewards or {}) do
-		if quest.questPoints and quest.Act <= (stage or 7) and level >= quest.AreaLevel then
-			total = total + quest.questPoints
-		end
-	end
-	return total
 end
 
 local function budget(args, build)
@@ -31,7 +22,7 @@ local function budget(args, build)
 	local _, asc, secondary = build.spec:CountAllocNodes()
 	local cap = math.min(earned, stage and trials[stage] or 8)
 	if build.spec.curAscendClassId == 0 then cap = 0 end
-	local maxPoints = level - 1 + (args.includeQuestPoints == true and questPoints(build, stage, level) or 0)
+	local maxPoints = level - 1 + (args.includeQuestPoints == true and Q.points(build, stage, level) or 0)
 	return {
 		points = integer(args.points or maxPoints, 0, maxPoints, "points"),
 		ascendancyPoints = integer(args.ascendancyPoints or (stage and cap or asc + secondary), 0, cap, "ascendancyPoints"),
@@ -274,6 +265,7 @@ local function candidates(spec, style, asc, available)
 	end
 	return shortlist(list, available, asc)
 end
+POBMCP.passiveRoutes = { route = route, ordinary = ordinary, describe = describe, candidates = candidates }
 
 local function choose(build, style, asc, available, limits, measure)
 	local spec = build.spec

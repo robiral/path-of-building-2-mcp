@@ -1,0 +1,23 @@
+{
+  "root_cause": "Nothing measured whether passive points already spent would add more damage elsewhere on the tree. The passive handlers only value unallocated nodes, so the readiness gate could do no more than emit a low-severity reminder that the tree had not been reviewed, and that reminder named a passives_rebalance tool that did not exist. A build with points on nodes that add nothing to its main skill was reported complete.",
+  "prevention": "A passives_rebalance handler trials equal-cost exchanges with Path of Building's own calculator overrides, never changes the spec, keeps the tree connected for the shared allocation and each weapon set, and proposes only exchanges with a strict measured gain inside the requested floors. build_readiness replaces the reminder with a 30-trial probe that emits a medium profitable_passive_swaps blocker when the proposal exceeds one percent while holding the build's defences, and reports whether the probe ran. Engine tests assert the proposal on a fixture with an idle node, the same damage after passives_apply, an empty proposal with search counts when nothing gains, the trial cap, the probe and unchanged export, config, build info and history.",
+  "scope": "Searched src/pob2_mcp Lua and Python sources for handlers that measure passive value (passives.lua, path_value.lua, synergy_audit.lua, generate.lua, toolset_assembly.py) and for every blocker the readiness gate emits. Counted one tree-related gate at the base revision: the tree_not_reviewed reminder in readiness.lua, the only place a readiness blocker named passives_rebalance. passives_compare and passives_search value additions only and are left unchanged. The guide and tool descriptions that still mention the removed reminder and the Python tool surface for the new handler belong to a later task.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/passive_rebalance.lua",
+    "src/pob2_mcp/lua/api/readiness.lua",
+    "src/pob2_mcp/lua/api/passives.lua",
+    "src/pob2_mcp/lua/api/init.lua",
+    "tests/test_passive_rebalance.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_passive_rebalance.py",
+    "command": "python -m pytest -q tests/test_passive_rebalance.py --tb=short",
+    "failure": "Against the base revision's sources all five tests failed: four with the engine error that the passives_rebalance method is unknown and the probe test because build_readiness emitted no profitable_passive_swaps blocker.",
+    "success": "All five tests passed with the pinned engine. The fixture with an idle node produced a one-point exchange whose damage matched after passives_apply within half a percent, in the shared pool and in a weapon set pool. The settled fixture returned an empty proposal with its search counts, a one-trial cap returned complete false, the readiness probe fired only on the first fixture and was skipped for tree_reviewed, quick mode and damage_audit, and the state snapshot was identical after every read-only call.",
+    "mutation": "Three one-line faults were applied one at a time. Negating the net gain comparison in passive_rebalance.lua failed four tests, first on the strict gain assertion. The handler never changes the spec, so the state fault deallocated the first proposed removal before returning, and four tests failed on the state snapshot assertion. Forcing the probe comparison false in readiness.lua failed the probe test with a missing blocker. Each fault was reversed by the exact inverse edit, confirmed by an identical file hash, and all five tests passed again.",
+    "sha256": "04004f8bb262671eee8063d34fa4e58ea1b97dbdd5d52b79deec66a33e3c249e"
+  }
+}
