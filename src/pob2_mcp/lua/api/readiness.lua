@@ -105,7 +105,7 @@ end
 
 -- WHY: the strongest groups are ranked first, so the shared trial budget goes where a support matters most.
 local function rankOpen(entries)
-	local open, groups = {}, {}
+	local open, groups, spent = {}, {}, 0
 	for _, entry in ipairs(entries) do
 		if entry.open > 0 and entry.value > 0 then
 			table.insert(open, entry)
@@ -118,11 +118,36 @@ local function rankOpen(entries)
 		return a.group < b.group
 	end)
 	for index, entry in ipairs(open) do groups[index] = entry.group end
-	if not open[1] then return end
+	if not open[1] then return spent end
 	local ok, ranked = pcall(POBMCP.rankSupports, groups, RANK_TRIALS, RANK_BUDGET, RANK_ROWS)
 	for index, entry in ipairs(open) do
 		local result = ok and ranked[index] or { error = message(ranked) }
 		entry.candidates, entry.candidatesReason, entry.untested = result.rows or {}, result.error, result.untested
+		spent = spent + (result.tested or 0)
+	end
+	return spent
+end
+
+local function weakSupports(blockers, entries, displayState, budget)
+	local full, groups = {}, {}
+	for _, entry in ipairs(entries) do
+		if entry.open == 0 and entry.value > 0 then table.insert(full, entry) end
+	end
+	if not full[1] or budget <= 0 then return end
+	table.sort(full, function(a, b) return a.value ~= b.value and a.value > b.value or a.group < b.group end)
+	for index, entry in ipairs(full) do groups[index] = entry.group end
+	local ok, ranked = pcall(POBMCP.rankSwaps, groups, RANK_TRIALS, budget, 1)
+	local mainValue = type(displayState.value) == "number" and displayState.value or 0
+	for index, entry in ipairs(full) do
+		local row = ok and ranked[index] and ranked[index].rows and ranked[index].rows[1]
+		if row and (row.groupDelta >= entry.value * 0.01 or (mainValue > 0 and row.mainDelta >= mainValue * 0.01)) then
+			emit(blockers, "weak_support", "medium", row.replaces.support, string.format(
+				"Replacing %s with %s in %s (group %d) raises group damage by %+.2f and main damage by %+.2f.",
+				row.replaces.support, row.support, entry.skill, entry.group, row.groupDelta, row.mainDelta),
+				{ group = entry.group, skill = entry.skill, replaces = row.replaces, support = row.support,
+					variantId = row.variantId, groupDelta = row.groupDelta, mainDelta = row.mainDelta,
+					apply = row.apply }, "supports_rank")
+		end
 	end
 end
 
@@ -237,7 +262,8 @@ function M.build_readiness(args)
 	local top = mainSkill(blockers, rows, result.displayState)
 	result.sockets, result.gems = sockets(blockers, rows, build), gemLevels(blockers, rows, build)
 	if not args.quick then
-		rankOpen(result.sockets)
+		local spent = rankOpen(result.sockets)
+		weakSupports(blockers, result.sockets, result.displayState, RANK_BUDGET - spent)
 		G.trialGems(result.gems)
 	end
 	local coverage = H.config_coverage({ group = top, cap = args.quick and QUICK_TRIALS or nil })

@@ -168,6 +168,8 @@ local function row(ctx, before, baseline, gem, after, args)
 		groupValue = after.group.value, mainValue = after.main, requirements = requirements(gem),
 		warnings = warnings, apply = args }
 end
+POBMCP.supportCommon = { message = message, measure = measure, requirements = requirements, row = row }
+local SWAP = dofile(POBMCP_API_DIR .. "/support_swap.lua")
 
 local function rank(clone, index, cap, limit)
 	local ctx = target(clone, index)
@@ -236,6 +238,7 @@ end
 --- and raising the screened candidates above the current figure. Each row's apply holds the gems_apply arguments
 --- that reproduce it.
 function M.supports_rank(args)
+	if args.replace == true then return SWAP.rank(args) end
 	local limit = args.limit == nil and DEFAULT_ROWS or args.limit
 	if type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1 or limit > MAX_ROWS then
 		U.fail("limit must be an integer from 1 to %d", MAX_ROWS)

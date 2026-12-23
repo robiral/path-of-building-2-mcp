@@ -40,8 +40,8 @@ async def build_readiness(
     (supports_rank; medium below level 90, where the socket limit is an estimate, or when the
     group shows no damage), underleveled_gem (assemble_build), unset_relevant_condition
     (set_config), config_not_shown (medium, set_config), unmodelled_mechanic (medium,
-    damage_audit), profitable_passive_swaps (medium, passives_rebalance) and
-    passive_search_incomplete (medium, passives_rebalance).
+    damage_audit), weak_support (medium, supports_rank), profitable_passive_swaps (medium,
+    passives_rebalance) and passive_search_incomplete (medium, passives_rebalance).
     For an open socket detail.room gives free supports per colour and free Spirit, detail.fits
     counts compatible candidates that fit within that room (detail.limitReason explains attributes,
     spirit, no_damage_figure or estimated when applicable), detail.candidates holds up to three
@@ -61,7 +61,8 @@ async def build_readiness(
     blockers.
     Resolve each blocker, or acknowledge it by passing acknowledge={id: reason} with its id
     from blockerIds. underleveled_gem, unset_relevant_condition, unspent_weapon_set_points,
-    config_not_shown, unmodelled_mechanic and profitable_passive_swaps may always be acknowledged. empty_equipment_slot may be acknowledged
+    config_not_shown, unmodelled_mechanic, weak_support and profitable_passive_swaps may always
+    be acknowledged. empty_equipment_slot may be acknowledged
     only for Weapon 1 and Weapon 2. open_support_sockets may be acknowledged when detail.fits
     is 0, when the group shows no damage figure, or when its ranking left detail.untested 0 and
     no detail.candidates row has a positive groupDelta or mainDelta. unspent_passive_points, unmet_requirement,
@@ -147,10 +148,12 @@ async def passives_rebalance(
 
 
 @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
-async def supports_rank(group: GroupIndex, limit: Rows = 10) -> str:
+async def supports_rank(group: GroupIndex, limit: Rows = 10, replace: StrictBool = False) -> str:
     """Rank the supports that fit the first open support socket of a socket group by measured
     damage. group is an enabled player skill group from inspect_loadout. Each candidate is
-    socketed on a copy of the build beside the supports already there. rows is sorted by
+    socketed on a copy of the build beside the supports already there. When replace is true
+    and the group has no open socket, each socketed support is replaced in turn (including
+    same-family higher tiers) and each row carries replaces ({support, variantId}). rows is sorted by
     groupDelta, the change of the group's own figure (metric.group), then by mainDelta, the
     change of the main skill's figure (metric.main). Each row has support, groupDelta,
     mainDelta, groupValue, mainValue, requirements (level, spirit, Str, Dex, Int), warnings and
@@ -162,8 +165,9 @@ async def supports_rank(group: GroupIndex, limit: Rows = 10) -> str:
     family already socketed, an unmet attribute requirement or missing Spirit. Lineage
     supports are never candidates.
     A row whose groupDelta and mainDelta are zero or less adds no damage: leave the socket open
-    and report that. It fails for an unknown group, a group with no open socket and a skill
+    and report that. It fails for an unknown group, a group with no open socket (unless
+    replace is true), a group with open sockets when replace is true and a skill
     that cannot be supported. The build is unchanged. To apply a row, pass its apply as gems
     to assemble_build.
     """
-    return await run_text("supports_rank", group=group, limit=limit)
+    return await run_text("supports_rank", group=group, limit=limit, replace=replace or None)
