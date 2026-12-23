@@ -97,8 +97,13 @@ recheck sustained DPS and survival, then export or undo the change.
 ## Finishing a build
 
 A generated or edited build is unfinished until `build_readiness()` returns
-`complete: true` or every remaining blocker is listed with its measured cost.
-Run it on each loadout before presenting any build, stage or DPS figure.
+`complete: true`, with each blocker resolved, or acknowledged through
+`acknowledge` with its reason. Run it on each loadout before presenting any
+build, stage or DPS figure. `blockerIds` holds the id of each `blockers` row.
+Pass `acknowledge={id: reason}` only for a blocker that cannot be acted on.
+The call fails for a blocker that may not be acknowledged and for an id that
+matches no current blocker. Name every acknowledged blocker in the answer
+with its reason.
 
 1. `main_skill_not_top_damage`: select `detail.top.group` with
    `set_main_skill`, so the saved file opens on the damage skill.
@@ -108,13 +113,17 @@ Run it on each loadout before presenting any build, stage or DPS figure.
    again until the group is full. A socket stays open only when no row
    raises `groupDelta` or `mainDelta`, or when `skipped` rules out the
    rest for attributes or Spirit. State that reason with the best
-   measured row.
+   measured row. The blocker can be acknowledged once `detail.untested`
+   is 0 and no `detail.candidates` row raises either figure, or when the
+   group shows no damage figure.
 3. `underleveled_gem`: socket the gem at `detail.attainable` with
-   `assemble_build` once `detail.requirements` are met.
+   `assemble_build` once `detail.requirements` are met. Acknowledge it
+   when the build keeps the lower level on purpose.
 4. `unset_relevant_condition`: enable the option with `set_config` only when
    the build has a producer for the condition and its uptime is reported by
-   the player or measured. Otherwise pass it in `excluded` with the reason
-   and name it in the answer with its measured change.
+   the player or measured. Otherwise acknowledge its id, or pass the option
+   in `excluded`, with the reason and name it in the answer with its
+   measured change. An `excluded` name PoB does not know fails the call.
 5. `profitable_passive_swaps`: a 30-trial probe found equal-cost passive
    exchanges that raise damage by more than 1% while holding the current
    defences. Run `passives_rebalance` with the floors the build must keep.

@@ -1,5 +1,7 @@
 --- Finish gates: what still keeps the active build from being presented as done.
 local U, H = POBMCP.util, POBMCP.handlers
+local A = dofile(POBMCP_API_DIR .. "/readiness_ack.lua")
+dofile(POBMCP_API_DIR .. "/readiness_structure.lua")
 local M = {}
 local MAIN_MARGIN, CONDITION_PERCENT, QUICK_TRIALS = 1.05, 1, 40
 local FULL_SOCKET_LEVEL, FULL_SOCKETS = 90, 5
@@ -117,7 +119,7 @@ local function rankOpen(entries)
 	local ok, ranked = pcall(POBMCP.rankSupports, groups, RANK_TRIALS, RANK_BUDGET, RANK_ROWS)
 	for index, entry in ipairs(open) do
 		local result = ok and ranked[index] or { error = message(ranked) }
-		entry.candidates, entry.candidatesReason = result.rows or {}, result.error
+		entry.candidates, entry.candidatesReason, entry.untested = result.rows or {}, result.error, result.untested
 	end
 end
 
@@ -193,23 +195,14 @@ local function conditions(blockers, acknowledged, coverage, excluded)
 	end
 end
 
-local function exclusions(excluded)
-	if excluded == nil then return {} end
-	if type(excluded) ~= "table" then U.fail("excluded maps config option names to reasons") end
-	for var, reason in pairs(excluded) do
-		if type(var) ~= "string" or type(reason) ~= "string" or not reason:find("%S") then
-			U.fail("Each excluded config option needs a reason")
-		end
-	end
-	return excluded
-end
-
 --- Reports blockers for the main skill choice, open support sockets, gem levels, unset relevant conditions and
---- profitable passive swaps. args.excluded maps a config option to the reason it stays unset, args.tree_reviewed
---- skips the passive swap probe and args.quick caps config trials, returns coverage counts without its rows and
---- runs neither the probe nor the support ranking attached to open sockets as detail.candidates.
+--- profitable passive swaps. blockerIds holds one id per blockers row, index for index. args.acknowledge maps such
+--- an id to the reason that blocker stays and args.excluded maps a config option to the reason it stays unset:
+--- both move the blocker to acknowledged. args.tree_reviewed skips the passive swap probe and args.quick caps
+--- config trials, returns coverage counts without its rows and runs neither the probe nor the support ranking
+--- attached to open sockets as detail.candidates.
 function M.build_readiness(args)
-	local excluded = exclusions(args.excluded)
+	local excluded, ids = A.read(args)
 	local build, blockers = U.build(), {}
 	local rows = playerGroups(POBMCP.auditMechanics())
 	local result = { displayState = displayState(build), acknowledged = {} }
@@ -220,8 +213,9 @@ function M.build_readiness(args)
 	conditions(blockers, result.acknowledged, coverage, excluded)
 	if args.quick then coverage.set, coverage.unset = nil, nil end
 	result.passiveProbe = passiveProbe(blockers, args)
-	result.configCoverage, result.blockers, result.complete = coverage, blockers, true
-	for _, blocker in ipairs(blockers) do
+	result.blockers, result.blockerIds = A.settle(blockers, result.acknowledged, ids)
+	result.configCoverage, result.complete = coverage, true
+	for _, blocker in ipairs(result.blockers) do
 		if BLOCKING[blocker.severity] then result.complete = false end
 	end
 	return result

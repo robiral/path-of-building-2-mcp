@@ -12,6 +12,8 @@ Option = Annotated[str, StringConstraints(min_length=1, max_length=64, pattern=r
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)]
 # INVARIANT: the engine trials at most 80 unset options, so more exclusions could never match a measured row.
 Excluded = Annotated[dict[Option, Reason], Field(max_length=80)]
+BlockerId = Annotated[str, StringConstraints(min_length=3, max_length=160, pattern=r"^[a-z_]+:.+$")]
+Acknowledge = Annotated[dict[BlockerId, Reason], Field(max_length=80)]
 GroupIndex = Annotated[int, Field(strict=True, ge=1, le=1000)]
 # INVARIANT: these bounds equal the limits the passives_rebalance and supports_rank engine handlers enforce.
 Points = Annotated[int, Field(strict=True, ge=1, le=24)]
@@ -21,16 +23,22 @@ Rows = Annotated[int, Field(strict=True, ge=1, le=40)]
 
 
 @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
-async def build_readiness(tree_reviewed: StrictBool = False, excluded: Excluded | None = None) -> str:
+async def build_readiness(
+    tree_reviewed: StrictBool = False,
+    excluded: Excluded | None = None,
+    acknowledge: Acknowledge | None = None,
+) -> str:
     """Report what keeps the active build from being presented as finished. Call it before
     presenting any build, stage or DPS figure. complete is false while a high or medium blocker
     remains. Each blockers row has code, severity, subject, summary, detail and nextTool.
+    blockerIds holds the id of each blockers row, index for index.
     Codes: main_skill_not_top_damage (nextTool set_main_skill), open_support_sockets
     (supports_rank; medium below level 90, where the socket limit is an estimate, or when the
     group shows no damage), underleveled_gem (assemble_build), unset_relevant_condition
     (set_config) and profitable_passive_swaps (medium, passives_rebalance).
     For an open socket detail.candidates holds up to three supports_rank rows for that group,
-    strongest first, and detail.candidatesReason says why when none could be ranked.
+    strongest first, detail.untested counts the candidates that ranking left unmeasured and
+    detail.candidatesReason says why when none could be ranked.
     profitable_passive_swaps means a probe of 30 passives_rebalance trials found equal-cost
     exchanges worth more than 1% while holding the build's current defences as floors. Its
     detail is that proposal. passiveProbe reports ran with before, after, tested and complete,
@@ -38,16 +46,31 @@ async def build_readiness(tree_reviewed: StrictBool = False, excluded: Excluded 
     displayState is the figure PoB shows for the saved file. sockets and gems list each
     checked group and gem. configCoverage is the config_coverage result behind the condition
     blockers.
-    Resolve each blocker or report it with its measured cost. Enable an unset condition with
-    set_config only when the build has a source for it and its uptime is reported or measured.
-    Otherwise pass excluded={option: reason}. An option whose trial raises the metric by 1% or
-    more then moves from blockers to acknowledged with the reason, trial and deltaPercent.
-    It stops counting toward complete and must still be named in the answer.
+    Resolve each blocker, or acknowledge it by passing acknowledge={id: reason} with its id
+    from blockerIds. underleveled_gem, unset_relevant_condition and profitable_passive_swaps
+    may always be acknowledged. open_support_sockets may be acknowledged when the group shows
+    no damage figure, or when its ranking left detail.untested 0 and no detail.candidates row
+    has a positive groupDelta or mainDelta. main_skill_not_top_damage must be resolved.
+    An acknowledged blocker moves from blockers to acknowledged as id, code, severity, subject,
+    summary and reason. It stops counting toward complete and must still be named in the answer
+    with its reason.
+    Enable an unset condition with set_config only when the build has a source for it and its
+    uptime is reported or measured. Otherwise acknowledge it or pass excluded={option: reason}.
+    Either way an option whose trial raises the metric by 1% or more moves from blockers to
+    acknowledged as var, label, reason, trial and deltaPercent.
+    The call fails for an id that matches no current blocker, for a blocker that may not be
+    acknowledged and for an excluded name that is not a config option. Ids describe the current
+    blockers, so read them from the latest build_readiness result.
     tree_reviewed=true skips the probe, so no profitable_passive_swaps blocker is raised. Set
     it only after running passives_rebalance and applying or reporting its proposal.
     The build is unchanged.
     """
-    return await run_text("build_readiness", tree_reviewed=tree_reviewed or None, excluded=excluded or None)
+    return await run_text(
+        "build_readiness",
+        tree_reviewed=tree_reviewed or None,
+        excluded=excluded or None,
+        acknowledge=acknowledge or None,
+    )
 
 
 @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
