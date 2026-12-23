@@ -61,6 +61,7 @@ local function applyArgs(ctx, support)
 	end
 	return { addGroups = { spec } }
 end
+POBMCP.groupSpec = { describe = describe, applyArgs = applyArgs }
 
 local function measure(ctx)
 	local output, gaps = U.output(), {}

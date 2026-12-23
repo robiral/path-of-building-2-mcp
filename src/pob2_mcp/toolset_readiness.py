@@ -41,9 +41,15 @@ async def build_readiness(
     group shows no damage), underleveled_gem (assemble_build), unset_relevant_condition
     (set_config), profitable_passive_swaps (medium, passives_rebalance) and
     passive_search_incomplete (medium, passives_rebalance).
-    For an open socket detail.candidates holds up to three supports_rank rows for that group,
-    strongest first, detail.untested counts the candidates that ranking left unmeasured and
-    detail.candidatesReason says why when none could be ranked.
+    For an open socket detail.room gives free supports per colour and free Spirit, detail.fits
+    counts compatible candidates that fit within that room (detail.limitReason explains attributes,
+    spirit, no_damage_figure or estimated when applicable), detail.candidates holds up to three
+    supports_rank rows for that group, strongest first, detail.untested counts the candidates
+    that ranking left unmeasured and detail.candidatesReason says why when none could be ranked.
+    For an underleveled_gem in non-quick mode, detail.usable reports whether raising to
+    attainable avoids widening any attribute gap; when true, detail carries apply (for
+    assemble_build), groupDelta, mainDelta, costDelta ({mana, spirit}) and raises. When false,
+    detail.unmet lists the attributes whose requirement gap would widen.
     profitable_passive_swaps means a probe using passives_rebalance's default trial budget found
     equal-cost exchanges worth more than 1% while holding the build's current defences as floors.
     Its detail is that proposal. When the probe ends incomplete with no proposal,
@@ -55,9 +61,9 @@ async def build_readiness(
     Resolve each blocker, or acknowledge it by passing acknowledge={id: reason} with its id
     from blockerIds. underleveled_gem, unset_relevant_condition, unspent_weapon_set_points and
     profitable_passive_swaps may always be acknowledged. empty_equipment_slot may be acknowledged
-    only for Weapon 1 and Weapon 2. open_support_sockets may be acknowledged when the group shows
-    no damage figure, or when its ranking left detail.untested 0 and no detail.candidates row
-    has a positive groupDelta or mainDelta. unspent_passive_points, unmet_requirement,
+    only for Weapon 1 and Weapon 2. open_support_sockets may be acknowledged when detail.fits
+    is 0, when the group shows no damage figure, or when its ranking left detail.untested 0 and
+    no detail.candidates row has a positive groupDelta or mainDelta. unspent_passive_points, unmet_requirement,
     negative_spirit, passive_search_incomplete and main_skill_not_top_damage must be resolved.
     An acknowledged blocker moves from blockers to acknowledged as id, code, severity, subject,
     summary and reason. It stops counting toward complete and must still be named in the answer

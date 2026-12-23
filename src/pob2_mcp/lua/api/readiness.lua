@@ -2,6 +2,7 @@
 local U, H = POBMCP.util, POBMCP.handlers
 local A = dofile(POBMCP_API_DIR .. "/readiness_ack.lua")
 local S = dofile(POBMCP_API_DIR .. "/readiness_structure.lua")
+local G = dofile(POBMCP_API_DIR .. "/readiness_gems.lua")
 local M = {}
 local MAIN_MARGIN, CONDITION_PERCENT, QUICK_TRIALS = 1.05, 1, 40
 local FULL_SOCKET_LEVEL, FULL_SOCKETS = 90, 5
@@ -81,7 +82,7 @@ POBMCP.groupSockets = { limit = socketLimit, used = usedSockets, metric = groupM
 
 local function sockets(blockers, rows, build)
 	local limit, estimated = socketLimit(build)
-	local out = {}
+	local out, room = {}, nil
 	for _, row in ipairs(rows) do
 		local group = row.audit
 		if not group.noSupports and not group.socketedActives[1].cannotBeSupported then
@@ -90,7 +91,8 @@ local function sockets(blockers, rows, build)
 				open = math.max(0, limit - used), estimated = estimated, value = row.metric.value }
 			table.insert(out, entry)
 			if used < limit then
-				local severity = (estimated or row.metric.value <= 0) and "medium" or "high"
+				room = room or G.room(build)
+				local severity = G.socketRoom(entry, build, group, room)
 				emit(blockers, "open_support_sockets", severity, entry.skill, string.format(
 					"%s (group %d) uses %d of %d %ssockets, leaving %d open.", tostring(entry.skill), entry.group, used,
 					limit, estimated and "estimated " or "", entry.open), entry, "supports_rank")
@@ -213,7 +215,10 @@ function M.build_readiness(args)
 	S.emit(blockers, build, emit)
 	local top = mainSkill(blockers, rows, result.displayState)
 	result.sockets, result.gems = sockets(blockers, rows, build), gemLevels(blockers, rows, build)
-	if not args.quick then rankOpen(result.sockets) end
+	if not args.quick then
+		rankOpen(result.sockets)
+		G.trialGems(result.gems)
+	end
 	local coverage = H.config_coverage({ group = top, cap = args.quick and QUICK_TRIALS or nil })
 	conditions(blockers, result.acknowledged, coverage, excluded)
 	if args.quick then coverage.set, coverage.unset = nil, nil end
