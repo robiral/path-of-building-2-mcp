@@ -20,6 +20,7 @@ Points = Annotated[int, Field(strict=True, ge=1, le=24)]
 Trials = Annotated[int, Field(strict=True, ge=1, le=240)]
 WeaponSet = Annotated[int, Field(strict=True, ge=1, le=3)]
 Rows = Annotated[int, Field(strict=True, ge=1, le=40)]
+Keep = Annotated[list[Annotated[int, Field(strict=True, ge=1)]], Field(max_length=64)]
 
 
 @server.tool(annotations=ToolAnnotations(readOnlyHint=True))
@@ -38,14 +39,16 @@ async def build_readiness(
     (nextTool set_main_skill), open_support_sockets
     (supports_rank; medium below level 90, where the socket limit is an estimate, or when the
     group shows no damage), underleveled_gem (assemble_build), unset_relevant_condition
-    (set_config) and profitable_passive_swaps (medium, passives_rebalance).
+    (set_config), profitable_passive_swaps (medium, passives_rebalance) and
+    passive_search_incomplete (medium, passives_rebalance).
     For an open socket detail.candidates holds up to three supports_rank rows for that group,
     strongest first, detail.untested counts the candidates that ranking left unmeasured and
     detail.candidatesReason says why when none could be ranked.
-    profitable_passive_swaps means a probe of 30 passives_rebalance trials found equal-cost
-    exchanges worth more than 1% while holding the build's current defences as floors. Its
-    detail is that proposal. passiveProbe reports ran with before, after, tested and complete,
-    or ran false with the reason (tree_reviewed, or failed with the error).
+    profitable_passive_swaps means a probe using passives_rebalance's default trial budget found
+    equal-cost exchanges worth more than 1% while holding the build's current defences as floors.
+    Its detail is that proposal. When the probe ends incomplete with no proposal,
+    passive_search_incomplete is raised. passiveProbe reports ran with before, after, tested and
+    complete, or ran false with the reason (tree_reviewed, or failed with the error).
     displayState is the figure PoB shows for the saved file. sockets and gems list each
     checked group and gem. configCoverage is the config_coverage result behind the condition
     blockers.
@@ -55,7 +58,7 @@ async def build_readiness(
     only for Weapon 1 and Weapon 2. open_support_sockets may be acknowledged when the group shows
     no damage figure, or when its ranking left detail.untested 0 and no detail.candidates row
     has a positive groupDelta or mainDelta. unspent_passive_points, unmet_requirement,
-    negative_spirit and main_skill_not_top_damage must be resolved.
+    negative_spirit, passive_search_incomplete and main_skill_not_top_damage must be resolved.
     An acknowledged blocker moves from blockers to acknowledged as id, code, severity, subject,
     summary and reason. It stops counting toward complete and must still be named in the answer
     with its reason.
@@ -97,6 +100,7 @@ async def passives_rebalance(
     floors: PassiveFloors | None = None,
     weapon_set: WeaponSet | None = None,
     max_trials: Trials = 120,
+    keep: Keep | None = None,
 ) -> str:
     """Propose equal-cost passive exchanges: allocated points that would add more damage
     elsewhere on the tree. Each trial is a PoB calculation of the active build with nodes
@@ -107,11 +111,17 @@ async def passives_rebalance(
     passives_compare. A stat already under its floor may not fall further. The result's floors
     gives floor, before and after per stat. lowered lists the defences, Mana and Spirit the
     proposal reduces: hold the ones that matter with floors. An exchange that raises an unmet
-    attribute requirement or overspends Spirit is rejected. Keystones, jewel sockets and
-    ascendancy passives are never removed. weapon_set searches the passives of that weapon set
-    instead of the shared ones. tested counts the trials and rejected lists up to 20 refused
-    candidates with the reason. complete false means max_trials stopped the search before
-    every candidate was measured: raise max_trials or report the search as partial.
+    attribute requirement or overspends Spirit is rejected; when Spirit is already negative,
+    exchanges that do not lower it further are still proposed with a warning. When a chosen
+    removal breaks a floor, requirement or Spirit, up to 8 disjoint removal alternatives are
+    tried before rejecting the addition. Keystones, jewel sockets, ascendancy passives, nodes
+    with unparsed modifier lines and allocated IDs passed in keep are never removed; unparsed
+    and kept nodes are listed in protected with the reason. weapon_set searches the passives
+    of that weapon set instead of the shared ones and warns when the main skill is not used on
+    that set. tested counts the trials and rejected lists up to 20 refused candidates with the
+    reason. complete false means a trial, step or retry cap stopped the search before every
+    candidate was measured (for example, tested 116 with removals left unmeasured): raise
+    max_trials or report the search as partial.
     The search is greedy. It takes the best measured gain per point first and pays for it with
     the removals that cost the least damage while keeping the tree connected. An empty add
     means no gain was found, which does not prove the tree is optimal.
@@ -119,7 +129,12 @@ async def passives_rebalance(
     tool again.
     """
     return await run_text(
-        "passives_rebalance", points=points, floors=floors, weapon_set=weapon_set, max_trials=max_trials
+        "passives_rebalance",
+        points=points,
+        floors=floors,
+        weapon_set=weapon_set,
+        max_trials=max_trials,
+        keep=keep or None,
     )
 
 

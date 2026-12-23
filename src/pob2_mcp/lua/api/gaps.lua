@@ -139,6 +139,22 @@ local function checkMissingFinalStrike(skill, ge, gaps)
 		{ skillId = ge.id, statSetCount = #(ge.statSets or {}), affectedSupports = affected })
 end
 
+--- Modifier lines PoB did not parse on an allocated passive node.
+function M.unparsedLines(spec, id)
+	local raw = spec and spec.allocNodes and spec.allocNodes[id]
+	local node = (spec and spec.hashOverrides and spec.hashOverrides[id]) or raw
+	local unparsed = {}
+	if not (node and node.mods and node.sd and node.type ~= "ClassStart" and node.type ~= "AscendClassStart") then
+		return unparsed
+	end
+	for i, mod in ipairs(node.mods) do
+		local line = not mod.combined and not mod.isVariantName and U.clean(node.sd[i] or "") or ""
+		local hasExtra = type(mod.extra) == "string" and mod.extra:match("%S") ~= nil
+		if line ~= "" and not line:match("^%(.*%)$") and (not mod.list or hasExtra) then unparsed[#unparsed + 1] = line end
+	end
+	return unparsed
+end
+
 local function checkUnparsedPassives(build, gaps)
 	local spec = build and build.spec
 	if not (spec and spec.allocNodes) then return end
@@ -148,20 +164,13 @@ local function checkUnparsedPassives(build, gaps)
 	for _, id in ipairs(ids) do
 		local raw = spec.allocNodes[id]
 		local node = (spec.hashOverrides and spec.hashOverrides[id]) or raw
-		if node and node.mods and node.sd and node.type ~= "ClassStart" and node.type ~= "AscendClassStart" then
-			local unparsed = {}
-			for i, mod in ipairs(node.mods) do
-				local line = not mod.combined and not mod.isVariantName and U.clean(node.sd[i] or "") or ""
-				local hasExtra = type(mod.extra) == "string" and mod.extra:match("%S") ~= nil
-				if line ~= "" and not line:match("^%(.*%)$") and (not mod.list or hasExtra) then unparsed[#unparsed + 1] = line end
-			end
-			if #unparsed > 0 then
-				local base = spec.tree and spec.tree.nodes and spec.tree.nodes[id]
-				local subject = (base and base.dn) or raw.dn or node.dn or tostring(id)
-				local sev = (raw.ascendancyName or node.type == "Keystone" or not node.modList or #node.modList == 0) and "high" or "medium"
-				addGap(gaps, "unparsed_passive", sev, subject, subject .. " has " .. #unparsed .. " unparsed modifier line(s) in PoB2",
-					{ nodeId = id, nodeType = node.type, ascendancy = U.ascendancyName(raw), selectedName = node.dn ~= subject and node.dn or nil, unparsedLines = unparsed })
-			end
+		local unparsed = M.unparsedLines(spec, id)
+		if #unparsed > 0 then
+			local base = spec.tree and spec.tree.nodes and spec.tree.nodes[id]
+			local subject = (base and base.dn) or raw.dn or node.dn or tostring(id)
+			local sev = (raw.ascendancyName or node.type == "Keystone" or not node.modList or #node.modList == 0) and "high" or "medium"
+			addGap(gaps, "unparsed_passive", sev, subject, subject .. " has " .. #unparsed .. " unparsed modifier line(s) in PoB2",
+				{ nodeId = id, nodeType = node.type, ascendancy = U.ascendancyName(raw), selectedName = node.dn ~= subject and node.dn or nil, unparsedLines = unparsed })
 		end
 	end
 end

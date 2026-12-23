@@ -5,7 +5,7 @@ local S = dofile(POBMCP_API_DIR .. "/readiness_structure.lua")
 local M = {}
 local MAIN_MARGIN, CONDITION_PERCENT, QUICK_TRIALS = 1.05, 1, 40
 local FULL_SOCKET_LEVEL, FULL_SOCKETS = 90, 5
-local RANK_TRIALS, RANK_BUDGET, RANK_ROWS, PROBE_TRIALS, PROBE_MARGIN = 6, 30, 3, 30, 1.01
+local RANK_TRIALS, RANK_BUDGET, RANK_ROWS, PROBE_MARGIN = 6, 30, 3, 1.01
 local BLOCKING = { high = true, medium = true }
 
 local function message(err)
@@ -137,13 +137,17 @@ local function passiveProbe(blockers, args)
 	if args.quick or args.tree_reviewed == true then
 		return { ran = false, reason = args.quick and "quick" or "tree_reviewed" }
 	end
-	local ok, proposal = pcall(H.passives_rebalance, { max_trials = PROBE_TRIALS, floors = heldDefences() })
+	local ok, proposal = pcall(H.passives_rebalance, { floors = heldDefences() })
 	if not ok then return { ran = false, reason = "failed", error = message(proposal) } end
 	if proposal.after > proposal.before * PROBE_MARGIN then
 		emit(blockers, "profitable_passive_swaps", "medium", "passive tree", string.format(
 			"Moving %d passive points raises %s from %s to %s without lowering the held defences in detail.floors. Review detail.remove and detail.add.",
 			proposal.pointsMoved, proposal.metric, U.fmt(proposal.before), U.fmt(proposal.after)), proposal,
 			"passives_rebalance")
+	elseif not proposal.complete then
+		emit(blockers, "passive_search_incomplete", "medium", "passive tree", string.format(
+			"The passive rebalance probe stopped incomplete after %d trials without finding a proposal. Run passives_rebalance or set tree_reviewed=true after reviewing.",
+			proposal.tested), proposal, "passives_rebalance")
 	end
 	return { ran = true, before = proposal.before, after = proposal.after, tested = proposal.tested,
 		complete = proposal.complete }

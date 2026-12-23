@@ -25,12 +25,19 @@ skill's configured damage rises. The build stays unchanged.
 - Apply by passing `apply` as `passives` to `assemble_build`. Run
   `passives_rebalance` again, then recheck `combat_report` for the clear
   and boss skills. Report any proposal left unapplied.
-- The search is greedy and stops at `max_trials`. `complete: false` means
-  the cap ended it early. Raise `max_trials` or report the search as
-  partial. An empty `add` means no gain was found. It does not prove the
-  tree is optimal. It measures the main skill only, so compare the other
-  role with `passives_compare`. Use `weapon_set` for one weapon set's
-  passives.
+- The search is greedy and stops at `max_trials` (or after 8 alternative
+  removal retries on a floor, requirement or Spirit rejection). `complete:
+  false` means a cap ended it early (including removals left unmeasured).
+  Raise `max_trials` or report the search as partial. Nodes with unparsed
+  modifier lines and allocated IDs passed in `keep` are listed in `protected`
+  and never removed. `warnings` flags negative starting Spirit (exchanges
+  that do not lower it further are still proposed) and `weapon_set` searches
+  where the main skill is not used on that set. In `build_readiness`, an
+  incomplete probe with no proposal raises `passive_search_incomplete`
+  (cleared by `tree_reviewed=true`). An empty `add` means no gain was found.
+  It does not prove the tree is optimal. It measures the main skill only, so
+  compare the other role with `passives_compare`. Use `weapon_set` for one
+  weapon set's passives.
 
 ## Compare whole routes
 

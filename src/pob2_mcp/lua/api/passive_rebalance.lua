@@ -1,6 +1,7 @@
 --- Equal-cost passive exchanges: allocated points that would add more damage somewhere else on the tree.
 local U = POBMCP.util
 local V = dofile(POBMCP_API_DIR .. "/path_value.lua")
+local G = dofile(POBMCP_API_DIR .. "/passive_guard.lua")
 local M = {}
 local DEFAULT_POINTS, MAX_POINTS, DEFAULT_TRIALS, MAX_TRIALS = 12, 24, 120, 240
 local ADD_SHARE, EXCHANGE_SHARE, FUND_STEPS, REJECTED = 0.3, 0.3, 500, 20
@@ -117,7 +118,8 @@ local function removals(search, style, need)
 			row.nodes[step], row.cost, row.weight = true, row.cost + 1, row.weight + score(step, style, need)
 			table.insert(row.ids, step.id)
 		end
-		if row and row.cost >= 1 and row.cost <= search.points and search.intact(row.nodes) then
+		if row and row.cost >= 1 and row.cost <= search.points and G.rowAllowed(row, search.protected)
+			and search.intact(row.nodes) then
 			table.insert(rows, row)
 		end
 	end
@@ -163,6 +165,7 @@ local function union(base, rows)
 end
 
 local function free(search, row, picked)
+	if search.skip and search.skip[row] then return false end
 	for node in pairs(row.nodes) do
 		if search.removed[node] or search.roots[node] or node == search.pending then return false end
 		for _, other in ipairs(picked) do
@@ -177,7 +180,7 @@ local function fund(search, need, from, picked)
 	for index = from, #search.funding do
 		local row = search.funding[index]
 		search.steps = search.steps + 1
-		if search.steps > FUND_STEPS then return nil end
+		if search.steps > FUND_STEPS then search.incomplete = true; return nil end
 		if row.cost <= need and free(search, row, picked) then
 			table.insert(picked, row)
 			local removed = search.intact(union(search.removed, picked)) and fund(search, need - row.cost, index + 1, picked)
@@ -219,24 +222,28 @@ local function commit(search, candidate, picked, removed, amount, snapshot)
 	table.insert(search.swaps, swap)
 end
 
-local function attempt(search, ctx, candidate)
+local function attempt(search, ctx, candidate, cap)
 	local extra = 0
 	for _, step in ipairs(candidate.steps) do
 		if not search.addedIds[step.id] and not step.isFreeAllocate then extra = extra + 1 end
 	end
 	if extra == 0 or search.removed[candidate.root] or search.moved + extra > search.points then return nil end
-	local picked = {}
-	search.pending, search.steps = candidate.root, 0
-	local removed = fund(search, extra, 1, picked)
-	if not removed then return "No equal-cost removal keeps the tree connected" end
-	local reason = edgeAfter(search, removed, candidate)
-	if reason then return reason end
-	local amount, snapshot = ctx.trial(union(search.added, { candidate }), removed)
-	if amount <= search.value then return "No net gain" end
-	reason = select(2, V.score(ctx.base, snapshot, 1, "boss", search.floors))
-	if reason then return reason end
-	commit(search, candidate, picked, removed, amount, snapshot)
-	return true
+	local function run(skip)
+		local picked = {}
+		search.pending, search.steps, search.skip = candidate.root, 0, skip
+		local removed = fund(search, extra, 1, picked)
+		search.skip = nil
+		if not removed then return nil, "No equal-cost removal keeps the tree connected" end
+		local reason = edgeAfter(search, removed, candidate)
+		if reason then return nil, reason end
+		local amount, snapshot = ctx.trial(union(search.added, { candidate }), removed)
+		if amount <= search.value then return nil, "No net gain" end
+		reason = select(2, V.score(ctx.base, snapshot, 1, "boss", search.floors))
+		if reason then return picked, reason, true end
+		commit(search, candidate, picked, removed, amount, snapshot)
+		return true
+	end
+	return G.attempt(search, ctx, run, cap)
 end
 
 local function exchange(search, ctx, cap)
@@ -246,7 +253,7 @@ local function exchange(search, ctx, cap)
 		for _, candidate in ipairs(search.ranked) do
 			if not candidate.taken then
 				if ctx.tested >= cap then return false end
-				local outcome = attempt(search, ctx, candidate)
+				local outcome = attempt(search, ctx, candidate, cap)
 				if outcome == true then
 					progressed = true
 					break
@@ -330,18 +337,20 @@ function M.passives_rebalance(args)
 	local style = POBMCP.passiveRelevance.profile(build, { skill = skill.gemData and skill.gemData.name
 		or skill.grantedEffect.name })
 	local attribute, need = travelAttribute(U.output(), style.primary)
+	local protected, protectedRows = G.protectedSet(build.spec, args.keep)
 	local search = { spec = build.spec, routes = POBMCP.passiveRoutes, mode = mode, points = points,
 		floors = args.floors, value = ctx.before, moved = 0, added = {}, addedIds = {}, removed = {}, roots = {},
-		add = {}, remove = {}, swaps = {}, rejected = {}, ranked = {}, funding = {} }
+		add = {}, remove = {}, swaps = {}, rejected = {}, ranked = {}, funding = {}, protected = protected }
 	search.baseline, search.intact = connectivity(build.spec)
 	local added, removed = additions(search, style, attribute), removals(search, style, need)
 	local complete = removed[1] == nil or evaluate(search, ctx, cap, added, removed)
-	complete = exchange(search, ctx, cap) and complete
+	complete = exchange(search, ctx, cap) and complete and not search.incomplete
 	table.sort(search.remove)
 	local counts = V.counts(build.spec)
 	return { metric = ctx.metric, before = ctx.before, after = search.value, remove = search.remove, add = search.add,
 		pointsMoved = search.moved, floors = heldFloors(args, ctx, search.final), tested = ctx.tested,
 		rejected = search.rejected, complete = complete, swaps = search.swaps, lowered = lowered(ctx, search.final),
+		protected = protectedRows, warnings = G.warnings(build, ctx, mode),
 		considered = { additions = #added, removals = #removed },
 		apply = { refund = search.remove, nodes = search.add, attribute = attribute,
 			weaponSet = mode > 0 and mode or nil,
