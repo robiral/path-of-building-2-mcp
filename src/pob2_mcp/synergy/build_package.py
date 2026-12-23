@@ -45,13 +45,20 @@ async def _probe(engine: Any, method: str, **kwargs: Any) -> Any:
         return None
 
 
-async def attach_stage_intelligence(engine: Any, stage: dict[str, Any], ascendancy: str, skill: str) -> None:
-    """Attach read-only PoB2 blind-spot and Spirit/slot audit telemetry to a generated stage."""
-    del ascendancy, skill
+async def attach_stage_intelligence(engine: Any, stage: dict[str, Any], is_final: bool = False) -> None:
+    """Attach read-only PoB2 blind-spot, Spirit/slot and final-stage readiness telemetry."""
     if (spots := await _probe(engine, "audit_blind_spots")) is not None:
         stage["blindSpots"] = spots
     if (raw_audit := await _probe(engine, "audit_spirit_slots")) is not None:
         stage["spiritAudit"] = analyze_spirit_and_slots(raw_audit, target_level=stage.get("level"), enemy_level=int(stage.get("level") or 82))
+    if is_final and (report := await _probe(engine, "build_readiness")) is not None:
+        stage["readiness"] = {
+            "complete": report["complete"],
+            "blockers": [
+                {"id": bid, "code": row["code"], "severity": row["severity"], "subject": row["subject"]}
+                for bid, row in zip(report["blockerIds"], report["blockers"], strict=True)
+            ],
+        }
 
 
 def _screen_candidate(

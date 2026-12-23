@@ -1,0 +1,21 @@
+{
+  "root_cause": "generate_build returned stage packages without running build_readiness on the final scheduled stage, so an agent could present a generated build without seeing its remaining readiness blockers or blocker IDs.",
+  "prevention": "build_package.attach_stage_intelligence takes is_final and, on the final scheduled stage before the generator engine shuts down, probes build_readiness and attaches stage['readiness'] = { complete, blockers: [{ id, code, severity, subject }] }. toolset_generate.py line 326 passes checkpoint is route[-1] in place of the two unused arguments, staying line-neutral at 400 lines. tests/test_generate_readiness.py generates a two-stage Stormweaver Spark build (target_level=18), confirms only the final stage carries readiness, decodes its share code with codes.decode and reloads it with build_load_xml, and asserts complete, blocker IDs and codes match a fresh build_readiness call.",
+  "scope": "Searched toolset_generate.py and synergy/build_package.py for stage assembly and engine shutdown. Only attach_stage_intelligence runs after _verify while the generator engine is still open. Updated line 326 of toolset_generate.py line-neutrally so the 400-line cap holds. test_generate.py was run as part of the final full suite after commit because its parametrized progression tests take ~25 minutes.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/synergy/build_package.py",
+    "src/pob2_mcp/toolset_generate.py",
+    "tests/test_generate_readiness.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_generate_readiness.py",
+    "command": "python -m pytest -q tests/test_generate_readiness.py --tb=short",
+    "failure": "Before Task G, generate_build stages carried no readiness key.",
+    "success": "test_final_stage_carries_matching_readiness passed on vendored PoB 0.26 in 133.65s (and test_generate_quest_budget.py passed 3/3 in 37.14s), confirming only the final stage carries readiness and its complete flag, blocker IDs and codes match build_readiness after reloading final['code'].",
+    "mutation": "A one-line fault changed if is_final and ... to if False and ... in src/pob2_mcp/synergy/build_package.py, failing test_final_stage_carries_matching_readiness with KeyError: 'readiness'. The file was restored byte-identical (hash match verified).",
+    "sha256": "22251f76b5523fb04090f4ee00b05c25cf61f72f21d96f9f9d5a92b19868229d"
+  }
+}

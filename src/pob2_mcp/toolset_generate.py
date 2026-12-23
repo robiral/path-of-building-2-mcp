@@ -323,7 +323,7 @@ async def _construct(engine, route, options, basket, upgrades, include_synergies
                     engine, args, stage, options["ascendancy"], options["skill"], args["level"], plan=synergy_plan
                 )
             await _verify(engine, args, stage)
-            await attach_stage_intelligence(engine, stage, options["ascendancy"], options["skill"])
+            await attach_stage_intelligence(engine, stage, checkpoint is route[-1])
             _compact(stage, allocated)
             stages.append(stage)
             if stage["failures"]:
