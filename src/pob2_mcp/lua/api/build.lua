@@ -195,7 +195,7 @@ function M.config_get()
 		local spec, choices = lists[key], {}
 		for _, choice in ipairs(spec.list) do table.insert(choices, choice.val) end
 		table.insert(result.options, { var = key, type = spec.type, label = U.clean(spec.label),
-			current = tab.input[key], choices = choices, default = choices[spec.defaultIndex] })
+			current = tab.input[key], choices = choices, default = choices[spec.defaultIndex], shown = true })
 	end
 	result.configSetId = tab.activeConfigSetId
 	return result
@@ -240,7 +240,15 @@ function M.config_set(args)
 		end
 		tab:UpdateControls()
 		tab:BuildModList()
-		return M.config_get()
+		local notShown = {}
+		for _, key in ipairs(U.sortedKeys(changes)) do
+			if not lists[key] and options.static[key] and not POBMCP.configEligible(key) then
+				table.insert(notShown, key)
+			end
+		end
+		local result = M.config_get()
+		if notShown[1] then result.notShown = notShown end
+		return result
 	end, true)
 end
 

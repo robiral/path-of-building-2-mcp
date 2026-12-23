@@ -39,7 +39,8 @@ async def build_readiness(
     (nextTool set_main_skill), open_support_sockets
     (supports_rank; medium below level 90, where the socket limit is an estimate, or when the
     group shows no damage), underleveled_gem (assemble_build), unset_relevant_condition
-    (set_config), profitable_passive_swaps (medium, passives_rebalance) and
+    (set_config), config_not_shown (medium, set_config), unmodelled_mechanic (medium,
+    damage_audit), profitable_passive_swaps (medium, passives_rebalance) and
     passive_search_incomplete (medium, passives_rebalance).
     For an open socket detail.room gives free supports per colour and free Spirit, detail.fits
     counts compatible candidates that fit within that room (detail.limitReason explains attributes,
@@ -59,8 +60,8 @@ async def build_readiness(
     checked group and gem. configCoverage is the config_coverage result behind the condition
     blockers.
     Resolve each blocker, or acknowledge it by passing acknowledge={id: reason} with its id
-    from blockerIds. underleveled_gem, unset_relevant_condition, unspent_weapon_set_points and
-    profitable_passive_swaps may always be acknowledged. empty_equipment_slot may be acknowledged
+    from blockerIds. underleveled_gem, unset_relevant_condition, unspent_weapon_set_points,
+    config_not_shown, unmodelled_mechanic and profitable_passive_swaps may always be acknowledged. empty_equipment_slot may be acknowledged
     only for Weapon 1 and Weapon 2. open_support_sockets may be acknowledged when detail.fits
     is 0, when the group shows no damage figure, or when its ranking left detail.untested 0 and
     no detail.candidates row has a positive groupDelta or mainDelta. unspent_passive_points, unmet_requirement,
@@ -93,7 +94,8 @@ async def config_coverage(group: GroupIndex | None = None) -> str:
     label, type, section and current. Each unset option is trialled alone on a copy of the
     build, up to 80 trials. trial is the best value tried and deltaPercent the change of metric
     from metricBefore to metricAfter. unset is sorted by deltaPercent. A row with trial null
-    carries the reason it was not measured. tested counts trials and skipped counts unmeasured
+    carries the reason it was not measured (calculation settings without an apply handler report
+    calculation setting, not trialled). tested counts trials and skipped counts unmeasured
     rows. group selects an enabled inspect_loadout socket group instead of the main skill.
     Enemy stat overrides and quest rewards are omitted. The build is unchanged.
     """

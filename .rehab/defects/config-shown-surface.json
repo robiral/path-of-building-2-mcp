@@ -1,0 +1,26 @@
+{
+  "root_cause": "combat_options.lua and config_coverage.lua considered only ConfigOptions entries with an apply handler, omitting 19 PoB-shown calculation settings (such as ailmentMode, cooldownMode, ignoreJewelLimits and enemyLevel). In addition, PoB keeps a control visible whenever its option is set away from default, so checking control.shown alone could not distinguish hidden set options from eligible controls. As a result, set_config rejected shown non-apply settings, config_coverage skipped them, get_config/combat_options lacked shown flags, and build_readiness did not report hidden options set away from default.",
+  "prevention": "combat_options.lua indexes all ConfigOptions entries in allSpecs, adds POBMCP.configEligible(var) (temporarily clearing the active config set's input for var to read innerShown eligibility), exposes C.isSet (comparing booleans against GetDefaultState so defaultState=true options are not misflagged), exposes C.hiddenSet() for options set away from default while hidden, emits shown and explicit current (null when unset) in C.rows, and keeps relevant and static allow-listed options intact. build.lua marks enemyIsBoss and resistancePenalty shown=true in config_get and attaches notShown on config_set results only when a hidden allow-listed option is patched. config_coverage.lua removes the spec.apply filter, collects configEligible options and marks non-apply options trial=null with reason 'calculation setting, not trialled'. readiness.lua emits medium acknowledgeable config_not_shown blockers for C.hiddenSet(). Docstrings in toolset_build.py, toolset_assembly.py and toolset_readiness.py document the new surface.",
+  "scope": "Searched combat_options.lua, build.lua, config_coverage.lua, readiness.lua, toolset_build.py, toolset_assembly.py, toolset_readiness.py and vendor ConfigOptions.lua for config control visibility, apply filters and defaultState handling. Fixed all three config surface defects across the active tools while keeping enemyIsBoss/resistancePenalty reserved, keeping config_get free of notShown and preserving all existing allow-listed option tests.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob2_mcp/lua/api/build.lua",
+    "src/pob2_mcp/lua/api/combat_options.lua",
+    "src/pob2_mcp/lua/api/config_coverage.lua",
+    "src/pob2_mcp/lua/api/readiness.lua",
+    "src/pob2_mcp/toolset_assembly.py",
+    "src/pob2_mcp/toolset_build.py",
+    "src/pob2_mcp/toolset_readiness.py",
+    "tests/test_config_shown_surface.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_config_shown_surface.py",
+    "command": "python -m pytest -q tests/test_config_shown_surface.py --tb=short",
+    "failure": "Before Task D, shown non-apply options such as ailmentMode, cooldownMode and ignoreJewelLimits were missing from config_get, combat_options and config_coverage, rows lacked shown flags, config_set lacked notShown, and build_readiness emitted no config_not_shown blocker.",
+    "success": "All 3 tests in tests/test_config_shown_surface.py and all 36 existing proof tests passed on vendored PoB 0.26, verifying full shown surface across two fixtures (including setting and undoing options), bannerPlanted hidden allow-listed acceptance with notShown and config_not_shown clearing on reset, and exact config_coverage equality with untrialled settings marked 'calculation setting, not trialled'.",
+    "mutation": "Three one-line faults were applied one at a time. Making POBMCP.configEligible return false failed test_config_shown_surface_on_two_fixtures (assert 0 > 50). Skipping hiddenSet collection failed test_hidden_allowlisted_option_and_config_not_shown_blocker (ValueError: not enough values to unpack). Restoring the spec.apply filter in config_coverage.lua failed test_config_coverage_includes_untrialled_shown_settings (missing EHPUnluckyWorstOf, ailmentMode, cooldownMode, ignoreJewelLimits, resistancePenalty). Both files restored byte-identical and all 3 tests passed again.",
+    "sha256": "7ec580d190bc4616ed3fcf2580279416d1fa61361e0b735ea76b5c3b86acf1b9"
+  }
+}

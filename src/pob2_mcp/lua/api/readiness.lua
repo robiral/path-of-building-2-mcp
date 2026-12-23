@@ -212,6 +212,14 @@ local function unmodelled(blockers, build)
 	end
 end
 
+local function hiddenConfigs(blockers)
+	for _, row in ipairs(POBMCP.configOptions.hiddenSet()) do
+		emit(blockers, "config_not_shown", "medium", row.var, string.format(
+			"Config option %s (%s) is set to %s while PoB hides it for the active build.",
+			row.var, row.label, tostring(row.current)), row, "set_config")
+	end
+end
+
 --- Reports blockers for the main skill choice, open support sockets, gem levels, unset relevant conditions and
 --- profitable passive swaps. blockerIds holds one id per blockers row, index for index. args.acknowledge maps such
 --- an id to the reason that blocker stays and args.excluded maps a config option to the reason it stays unset:
@@ -225,6 +233,7 @@ function M.build_readiness(args)
 	local result = { displayState = displayState(build), acknowledged = {} }
 	S.emit(blockers, build, emit)
 	unmodelled(blockers, build)
+	hiddenConfigs(blockers)
 	local top = mainSkill(blockers, rows, result.displayState)
 	result.sockets, result.gems = sockets(blockers, rows, build), gemLevels(blockers, rows, build)
 	if not args.quick then

@@ -18,7 +18,7 @@ do
 	for _, spec in ipairs(require("Modules.ConfigOptions")) do
 		if spec.section then
 			section = spec.section
-		elseif spec.var and spec.apply and not OMITTED[section] then
+		elseif spec.var and not OMITTED[section] then
 			local gated = false
 			for key in pairs(spec) do gated = gated or key:find("^if") ~= nil end
 			table.insert(gated and options or ungated, { spec = spec, section = section })
@@ -98,6 +98,7 @@ local function naturalCap(spec, output)
 end
 
 local function trialValues(tab, spec, current, output)
+	if not spec.apply then return nil, "calculation setting, not trialled" end
 	if spec.type == "check" then return { true } end
 	if NUMERIC[spec.type] then
 		local cap = naturalCap(spec, output)
@@ -113,21 +114,16 @@ local function trialValues(tab, spec, current, output)
 	return values
 end
 
-local function isSet(tab, spec, current)
-	if spec.type == "check" then return current == true end
-	return current ~= nil and current ~= tab:GetDefaultState(spec.var, type(current))
-end
-
 local function collect(tab, result)
 	local env, output = U.env(), U.output()
 	local implied = impliedConditions(tab, env)
 	for _, option in ipairs(options) do
 		local spec = option.spec
-		if POBMCP.configRelevant(spec.var) then
+		if POBMCP.configEligible(spec.var) then
 			local current = tab.input[spec.var]
 			local row = { var = spec.var, label = U.clean(spec.label), type = spec.type, section = option.section,
 				current = current == nil and U.null or current }
-			if isSet(tab, spec, current) then
+			if C.isSet(tab, spec, current) then
 				table.insert(result.set, row)
 			else
 				local source = impliedBy(spec, implied)
