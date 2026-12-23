@@ -90,13 +90,56 @@ function M.read(args)
 	return excluded, ids
 end
 
+local RANK = { high = 3, medium = 2, low = 1 }
+
+local function appendUnique(target, extra)
+	if type(extra) ~= "table" or not extra[1] then return target end
+	local out, seen = {}, {}
+	for _, list in ipairs({ target or {}, extra }) do
+		for _, item in ipairs(list) do
+			if not seen[item] then seen[item], out[#out + 1] = true, item end
+		end
+	end
+	return out
+end
+
+local function mergeInto(existing, incoming)
+	if (RANK[incoming.severity] or 0) > (RANK[existing.severity] or 0) then
+		existing.severity = incoming.severity
+	end
+	if incoming.summary and incoming.summary ~= existing.summary
+		and not tostring(existing.summary):find(incoming.summary, 1, true) then
+		existing.summary = existing.summary .. "; " .. incoming.summary
+	end
+	local left, right = existing.detail, incoming.detail
+	if type(left) == "table" and type(right) == "table" then
+		if right.stats then left.stats = appendUnique(left.stats, right.stats) end
+		if right.unparsedLines then left.unparsedLines = appendUnique(left.unparsedLines, right.unparsedLines) end
+	end
+end
+
+-- INVARIANT: every blocker id is unique so acknowledge addresses one merged entry instead of colliding rows.
+local function uniqueBlockers(blockers)
+	local out, seen = {}, {}
+	for _, blocker in ipairs(blockers) do
+		local id = M.id(blocker)
+		if seen[id] then
+			mergeInto(out[seen[id]], blocker)
+		else
+			seen[id], out[#out + 1] = #out + 1, blocker
+		end
+	end
+	return out
+end
+
 --- Moves each blocker named in ids to acknowledged with its reason. Returns the blockers left and their ids,
---- index for index. Fails for a blocker that may not be acknowledged and for an id that matches no blocker.
+--- index for index. Merges blockers that share an id before settling so blockerIds has no duplicates.
+--- Fails for a blocker that may not be acknowledged and for an id that matches no blocker.
 function M.settle(blockers, acknowledged, ids)
 	local kept, keptIds, unmatched = {}, {}, {}
 	for id in pairs(ids) do unmatched[id] = true end
 	for _, row in ipairs(acknowledged) do unmatched[CONDITION .. ":" .. tostring(row.var)] = nil end
-	for _, blocker in ipairs(blockers) do
+	for _, blocker in ipairs(uniqueBlockers(blockers)) do
 		local id, rule = M.id(blocker), RULES[blocker.code]
 		if ids[id] == nil then
 			kept[#kept + 1], keptIds[#keptIds + 1] = blocker, id
