@@ -97,8 +97,9 @@ def test_open_sockets(engine):
     assert report["complete"] is False
     reasons = {row["subject"]: "Not sustained in this fixture." for row in _blockers(report, "unset_relevant_condition")}
     finished = engine.call("build_readiness", excluded=reasons)
-    assert finished["complete"] is True
-    assert all(row["severity"] == "low" for row in finished["blockers"])
+    assert {row["var"] for row in finished["acknowledged"]} == set(reasons) and finished["complete"] is False
+    assert {row["code"] for row in finished["blockers"] if row["severity"] != "low"} <= {
+        "unspent_passive_points", "empty_equipment_slot", "unmet_requirement"}
 
     _build(engine, [[(_SPARK, 5), (_SUPPORTS[0], 1)]], level=40)
     (blocker,) = _blockers(engine.call("build_readiness"), "open_support_sockets")

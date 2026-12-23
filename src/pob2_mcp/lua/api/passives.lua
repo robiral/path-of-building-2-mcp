@@ -12,16 +12,22 @@ local function integer(value, min, max, label)
 	return value
 end
 
-local function budget(args, build)
-	local level = integer(args.level or build.characterLevel, 1, build.characterLevel, "level")
-	local stage = args.stage and integer(args.stage, 1, 10, "stage")
+local function ascendancyCap(build, level, stage)
 	local earned = 0
 	for index, threshold in ipairs({ 12, 25, 38, 50, 60, 65, 90 }) do
 		if level >= threshold then earned = trials[index] end
 	end
-	local _, asc, secondary = build.spec:CountAllocNodes()
 	local cap = math.min(earned, stage and trials[stage] or 8)
 	if build.spec.curAscendClassId == 0 then cap = 0 end
+	return cap
+end
+POBMCP.ascendancyCap = ascendancyCap
+
+local function budget(args, build)
+	local level = integer(args.level or build.characterLevel, 1, build.characterLevel, "level")
+	local stage = args.stage and integer(args.stage, 1, 10, "stage")
+	local _, asc, secondary = build.spec:CountAllocNodes()
+	local cap = ascendancyCap(build, level, stage)
 	local maxPoints = level - 1 + (args.includeQuestPoints == true and Q.points(build, stage, level) or 0)
 	return {
 		points = integer(args.points or maxPoints, 0, maxPoints, "points"),

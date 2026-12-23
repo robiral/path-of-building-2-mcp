@@ -32,7 +32,10 @@ async def build_readiness(
     presenting any build, stage or DPS figure. complete is false while a high or medium blocker
     remains. Each blockers row has code, severity, subject, summary, detail and nextTool.
     blockerIds holds the id of each blockers row, index for index.
-    Codes: main_skill_not_top_damage (nextTool set_main_skill), open_support_sockets
+    Codes: unspent_passive_points (high, assemble_build), unspent_weapon_set_points (medium,
+    assemble_build), empty_equipment_slot (high, assemble_build), unmet_requirement (high,
+    assemble_build), negative_spirit (high, assemble_build), main_skill_not_top_damage
+    (nextTool set_main_skill), open_support_sockets
     (supports_rank; medium below level 90, where the socket limit is an estimate, or when the
     group shows no damage), underleveled_gem (assemble_build), unset_relevant_condition
     (set_config) and profitable_passive_swaps (medium, passives_rebalance).
@@ -47,10 +50,12 @@ async def build_readiness(
     checked group and gem. configCoverage is the config_coverage result behind the condition
     blockers.
     Resolve each blocker, or acknowledge it by passing acknowledge={id: reason} with its id
-    from blockerIds. underleveled_gem, unset_relevant_condition and profitable_passive_swaps
-    may always be acknowledged. open_support_sockets may be acknowledged when the group shows
+    from blockerIds. underleveled_gem, unset_relevant_condition, unspent_weapon_set_points and
+    profitable_passive_swaps may always be acknowledged. empty_equipment_slot may be acknowledged
+    only for Weapon 1 and Weapon 2. open_support_sockets may be acknowledged when the group shows
     no damage figure, or when its ranking left detail.untested 0 and no detail.candidates row
-    has a positive groupDelta or mainDelta. main_skill_not_top_damage must be resolved.
+    has a positive groupDelta or mainDelta. unspent_passive_points, unmet_requirement,
+    negative_spirit and main_skill_not_top_damage must be resolved.
     An acknowledged blocker moves from blockers to acknowledged as id, code, severity, subject,
     summary and reason. It stops counting toward complete and must still be named in the answer
     with its reason.

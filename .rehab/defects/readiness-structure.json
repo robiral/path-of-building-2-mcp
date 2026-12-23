@@ -1,0 +1,24 @@
+{
+  "root_cause": "build_readiness checked only skills, sockets, gem levels, config conditions and passive swaps, so a character with unspent passive or ascendancy points, fewer weapon-set passives on an active weapon set, empty equipment slots, unmet attribute requirements or negative unreserved Spirit on another weapon set could still report complete true. PoB reports Spirit reserved for the active main skill's weapon set only and leaves Weapon 2 shown even when a two-handed weapon prevents an offhand item, so naive checks would miss overspent Spirit on an inactive set or emit false offhand blockers.",
+  "prevention": "readiness_structure.lua emits unspent_passive_points (high, separating levelPoints, questPoints, extraPoints and ascendancy counts using quest_points.lua and exported POBMCP.ascendancyCap from passives.lua), unspent_weapon_set_points (medium, for active sets below another set's count), empty_equipment_slot (high, mirroring PoB's IsItemValidForSlot two-handed offhand rules for Bow, LordOfTheWilds, InstrumentsOfPower and GiantsBlood while skipping flasks, charms, limbs and Prospero), unmet_requirement (high, per Str/Dex/Int) and negative_spirit (high, using the per-weapon-set minimum from M.spirit() on a copy of the build). readiness.lua invokes S.emit in both full and quick modes, and readiness_ack.lua already refuses acknowledgement of every structural code except unspent_weapon_set_points and Weapon 1/Weapon 2 empty slots. tests/test_readiness_structure.py exercises each blocker, the two-handed mace vs bow offhand distinction, negative Spirit hidden behind the main skill, Weapon 2 vs Body Armour/passive-point acknowledgement refusals and a complete low-level fixture.",
+  "scope": "Searched readiness.lua, readiness_structure.lua, readiness_ack.lua, passives.lua, path_value.lua, quest_points.lua, equipment.lua, toolset_readiness.py, vendor ItemsTab.lua and tests/test_build_readiness.py for passive budgets, equipment slot visibility, attribute checks and Spirit reservation. Counted five missing structural checks in build_readiness (unspent normal/ascendancy points, uneven weapon-set points, empty equipment slots, unmet attribute requirements, negative Spirit across weapon sets). tests/test_build_readiness.py lines 99-101 previously asserted complete true on a bare level 90 Witch with empty slots, zero spent points and unmet Int/Dex; that assertion pinned the defect and was updated per owner decision (option a), so the digest recorded in .rehab/defects/build-readiness-gate.json is now historical. The Weapon 2 acknowledgement test and unspent_passive_points refusal live in tests/test_readiness_structure.py rather than editing tests/test_readiness_ack.py.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/lua/api/passives.lua",
+    "src/pob2_mcp/lua/api/readiness.lua",
+    "src/pob2_mcp/lua/api/readiness_structure.lua",
+    "src/pob2_mcp/toolset_readiness.py",
+    "tests/test_build_readiness.py",
+    "tests/test_readiness_structure.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_readiness_structure.py",
+    "command": "python -m pytest -q tests/test_readiness_structure.py --tb=short",
+    "failure": "Before Task A2, readiness_structure.lua exposed only M.spirit() and readiness.lua emitted none of unspent_passive_points, unspent_weapon_set_points, empty_equipment_slot, unmet_requirement or negative_spirit, so a bare level 90 Witch with excluded conditions reported complete true.",
+    "success": "All 4 tests in tests/test_readiness_structure.py and all 31 existing proof tests passed on vendored PoB 0.26, verifying point/weapon-set budgets, empty Body Armour vs two-handed mace/bow offhand rules, unmet Int and hidden set-1 negative Spirit, Weapon 2 vs Body Armour/tree acknowledgement rules and a complete level-2 build.",
+    "mutation": "Three one-line faults were applied to src/pob2_mcp/lua/api/readiness_structure.lua one at a time. Changing unspent > 0 to unspent < 0 failed test_unspent_passive_points_and_weapon_sets (ValueError: not enough values to unpack, expected 1, got 0). Bypassing offhandAllowed failed test_empty_equipment_slots_and_two_handed_offhand (Weapon 2 appeared in mace_slots). Replacing M.spirit() with U.output().SpiritUnreserved failed test_unmet_requirement_and_negative_spirit (ValueError: not enough values to unpack, expected 1, got 0). Restoring the exact file (sha256 match) made all 4 tests pass.",
+    "sha256": "1d0c382e478887e269e2237fbc50db1e61ee90ec2b09c3d38a939b66cc726e80"
+  }
+}

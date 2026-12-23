@@ -1,7 +1,7 @@
 --- Finish gates: what still keeps the active build from being presented as done.
 local U, H = POBMCP.util, POBMCP.handlers
 local A = dofile(POBMCP_API_DIR .. "/readiness_ack.lua")
-dofile(POBMCP_API_DIR .. "/readiness_structure.lua")
+local S = dofile(POBMCP_API_DIR .. "/readiness_structure.lua")
 local M = {}
 local MAIN_MARGIN, CONDITION_PERCENT, QUICK_TRIALS = 1.05, 1, 40
 local FULL_SOCKET_LEVEL, FULL_SOCKETS = 90, 5
@@ -206,6 +206,7 @@ function M.build_readiness(args)
 	local build, blockers = U.build(), {}
 	local rows = playerGroups(POBMCP.auditMechanics())
 	local result = { displayState = displayState(build), acknowledged = {} }
+	S.emit(blockers, build, emit)
 	local top = mainSkill(blockers, rows, result.displayState)
 	result.sockets, result.gems = sockets(blockers, rows, build), gemLevels(blockers, rows, build)
 	if not args.quick then rankOpen(result.sockets) end
