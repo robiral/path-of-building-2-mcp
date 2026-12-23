@@ -1,0 +1,20 @@
+{
+  "root_cause": "readiness_ack.M.settle assigned blockerIds from RULES without collapsing colliding rows, so when GAPS.inspect emitted two unmapped_skill_stat entries sharing a skillId (for example quality and buff sources on the same skill) or any other blocker code emitted two rows with the same composed id, blockers and blockerIds contained duplicate ids and acknowledge could not address them as one entry.",
+  "prevention": "uniqueBlockers in src/pob2_mcp/lua/api/readiness_ack.lua merges any rows sharing an M.id(blocker) before M.settle runs across all blocker codes, keeping the highest severity, appending distinct summaries, and unioning detail.stats and detail.unparsedLines without changing RULES.",
+  "scope": "Audited every blocker code in RULES inside src/pob2_mcp/lua/api/readiness_ack.lua and all emit sites in src/pob2_mcp/lua/api/readiness.lua, plus checked tests/ for any assertion pinning the old 'measured cost' wording in src/pob2_mcp/app.py (only negative assertions existed in tests/test_readiness_ack.py).",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/readiness_ack.lua",
+    "tests/test_unique_blocker_ids.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_unique_blocker_ids.py",
+    "command": "python -m pytest -q tests/test_readiness_ack.py tests/test_gaps_groups.py tests/test_build_readiness.py tests/test_readiness_stdio.py tests/test_readiness_search_stdio.py tests/test_unique_blocker_ids.py (executed via 6-shard suite_shards.py)",
+    "failure": "Before uniqueBlockers, BloodRagePlayer at quality 20 emitted two unmodelled_mechanic:unmapped_skill_stat:BloodRagePlayer rows (quality and buff sources), causing len(set(blockerIds)) == len(blockerIds) to fail with 13 != 14 and leaving duplicate ids in M.settle output.",
+    "success": "All 20 tests across test_readiness_ack.py, test_gaps_groups.py, test_build_readiness.py, test_readiness_stdio.py, test_readiness_search_stdio.py, and test_unique_blocker_ids.py passed (TOTAL {'passed': 20} in 121s EXIT 0); BloodRagePlayer merges quality and buff stats into one id that acknowledges cleanly, arbitrary duplicate codes merge severity and stats, and two additional fixtures emit unique blockerIds.",
+    "mutation": "Replaced 'if seen[id] then' with 'if false then' inside uniqueBlockers in src/pob2_mcp/lua/api/readiness_ack.lua. tests/test_unique_blocker_ids.py failed (2 failed, 1 passed in 26.46s, exit 1): test_blood_rage_quality_and_buff_gaps_merge_to_one_id raised AssertionError: assert 13 == 14 and test_duplicate_ids_merged_for_any_blocker_code raised AssertionError: At index 1 diff: 'open_support_sockets:1' != 'unmodelled_mechanic:unmapped_skill_stat:SparkPlayer'. Restored exact original bytes (SHA-256 bb9fc91e2d6b64f0527a3b7af33dd0696b8ad6f4222dd776edab277272cb1282, matched) and reran tests/test_unique_blocker_ids.py green (3 passed in 30.41s, exit 0).",
+    "sha256": "221bfa05ab2b252d5b005a74ae67795c16ff9e9ae8026ec9616339110e807d4b"
+  }
+}

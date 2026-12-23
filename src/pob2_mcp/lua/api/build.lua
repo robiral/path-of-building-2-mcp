@@ -195,7 +195,7 @@ function M.config_get()
 		local spec, choices = lists[key], {}
 		for _, choice in ipairs(spec.list) do table.insert(choices, choice.val) end
 		table.insert(result.options, { var = key, type = spec.type, label = U.clean(spec.label),
-			current = tab.input[key], choices = choices, default = choices[spec.defaultIndex] })
+			current = tab.input[key], choices = choices, default = choices[spec.defaultIndex], shown = true })
 	end
 	result.configSetId = tab.activeConfigSetId
 	return result
@@ -212,23 +212,27 @@ end
 function M.config_set(args)
 	local changes = args.changes
 	if type(changes) ~= "table" or not next(changes) then U.fail("Supply config changes") end
-	local config, known, combat = {}, {}, false
-	for _, option in ipairs(POBMCP.handlers.combat_options({}).options) do
-		config[option.var], known[option.var] = option.current, true
-	end
 	return U.mutate("set config", function()
-		local tab = U.build().configTab
+		local tab, options = U.build().configTab, POBMCP.configOptions
+		local config, resets, combat = {}, {}, false
+		for key in pairs(options.static) do config[key] = tab.input[key] end
 		for key, value in pairs(changes) do
 			if lists[key] then
 				tab.input[key] = listValue(lists[key], value)
-			elseif known[key] then
-				combat = true
-				if value == U.null then config[key] = nil else config[key] = value end
 			else
-				U.fail("Unsupported config option '%s'", tostring(key))
+				combat = true
+				if value == U.null then
+					config[key] = nil
+					table.insert(resets, key)
+				else
+					config[key] = value
+				end
 			end
 		end
 		if combat then
+			local specs, missing = options.resolve(config, resets)
+			if missing[1] then U.fail("Unsupported config option '%s'", tostring(missing[1])) end
+			for _, key in ipairs(resets) do tab.input[key] = options.default(specs[key]) end
 			local enemies = { None = "mapping", Boss = "boss", Pinnacle = "pinnacle" }
 			local enemy = enemies[tab.input.enemyIsBoss]
 			if not enemy then U.fail("Combat edits require mapping, boss or pinnacle") end
@@ -236,7 +240,15 @@ function M.config_set(args)
 		end
 		tab:UpdateControls()
 		tab:BuildModList()
-		return M.config_get()
+		local notShown = {}
+		for _, key in ipairs(U.sortedKeys(changes)) do
+			if not lists[key] and options.static[key] and not POBMCP.configEligible(key) then
+				table.insert(notShown, key)
+			end
+		end
+		local result = M.config_get()
+		if notShown[1] then result.notShown = notShown end
+		return result
 	end, true)
 end
 

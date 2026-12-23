@@ -1,0 +1,22 @@
+{
+  "root_cause": "The readiness gate reported open support sockets and named supports_rank as the next tool, but no such handler existed and nothing measured which support each open socket should take. The only measured support search runs inside generation, applies its winner and tries candidates in the name-tag order of the support catalogue, an order that does not follow damage, so the strongest support for a skill could sit past the trial cap unseen.",
+  "prevention": "A supports_rank handler works on a copy of the build. It orders every compatible candidate by one single-skill calculation, then measures the strongest through the real gems_apply arguments it returns in each row, so a row reproduces when applied. Those arguments carry no socket limit key, because gems_apply derives the same limit from the character level, so they also fit the gems schema of assemble_build unchanged. It honours the trap guard, the family rule, attribute requirements and Spirit, reports skipped supports with reasons and fails clearly for an unknown group, a full group or a group gems_apply cannot rebuild. It shares the socket limit rule with the readiness gate, which now attaches the top three rows to each open socket blocker outside quick mode and records a reason when a group cannot be ranked. Engine tests assert descending rows, reproduction after applying the top row, that no row's apply holds a maxSockets key at any depth, the failure messages, the attached rows and unchanged state.",
+  "scope": "Searched src/pob2_mcp Lua and Python sources for supports_rank, support candidate ranking and socket limits (gems.lua, support_search.lua, gem_compat.lua, support_guard.lua, readiness.lua, generate.lua, toolset_assembly.py). Counted one dangling reference at the base revision: the open_support_sockets blocker in readiness.lua, the only place that named supports_rank. The generation support search in support_search.lua keeps its own capped search and is left unchanged, and the catalogue order in gem_compat.lua is not owned by this change. The Python tool surface and guide text for the new handler belong to a later task.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/support_rank.lua",
+    "src/pob2_mcp/lua/api/readiness.lua",
+    "src/pob2_mcp/lua/api/init.lua",
+    "tests/test_support_rank.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_support_rank.py",
+    "command": "python -m pytest -q tests/test_support_rank.py --tb=short",
+    "failure": "Against the base revision's sources all four tests failed: three with the engine error that the supports_rank method is unknown, and the failure test because the expected messages never appeared.",
+    "success": "All four tests passed with the pinned engine. Rows for a secondary and for the main group came back in descending order of the group's own figure, applying the top row with gems_apply reproduced the group and build figures within half a percent and kept the existing supports, no row's apply for either group held a maxSockets key, a full group, an unknown group and a group that cannot be rebuilt each failed with a clear message, build_readiness attached the same top three rows that supports_rank returns and none in quick mode, and the state snapshot was identical after every read-only call.",
+    "mutation": "Two one-line faults were applied one at a time. Sorting rows ascending in support_rank.lua failed the ranking test on the descending order assertion. Replacing the attached rows with an empty list in readiness.lua failed the readiness test on the candidate names. Each fault was reversed by the exact inverse edit, confirmed by an identical file hash, and all four tests passed again. A later one-line fault put the maxSockets key back into the row's apply in support_rank.lua and failed the ranking test and the main group test on the assertion that no row's apply holds that key, listing every returned support. It was reversed the same way, the file hash matched and all four tests passed again.",
+    "sha256": "fdaa002f8f7d2f5835c04b4d912c824fc44db43214e67479c7615040dcdc7987"
+  }
+}

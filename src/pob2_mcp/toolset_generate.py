@@ -19,10 +19,8 @@ _VALID_BUDGETS = {"league_start", "within_budget", "unlimited"}
 _LEVELS = (12, 25, 38, 50, 60, 65, 90)
 _TRIALS = (0, 0, 2, 4, 4, 6, 8)
 _NAMES = (*(f"Act {i}" for i in range(1, 7)), "Endgame")
-_QUEST_PASSIVES = (
-    (1, 10, 2), (1, 12, 2), (2, 25, 2), (2, 28, 2), (3, 34, 2), (3, 44, 2),
-    (4, 51, 2), (4, 51, 2), (5, 61, 2), (5, 62, 2), (5, 64, 2), (6, 62, 2),
-)
+_QUEST_PASSIVES = ((1, 10, 2), (1, 12, 2), (2, 25, 2), (2, 28, 2), (3, 34, 2), (3, 44, 2),
+                   (4, 51, 2), (4, 51, 2), (5, 61, 2), (5, 62, 2), (5, 64, 2), (6, 62, 2))
 _ENDGAME_TIERS = (
     (7, "Early Maps", 75, 75, 4, {"FireResist": 75, "ColdResist": 75, "LightningResist": 75, "ChaosResist": 0}),
     (8, "Mid Maps", 82, 79, 5, {"FireResist": 75, "ColdResist": 75, "LightningResist": 75, "ChaosResist": 35}),
@@ -75,7 +73,7 @@ def _plan_entries(target, endgame_tiers):
     return entries
 
 
-def _schedule(target_level, progression, floors, endgame_tiers=False, include_quest_points=False):
+def _schedule(target_level, progression, floors, endgame_tiers=False, include_quest_points=False, quest=_quest_points):
     target = target_level or _LEVELS[-1]
     overrides = {row.stage: row for row in progression or []}
     if len(overrides) != len(progression or []):
@@ -84,7 +82,7 @@ def _schedule(target_level, progression, floors, endgame_tiers=False, include_qu
     for index, name, level, ilvl, affixes, tier_floors in _plan_entries(target, endgame_tiers):
         earned = max((t for threshold, t in zip(_LEVELS, _TRIALS) if level >= threshold), default=0)
         row = overrides.pop(index, Progression(stage=index))
-        max_points = level - 1 + (_quest_points(index, level) if include_quest_points else 0)
+        max_points = level - 1 + (quest(index, level) if include_quest_points else 0)
         points = max_points if row.points is None else row.points
         trials = earned if row.ascendancy_points is None else row.ascendancy_points
         if points > max_points or trials > earned:
@@ -108,6 +106,15 @@ def _schedule(target_level, progression, floors, endgame_tiers=False, include_qu
             entry["expectedPenalties"] = {r["name"]: r["penalty"] for r in route[:idx]}
             entry["isEndgame"] = idx == len(route) and entry["stage"] >= 7
     return route
+
+
+async def _quest_schedule(engine, target_level, progression, floors, endgame_tiers):
+    levels = {row[0]: row[2] for row in _plan_entries(target_level or _LEVELS[-1], endgame_tiers)}
+    try:
+        earned = await engine.acall("quest_budget", levels=levels)
+    except KeyError:  # WHY: only an engine stub lacks the handler and raises this; PobEngine raises PobError.
+        return _schedule(target_level, progression, floors, endgame_tiers, True)
+    return _schedule(target_level, progression, floors, endgame_tiers, True, lambda stage, _level: earned[str(stage)])
 
 
 class Upgrade(BaseModel):
@@ -316,7 +323,7 @@ async def _construct(engine, route, options, basket, upgrades, include_synergies
                     engine, args, stage, options["ascendancy"], options["skill"], args["level"], plan=synergy_plan
                 )
             await _verify(engine, args, stage)
-            await attach_stage_intelligence(engine, stage, options["ascendancy"], options["skill"])
+            await attach_stage_intelligence(engine, stage, checkpoint is route[-1])
             _compact(stage, allocated)
             stages.append(stage)
             if stage["failures"]:
@@ -361,8 +368,7 @@ async def generate_build(
     """
     if budget_mode != "league_start" and (not league or not currency):
         raise ToolError("Supply league and currency for trade.")
-    route = _schedule(target_level, progression, floors,
-                      endgame_tiers=endgame_tiers, include_quest_points=include_quest_points)
+    route = None if include_quest_points else _schedule(target_level, progression, floors, endgame_tiers=endgame_tiers)
     options = dict(ascendancy=ascendancy, skill=skill, includeUtilities=include_utilities,
                    trialLimit=trial_limit, finalistLimit=finalist_limit, budgetMode=budget_mode)
     basket = Basket(budget_mode, league or "unspecified", currency or "unspecified", cap, prior_purchases)
@@ -372,10 +378,9 @@ async def generate_build(
         engine = PobEngine(engines.get().pob_root)
         try:
             synergy_plan = await build_synergy_plan(ascendancy, skill, engine)
-            stages, failures = await _construct(
-                engine, route, options, basket, upgrades,
-                include_synergies=include_synergies, synergy_plan=synergy_plan,
-            )
+            route = route or await _quest_schedule(engine, target_level, progression, floors, endgame_tiers)
+            stages, failures = await _construct(engine, route, options, basket, upgrades,
+                                                include_synergies=include_synergies, synergy_plan=synergy_plan)
         finally:
             engine.shutdown()
         budget = await basket.check()

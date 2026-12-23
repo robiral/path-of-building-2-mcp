@@ -36,6 +36,39 @@
    `withoutConditions` and `boss`. Never rewrite native PoB2 numbers to
    compensate; report the exact native figures alongside any `engineGaps` note.
 
+## Primary figure
+
+The primary damage figure is PoB's configured metric for the saved file,
+the number the player sees on opening it. It counts only when the file is
+finished. Before presenting any build, stage or DPS figure, call
+`build_readiness()` on that loadout and apply the finish rule.
+
+1. The main skill is the top damage group. On `main_skill_not_top_damage`
+   select the reported group with `set_main_skill`.
+2. The config holds the sustained state the player reports. A condition
+   needs a producer in the build (a skill, support, passive or item that
+   creates it) and player-reported or measured uptime. Enable it with
+   `set_config` on that basis only.
+3. Each `unset_relevant_condition` is either enabled on that basis or named
+   as excluded. Pass `excluded` as a map from option name to reason, then
+   report the option, the reason and its `deltaPercent` from `acknowledged`.
+   `config_coverage()` lists every option PoB shows for the build and the
+   measured change for each unset one.
+4. Resolve `open_support_sockets` with `supports_rank` and
+   `underleveled_gem` with `assemble_build`, or acknowledge each remaining
+   blocker that cannot be acted on through `acknowledge` with its reason.
+5. Custom modifiers never stand in for a missing mechanic. A buff, ailment
+   or stack without a producer stays unset and is reported as missing.
+   A mechanic the build has and PoB does not calculate may be entered as its
+   own titled custom modifier block with the value from game data and its
+   source, the figure is then reported with and without that block, and a
+   custom modifier still never stands in for a mechanic the build lacks.
+
+Report `displayState` with `complete`, the remaining `blockers` and
+`acknowledged`. `rotation_report` is the cross-check for this figure and
+never the only figure. `damage_audit()` carries the same gate as
+`readiness`, with fewer config trials and no option rows.
+
 ## Rotation and uptime for every build
 
 When `rotationCoverage.complete` is false, use `rotation_report` with an
@@ -44,7 +77,7 @@ whole rotation. If timings are missing, ask for them or label the scenario
 as hypothetical. Read `reasons` and `assumptions` alongside the `breakdown`.
 Keep native PoB snapshots separate from the modeled subtotal.
 
-Use the player's reported play pattern for the primary estimate. Keep the
+Use the player's reported play pattern for the rotation estimate. Keep the
 clean audit as a control. Separate mapping from a lone boss. For each:
 
 1. List the opener, repeating actions, triggered skills, companions, persistent

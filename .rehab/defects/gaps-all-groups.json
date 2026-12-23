@@ -1,0 +1,24 @@
+{
+  "root_cause": "gaps.lua inspected unmapped skill stats only on the main socket group, so secondary enabled groups (including buff skills such as Herald of Blood and supports inside Meta or inactive weapon-set groups) never reported unmapped stats. build_readiness also did not surface unmapped_skill_stat or unparsed_passive gaps as unmodelled_mechanic blockers, and the construction and damage-comparison guides lacked the rule for documenting unmodelled active mechanics with titled custom modifier blocks reported with and without the block (and damage-comparison.md still had the 'listed with its measured cost' wording).",
+  "prevention": "gaps_groups.lua scans every enabled player socket group (iterating build.skillsTab.socketGroupList rather than activeSkillList so inactive weapon-set and Meta groups are covered), reusing gaps.lua's collectUnmapped and ENGINE_META_STATS helpers. It reports unmapped support stats (including qualityStats) and unmapped stats on Buff-typed active skills that carry player-facing descriptions from build.data.describeStats. readiness.lua emits a medium acknowledgeable unmodelled_mechanic blocker for each unmapped_skill_stat and unparsed_passive gap, keyed by code and skillId/nodeId. construction.md and damage-comparison.md carry the exact custom-modifier rule for unmodelled in-build mechanics, and damage-comparison.md replaces the measured-cost wording while keeping exactly two fenced json blocks. tests/test_gaps_groups.py exercises Herald of Blood enabled/disabled, readiness acknowledgement and both guides.",
+  "scope": "Searched gaps.lua, damage_audit.lua, readiness.lua, readiness_ack.lua, knowledge/construction.md, knowledge/damage-comparison.md and tests/test_guides.py. Non-buff active skills remain out of scope because vendored PoB 0.26 has 4410 unmapped stats across 1229 player skills (753 keep at least one with player-facing text), mostly engine behaviour stats. On the 28 fixtures under docs/gauntlet/builds, unmapped_skill_stat and unparsed_passive gaps moved from 124 before to 185 after (+61 across 28 builds). The remaining 'measured cost' sentence in src/pob2_mcp/app.py (outside Task E's owned files) is left unchanged and noted in the plan log.",
+  "found": 3,
+  "fixed": 3,
+  "paths": [
+    "src/pob2_mcp/knowledge/construction.md",
+    "src/pob2_mcp/knowledge/damage-comparison.md",
+    "src/pob2_mcp/lua/api/gaps.lua",
+    "src/pob2_mcp/lua/api/gaps_groups.lua",
+    "src/pob2_mcp/lua/api/readiness.lua",
+    "tests/test_gaps_groups.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_gaps_groups.py",
+    "command": "python -m pytest -q tests/test_gaps_groups.py --tb=short",
+    "failure": "Before Task E, Herald of Blood socketed beside Spark reported no unmapped_skill_stat gap, build_readiness emitted no unmodelled_mechanic blockers, and neither guide contained the custom-modifier reporting rule.",
+    "success": "Both tests in tests/test_gaps_groups.py and all 20 existing proof tests passed on vendored PoB 0.26, verifying herald_of_blood_bleeding_effect_granted_+% when enabled and absent when disabled, unmodelled_mechanic acknowledgement clearing the id, the rule in both guides and exactly two fenced json blocks in damage-comparison.md.",
+    "mutation": "Three one-line faults were applied one at a time. Restricting gaps_groups.lua to index == build.mainSocketGroup failed test_herald_of_blood_reported_when_enabled_beside_other_main (ValueError: not enough values to unpack). Suppressing unmodelled_mechanic emission in readiness.lua failed test_readiness_unmodelled_mechanic_and_guides (ValueError: not enough values to unpack). Deleting the rule sentence from damage-comparison.md failed test_readiness_unmodelled_mechanic_and_guides (AssertionError: damage-comparison.md). All three files restored byte-identical and both tests passed again.",
+    "sha256": "31e3950c41e4c3b8f7325023e1e7e2edf3679b6151f3c3306b2685186aad97d3"
+  }
+}

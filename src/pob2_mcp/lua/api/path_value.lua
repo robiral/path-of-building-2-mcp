@@ -93,7 +93,7 @@ local function guard(a, b, floors)
 		local gap = (b["Req" .. key] or 0) - (b[key] or 0)
 		if gap > math.max(0, (a["Req" .. key] or 0) - (a[key] or 0)) then return "Lost requirement " .. key end
 	end
-	if (b.SpiritUnreserved or 0) < 0 then return "Insufficient Spirit" end
+	if (b.SpiritUnreserved or 0) < math.min(0, a.SpiritUnreserved or 0) then return "Insufficient Spirit" end
 	if not a.sustainedDPS or not b.sustainedDPS then return "Inconclusive sustained Boss DPS" end
 	if a.sustainedDPS > 0 and b.sustainedDPS <= 0 then return "Unusable skill" end
 end

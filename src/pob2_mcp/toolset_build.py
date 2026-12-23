@@ -164,13 +164,16 @@ async def set_character(
 
 @server.tool()
 async def get_config() -> str:
-    """Inspect the active config set, supported combat options, enemy and resistance penalty choices."""
+    """Inspect the active config set, supported and PoB-shown options (with shown true or false),
+    enemy and resistance penalty choices."""
     return await run_text("config_get")
 
 
 @server.tool()
 async def set_config(changes: dict[str, StrictBool | FiniteFloat | StrictStr | None]) -> str:
-    """Patch only named get_config options. Null clears a combat input or restores a list default."""
+    """Patch only named get_config options (including every PoB-shown control in every section).
+    Null clears a combat input or restores a list default. Hidden allow-listed options remain
+    accepted and are named in notShown."""
     return await run_text("config_set", changes=changes)
 
 

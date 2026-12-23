@@ -93,3 +93,50 @@ It excludes the hypothetical gear and gems, so total affordability is unknown.
 For scoped improvements, inspect the active loadout and record a combat report.
 Choose candidates within the agreed scope. After approval use `assemble_build`,
 recheck sustained DPS and survival, then export or undo the change.
+
+## Finishing a build
+
+A generated or edited build is unfinished until `build_readiness()` returns
+`complete: true`, with each blocker resolved, or acknowledged through
+`acknowledge` with its reason. Run it on each loadout before presenting any
+build, stage or DPS figure. `blockerIds` holds the id of each `blockers` row.
+Pass `acknowledge={id: reason}` only for a blocker that cannot be acted on.
+The call fails for a blocker that may not be acknowledged and for an id that
+matches no current blocker. Name every acknowledged blocker in the answer
+with its reason.
+
+1. `main_skill_not_top_damage`: select `detail.top.group` with
+   `set_main_skill`, so the saved file opens on the damage skill.
+2. `open_support_sockets`: run `supports_rank` on `detail.group`.
+   `detail.candidates` already holds its top three rows. Socket the top
+   row by passing its `apply` as `gems` to `assemble_build`, then rank
+   again until the group is full. A socket stays open only when no row
+   raises `groupDelta` or `mainDelta`, or when `skipped` rules out the
+   rest for attributes or Spirit. State that reason with the best
+   measured row. The blocker can be acknowledged once `detail.untested`
+   is 0 and no `detail.candidates` row raises either figure, or when the
+   group shows no damage figure.
+3. `underleveled_gem`: socket the gem at `detail.attainable` with
+   `assemble_build` once `detail.requirements` are met. Acknowledge it
+   when the build keeps the lower level on purpose.
+4. `unset_relevant_condition`: enable the option with `set_config` only when
+   the build has a producer for the condition and its uptime is reported by
+   the player or measured. Otherwise acknowledge its id, or pass the option
+   in `excluded`, with the reason and name it in the answer with its
+   measured change. An `excluded` name PoB does not know fails the call.
+5. `profitable_passive_swaps`: a 30-trial probe found equal-cost passive
+   exchanges that raise damage by more than 1% while holding the current
+   defences. Run `passives_rebalance` with the floors the build must keep.
+   Apply the proposal by passing its `apply` as `passives` to
+   `assemble_build`, or report it with `before`, `after` and `lowered`
+   (see `pob://guides/path-value`). `tree_reviewed=true` skips the probe.
+   Pass it only after `passives_rebalance` has run and its proposal is
+   applied or reported.
+
+A mechanic the build has and PoB does not calculate may be entered as its own
+titled custom modifier block with the value from game data and its source,
+the figure is then reported with and without that block, and a custom modifier
+still never stands in for a mechanic the build lacks.
+Custom modifiers never stand in for a missing mechanic. Present PoB's
+configured metric for the saved file as the primary figure, with
+`rotation_report` as the cross-check (see `pob://guides/damage-comparison`).

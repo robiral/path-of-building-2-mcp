@@ -1,0 +1,26 @@
+{
+  "root_cause": "passives_rebalance could propose removing allocated nodes whose modifier lines PoB does not parse, offered no way for callers to lock nodes via keep, stopped after its first funding attempt when the cheapest removal broke a floor, requirement or Spirit, rejected every exchange when Spirit was already negative without warning, gave no warning when weapon_set omitted the main skill, and was probed by build_readiness with a 30-trial cap that neither matched the default budget nor reported an incomplete no-proposal probe.",
+  "prevention": "gaps.lua exposes M.unparsedLines(spec, id) so both damage_audit and passive_guard.lua share one unparsed-line check. passive_guard.lua protects unparsed allocated nodes and validated keep IDs (listed in protected and rejected across whole dependency chains), retries up to 8 disjoint alternative removal sets after a V.score rejection (marking complete false when FUND_STEPS, retry cap or max_trials ends the search early), and emits warnings for negative starting Spirit and weapon_set searches that omit the main skill. path_value.lua relaxes the Spirit guard to math.min(0, a.SpiritUnreserved or 0) so exchanges that do not worsen negative Spirit remain allowed. readiness.lua calls passives_rebalance with its default trial budget and emits passive_search_incomplete (medium, unacknowledgeable, cleared by tree_reviewed=true) when the probe ends incomplete with no proposal. tests/test_passive_guard.py exercises every guard and mutation.",
+  "scope": "Searched passive_rebalance.lua, path_value.lua, gaps.lua, readiness.lua, toolset_readiness.py, knowledge/path-value.md and tests/test_passive_rebalance.py for removal eligibility, funding retries, Spirit guarding, weapon-set warnings and readiness probe limits. Counted five defects: missing unparsed/keep protection, single funding attempt, unconditional Spirit < 0 rejection, missing negative-Spirit/weapon-set warnings, and the 30-trial probe with no passive_search_incomplete blocker.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/knowledge/path-value.md",
+    "src/pob2_mcp/lua/api/gaps.lua",
+    "src/pob2_mcp/lua/api/passive_guard.lua",
+    "src/pob2_mcp/lua/api/passive_rebalance.lua",
+    "src/pob2_mcp/lua/api/path_value.lua",
+    "src/pob2_mcp/lua/api/readiness.lua",
+    "src/pob2_mcp/toolset_readiness.py",
+    "tests/test_passive_guard.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_passive_guard.py",
+    "command": "python -m pytest -q tests/test_passive_guard.py --tb=short",
+    "failure": "Before Task C, passives_rebalance had no protected/keep fields, did not retry funding after a V.score rejection, rejected every exchange when Spirit started negative, emitted no warnings array, and build_readiness capped its probe at 30 trials without emitting passive_search_incomplete.",
+    "success": "All 4 tests in tests/test_passive_guard.py and all 22 existing proof tests passed on vendored PoB 0.26, confirming unparsed node 61615 and keep protection, alternative funding skipping attribute node 22419 to swap 55807 for 1755 with reproduced DPS, negative-Spirit and weapon-set warnings, default probe budget vs max_trials=30 and passive_search_incomplete gating.",
+    "mutation": "Five one-line faults were applied one at a time. Returning {}, {} from protectedSet failed test_protected_unparsed_and_keep_nodes (61615 in {}). Stopping after the first funding attempt failed test_alternative_funding_skips_broken_removal ([], [] != [55807], [1755]). Disabling the Spirit warning failed test_negative_spirit_and_weapon_set_warnings. Disabling the weapon-set warning failed test_negative_spirit_and_weapon_set_warnings. Restoring max_trials = 30 in readiness.lua failed test_readiness_probe_default_budget_and_incomplete (27 > 30 or False is True). Both files restored byte-identical and all 4 tests passed again.",
+    "sha256": "d63421b2182bc4879dd93526b234b82d6105ec643636ffd02b4ed62994cd9369"
+  }
+}

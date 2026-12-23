@@ -1,65 +1,19 @@
 local U = POBMCP.util
 local skills = dofile(POBMCP_API_DIR .. "/combat_skills.lua")
+local C = dofile(POBMCP_API_DIR .. "/combat_options.lua")
 local M = {}
 local enemies = { mapping = "None", boss = "Boss", pinnacle = "Pinnacle" }
-local allowed, options = {}, {}
-for key in ([[
-conditionMoving conditionStationary conditionFullLife conditionLowLife conditionFullMana conditionLowMana
-conditionEnemyFullLife conditionEnemyLowLife conditionEnemyMoving conditionEnemyFrozen conditionEnemyBleeding
-conditionEnemyShocked conditionShockEffect conditionEnemyChilled conditionEnemyChilledEffect conditionEnemyIgnited
-conditionEnemyPoisoned conditionEnemyFireExposure conditionEnemyColdExposure conditionEnemyLightningExposure
-conditionEnemyCursed conditionEnemyArmourBroken conditionEnemyStunned conditionEnemyHeavyStunned
-conditionEnemyIntimidated conditionEnemyUnnerved conditionEnemyDazed conditionEnemyBlinded
-usePowerCharges useFrenzyCharges useEnduranceCharges overridePowerCharges overrideFrenzyCharges overrideEnduranceCharges
-buffOnslaught buffArcaneSurge buffAdrenaline buffUnholyMight multiplierRage multiplierTailwind
-conditionLeeching conditionHitRecently conditionCritRecently conditionKilledRecently conditionUsingFlask
-enemyDistance enemyLevel enemyFireResist enemyColdResist enemyLightningResist enemyChaosResist
-multiplierCombo companionInPresence conditionUsedSkillFromReadyStanceRecently changedStance parryActive
-bannerPlanted bannerValour conditionBleedAggravated multiplierWitheredStackCount conditionEnemyPinned
-conditionPinnedEnemyRecently conditionEnemyImmobilised conditionEnemyElectrocuted conditionImpaledRecently
-multiplierImpalesOnEnemy conditionOpenWeaknessEnemyPresence
-multiplierNearbyAlly TotalCompanionLife summonCompanionEnableBuffs summonCompanionEnableCurses
-conditionEnemyHasOpenWeakness conditionParriedRecently
-conditionUsingCharm conditionGainedFrenzyChargeRecently windDancerStacks
-]]):gmatch("%S+") do
-	allowed[key] = true
-end
-
-for _, spec in ipairs(require("Modules.ConfigOptions")) do
-	if allowed[spec.var] and (spec.apply or spec.var == "enemyLevel") then
-		options[spec.var] = spec
-	end
-end
+local calculate = C.calculate
 
 function M.combat_options(args)
-	local rows = {}
-	for _, key in ipairs(U.sortedKeys(options)) do
-		local spec = options[key]
-		if U.matches(key .. " " .. spec.label, args.query) then
-			table.insert(rows, { var = key, label = U.clean(spec.label), type = spec.type,
-				requires = spec.ifOption, current = U.build().configTab.input[key] })
-		end
-	end
-	return { options = rows, enemies = U.sortedKeys(enemies) }
+	return { options = C.rows(args.query), enemies = U.sortedKeys(enemies) }
 end
 
-local function validate(config)
+local function validate(config, live)
 	if type(config) ~= "table" then U.fail("Expected a combat config object.") end
-	for key, value in pairs(config) do
-		local spec = options[key]
-		if not spec then U.fail("Unsupported combat option '%s'.", tostring(key)) end
-		if spec.type == "check" then
-			if type(value) ~= "boolean" then U.fail("%s requires a boolean.", key) end
-		elseif type(value) ~= "number" or math.abs(value) > 999999 or value ~= value
-			or spec.type ~= "float" and value % 1 ~= 0
-			or value < 0 and spec.type ~= "integer" and spec.type ~= "countAllowZero"
-			or key == "enemyLevel" and (value < 1 or value > U.build().data.misc.MaxEnemyLevel) then
-			U.fail("Invalid %s value for %s.", spec.type, key)
-		end
-		if spec.ifOption and value and value ~= 0 and not config[spec.ifOption] then
-			U.fail("%s requires %s.", key, spec.ifOption)
-		end
-	end
+	local specs, missing = C.resolve(config)
+	if missing[1] then U.fail("Unsupported combat option '%s'.", tostring(missing[1])) end
+	for key, value in pairs(config) do C.check(specs[key], key, value, config, live) end
 	for _, pair in ipairs({
 		{"conditionMoving", "conditionStationary"}, {"conditionFullLife", "conditionLowLife"},
 		{"conditionFullMana", "conditionLowMana"}, {"conditionEnemyFullLife", "conditionEnemyLowLife"},
@@ -77,17 +31,13 @@ local function enemyName(args)
 	return enemy
 end
 
-local function calculate(tab)
-	tab:BuildModList()
-	U.recalc()
-end
-
 function M.combat_apply(args)
 	local tab, config = U.build().configTab, args.config
 	if config == nil then config = {} end
-	validate(config)
+	validate(config, tab.input)
 	local enemy = enemyName(args)
-	for key, spec in pairs(options) do if config[key] ~= nil then tab.input[key] = config[key] else tab.input[key] = spec.defaultState end end
+	for key, spec in pairs(C.static) do tab.input[key] = spec.defaultState end
+	for key, value in pairs(config) do tab.input[key] = value end
 	tab.input.enemyIsBoss = enemies[enemy]
 	calculate(tab)
 	return { enemy = enemy, config = config, hypothetical = true, warnings = U.warnings() }

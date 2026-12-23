@@ -1,0 +1,22 @@
+{
+  "root_cause": "Two handlers read the per-quest reward rows that Path of Building shipped through 0.26. Version 0.27 no longer ships that table: it keeps cumulative quest points per act on the build and grants quest Spirit through free passive nodes. The passive budget therefore counted no quest points on 0.27, so a level 95 character was limited to 94 points instead of 118, and the Spirit reward helper raised an error because it iterated the missing table.",
+  "prevention": "One helper module now owns the campaign reward lookup for both versions. Quest points come from the per-quest rows when they exist and from the cumulative act rows otherwise, limited by stage and level. The Spirit helper no longer fails without the per-quest rows: applying rewards does nothing there, and an allocated quest Spirit passive is not counted as earned until the stage and level reach the last act row, because 0.27 carries no act or area level for those passives. An engine test swaps the pinned build onto the later table shape and asserts the full and partial budgets and the Spirit deduction, with the shipped table as the unchanged neighbour.",
+  "scope": "Searched src/pob2_mcp Lua and Python sources for questRewards, questPoints, build.acts, quest config keys, quest reward node flags and hand-computed passive budgets. Counted two readers of the per-quest table at the base revision: the quest point sum in passives.lua and the Spirit reward loop in reservations.lua. Both are fixed. The vendored Path of Building sources read the table in four places and are not editable. toolset_generate.py does not read the table: it carries its own copy of the per-quest levels for stage budgets, which is a separate cause in a file this change does not own and is reported to the lead with a reproducer. The weapon set budget and allocation counts use fields present in both versions.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob2_mcp/lua/api/quest_points.lua",
+    "src/pob2_mcp/lua/api/passives.lua",
+    "src/pob2_mcp/lua/api/reservations.lua",
+    "tests/test_quest_point_budget.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_quest_point_budget.py",
+    "command": "python -m pytest -q tests/test_quest_point_budget.py --tb=short",
+    "failure": "Against the base revision's sources both tests failed. With the later table shape the level 95 budget was 94 instead of 118, and applying Spirit rewards raised a Lua error because ipairs received nil in the Spirit reward loop.",
+    "success": "Both tests passed with the pinned engine. With the later table shape the budget was 118 at level 95 and lower for an earlier stage or level, the budgets from the shipped per-quest table were unchanged before and after, applying Spirit rewards changed no config, and an allocated quest Spirit passive was deducted until the campaign was complete.",
+    "mutation": "Replacing the cumulative act rows with an empty list in quest_points.lua failed the budget test with 94 instead of 118. The fault was reversed by the exact inverse edit, confirmed by an identical file hash, and both tests passed again.",
+    "sha256": "0571aacfd8154d0e934eb24f0d59299e1595afa8b99dc3e9721c49654cf7afc5"
+  }
+}

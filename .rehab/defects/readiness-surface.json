@@ -1,0 +1,24 @@
+{
+  "root_cause": "The finish gates were reachable only inside the engine. No MCP tool registered the build_readiness or config_coverage handlers, and neither the server instructions nor the bundled guides told an agent to run a gate before reporting. An agent working through the public tool surface therefore had no call that returned the blockers and no rule that required one, so it could present an unfinished build and its damage figure as final.",
+  "prevention": "A readiness toolset registers build_readiness and config_coverage as read-only tools with a schema that bounds the excluded map by key pattern, reason length and size. The server instructions require the gate before any build, stage or DPS figure, and the construction and damage-comparison guides carry the same finish rule. A stdio regression test boots the real server and fails when either tool is unlisted or loses its read-only hint, when the schema bound, the instruction or a guide section is missing, when damage_audit stops carrying the gate, when the guidance names a tool the server does not list, or when the read-only calls change the build export or history.",
+  "scope": "Searched src/pob2_mcp and tests for build_readiness, config_coverage and quickReadiness, read every toolset module registered in server.py for a tool that reaches either handler, and read the instructions string and all nine knowledge guides for finish, primary figure and blocker wording. Counted five gaps at the base revision: two engine handlers without a tool, the server instructions, the construction guide and the damage-comparison guide. The Lua handlers and their engine tests belong to earlier records and are unchanged here. The build_advice step list and the damage_audit tool description do not name the gate and are owned by other work.",
+  "found": 5,
+  "fixed": 5,
+  "paths": [
+    "src/pob2_mcp/toolset_readiness.py",
+    "src/pob2_mcp/server.py",
+    "src/pob2_mcp/app.py",
+    "src/pob2_mcp/knowledge/construction.md",
+    "src/pob2_mcp/knowledge/damage-comparison.md",
+    "tests/test_readiness_stdio.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_readiness_stdio.py",
+    "command": "python -m pytest -q tests/test_readiness_stdio.py --tb=short",
+    "failure": "With the build_readiness tool registration removed the test failed on the tool listing: build_readiness was absent from the names the server returned over stdio, so no client could call the gate.",
+    "success": "The test passed with the pinned engine. Both tools were listed as read-only with a bounded excluded schema, an over-long reason and a malformed option name were rejected, the instructions and both guide sections stated the finish rule, an excluded option moved from the blockers to acknowledged with its reason and measured change, damage_audit carried the gate, and the build export and build info were identical before and after the calls.",
+    "mutation": "Two one-line faults were applied one at a time. Removing the line in damage_audit that attaches the readiness report failed the test with KeyError for readiness on the damage_audit reply. Removing the tool decorator of build_readiness failed the test with an AssertionError that build_readiness was not among the listed tools. Each fault was reverted with the exact reverse edit, confirmed by an identical file hash, and the test passed again.",
+    "sha256": "f8ff4b05d0dd0c1ef4da6ef607b2c38bd934541552bc236a0d684e16b6e1ed1c"
+  }
+}

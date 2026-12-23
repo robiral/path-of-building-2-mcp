@@ -1,0 +1,24 @@
+{
+  "root_cause": "The audits measured the damage of whatever the build currently displayed and never asked whether the build was finished. A build with empty support sockets, a main skill that was not its strongest group, relevant config options left unset or gems below the level the character can equip still came back without any finding, so an unfinished build read as verified.",
+  "prevention": "A build_readiness handler emits one blocker per unfinished state and marks the build incomplete while any high or medium blocker remains. damage_audit attaches the same gate to every report, so the audit can no longer be read without it. A config_coverage handler lists every option Path of Building shows for the top damage group and trials the unset ones on a cloned build. Engine regression tests build a fixture for each state, assert the blocker appears and clears once the state is repaired, and assert build XML, config and history are unchanged afterwards.",
+  "scope": "Searched src/pob2_mcp Lua and Python sources for socket counts, gem level and requirement handling, main socket group selection and audit verdict fields, and read the damage, mechanic, synergy and invariant audits and the gem and attribute budget helpers. Counted the four unfinished states that damage_audit reported nothing about at the base revision: open support sockets, a main skill below the top damage group, unset relevant config options and underleveled gems. The Python synergy package already reports remaining sockets for Meta gems only and is left unchanged. The Python tool surface for the new handlers belongs to a later task.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "src/pob2_mcp/lua/api/readiness.lua",
+    "src/pob2_mcp/lua/api/config_coverage.lua",
+    "src/pob2_mcp/lua/api/damage_audit.lua",
+    "src/pob2_mcp/lua/api/init.lua",
+    "src/pob2_mcp/lua/api/gems.lua",
+    "tests/test_build_readiness.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_build_readiness.py",
+    "command": "python -m pytest -q tests/test_build_readiness.py --tb=short",
+    "failure": "With the two readiness modules unregistered all six tests failed with engine errors: the build_readiness and config_coverage handlers did not exist and damage_audit carried no readiness verdict for the unfinished fixture builds.",
+    "success": "All six tests passed with the pinned engine (6 passed in 63.21s baseline and 70.81s after mutation restores). Each unfinished fixture produced its blocker and an incomplete verdict, each repaired fixture cleared it, sub-threshold and excluded options were not blockers (in test_open_sockets, excluding unset conditions leaves complete false with only unspent_passive_points, empty_equipment_slot and unmet_requirement remaining after Task A2; see readiness-structure.json), and build XML, config and the history entries were identical before and after the build_readiness, config_coverage and damage_audit calls.",
+    "mutation": "Six one-line faults were re-proved one at a time against the current code (readiness.lua, config_coverage.lua, damage_audit.lua). Comparing used sockets against zero (if used < 0 then in readiness.lua) failed test_open_sockets and test_audit_carries_readiness (2 failed, 4 passed). Forcing the main skill margin false (local exceeds = false in readiness.lua) failed test_main_skill (1 failed, 5 passed). Dropping the build restore after the cloned trial (replacing U.main().modes.BUILD, U.history = build, history in config_coverage.lua) failed test_main_skill, test_config_coverage, test_count_and_implied_options and test_audit_carries_readiness on the state snapshot (4 failed, 2 passed). Dropping unset rows (guarding table.insert(result.unset, row) with if false in config_coverage.lua) failed test_config_coverage, test_count_and_implied_options and test_audit_carries_readiness with missing option rows and blockers (3 failed, 3 passed; test_open_sockets now asserts complete false with only structural blockers remaining). Inverting the gem level comparison (if gem.level > level then in readiness.lua) failed test_gem_levels and test_audit_carries_readiness (2 failed, 4 passed). Removing the readiness assignment in damage_audit.lua failed test_audit_carries_readiness with KeyError (1 failed, 5 passed). Each fault was reverted byte-for-byte, confirmed by an identical file hash, and all six tests passed.",
+    "sha256": "1f90149aad9d3a5777de3455a6b1cc4836af2d34bb0a8507ccb1b0c95fbe0b02"
+  }
+}

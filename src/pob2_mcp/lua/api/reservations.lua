@@ -22,7 +22,8 @@ end
 
 local function spiritRewards(args, apply)
 	local build, deduction = U.build(), 0
-	for _, quest in ipairs(build.data.questRewards) do
+	local Q = dofile(POBMCP_API_DIR .. "/quest_points.lua")
+	for _, quest in ipairs(Q.rewards(build)) do
 		local amount = tonumber((quest.Stat or ""):match("^%+(%d+) to Spirit$"))
 		if amount then
 			local key = "quest" .. quest.Description .. quest.Area .. quest.Info
@@ -32,6 +33,14 @@ local function spiritRewards(args, apply)
 			elseif not earned and build.configTab.input[key] ~= false then
 				deduction = deduction + amount
 			end
+		end
+	end
+	if apply or Q.rewards(build)[1] or Q.complete(build, args.stage, args.level) then return deduction end
+	-- SAFETY: 0.27 grants quest Spirit through free passives with no act or area level, so short of the
+	-- full campaign an allocated one is not assumed to be earned.
+	for _, node in pairs(build.spec.allocNodes) do
+		for _, line in ipairs(node.isQuestReward and node.sd or {}) do
+			deduction = deduction + (tonumber(line:match("^%+(%d+) to Spirit$")) or 0)
 		end
 	end
 	return deduction

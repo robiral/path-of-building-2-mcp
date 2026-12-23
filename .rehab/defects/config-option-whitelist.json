@@ -1,0 +1,22 @@
+{
+  "root_cause": "Config tools decided which options exist from a hand-written static name list. Path of Building decides per build which option controls it shows, so options the build really used were refused as unsupported and could not be set or listed.",
+  "prevention": "One shared predicate asks Path of Building whether it shows an option's control for the active build. Listing, validation, config_set and combat_apply all resolve names through it, and parents are applied before their ifOption children are checked. An engine regression test sets a shown check option, a shown list option and a parent-gated child, and asserts that unknown and hidden names still fail.",
+  "scope": "Searched src and tests for ConfigOptions, configTab.input writes, varControls and both Unsupported option messages. Counted the four places the static list gated behavior at the base revision: the combat_options listing, combat config validation used by combat_apply and combat_report states, the combat_apply write loop and the config_set known-name check. rotation.lua reaches config through config_set and keeps one direct input write that needs no change. reservations.lua writes inputs it derives itself and never consulted the list.",
+  "found": 4,
+  "fixed": 4,
+  "paths": [
+    "src/pob2_mcp/lua/api/combat.lua",
+    "src/pob2_mcp/lua/api/combat_options.lua",
+    "src/pob2_mcp/lua/api/build.lua",
+    "tests/test_config_relevant_options.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_config_relevant_options.py",
+    "command": "python -m pytest -q tests/test_config_relevant_options.py --tb=short",
+    "failure": "Against the base Lua four of the five tests failed. The check option and the list option that Path of Building showed for the fixture build were missing from config_get, raising KeyError, and combat_report refused the shown list option and the parent-gated child with Unsupported combat option errors.",
+    "success": "All five tests passed with the pinned engine. The shown check and list options changed the Path of Building input and moved CombinedDPS, a hidden child was accepted once its parent was set in the same call, combat_report accepted a shown option in a state and left build XML, config and history unchanged, and unknown and hidden names failed with the existing messages.",
+    "mutation": "Replacing the return of POBMCP.configRelevant with a constant false failed four of the five tests: two with KeyError for the missing option rows and two with Unsupported combat option errors. The test for unknown and hidden names kept passing as intended. The one-line fault was reverted byte-for-byte, confirmed by an identical file hash, and all five tests passed.",
+    "sha256": "51faf09f257f0f16eb91f0353045964c60bdfbdbecf28034bfd5f8dea5c63960"
+  }
+}

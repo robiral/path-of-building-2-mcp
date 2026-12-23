@@ -8,6 +8,37 @@ skills, each with its own skill part and weapon set. Record gear and point
 budgets. Use `passives_search` for destinations and `passives_compare` for
 alternatives from that same tree. Repeat after approved edits.
 
+## Reallocate spent points
+
+Measure reallocation at every stage, not only additions. A point that paid
+for itself earlier can be the weakest point after a gear or skill change.
+`passives_rebalance` proposes equal-cost exchanges: it removes allocated
+passives and adds others for the same number of points when the main
+skill's configured damage rises. The build stays unchanged.
+
+- Read `metric`, `before` and `after` for the gain, `remove` and `add` for
+  the node IDs and `pointsMoved` for the size of the change. `lowered`
+  lists the defences, Mana and Spirit the proposal reduces.
+- Floors hold defences. Pass the same `floors` map as `passives_compare`.
+  An exchange that takes a stat below its floor is refused and listed in
+  `rejected`. `build_readiness` probes with the current defences as floors.
+- Apply by passing `apply` as `passives` to `assemble_build`. Run
+  `passives_rebalance` again, then recheck `combat_report` for the clear
+  and boss skills. Report any proposal left unapplied.
+- The search is greedy and stops at `max_trials` (or after 8 alternative
+  removal retries on a floor, requirement or Spirit rejection). `complete:
+  false` means a cap ended it early (including removals left unmeasured).
+  Raise `max_trials` or report the search as partial. Nodes with unparsed
+  modifier lines and allocated IDs passed in `keep` are listed in `protected`
+  and never removed. `warnings` flags negative starting Spirit (exchanges
+  that do not lower it further are still proposed) and `weapon_set` searches
+  where the main skill is not used on that set. In `build_readiness`, an
+  incomplete probe with no proposal raises `passive_search_incomplete`
+  (cleared by `tree_reviewed=true`). An empty `add` means no gain was found.
+  It does not prove the tree is optimal. It measures the main skill only, so
+  compare the other role with `passives_compare`. Use `weapon_set` for one
+  weapon set's passives.
+
 ## Compare whole routes
 
 - Count travel and weapon-specific points per set. Include dependent refunds.
