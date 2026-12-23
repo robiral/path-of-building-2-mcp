@@ -1,4 +1,5 @@
 local U = POBMCP.util
+local gapsGroups = dofile(POBMCP_API_DIR .. "/gaps_groups.lua")
 local M = {}
 
 local FLAG_CHECKS = {
@@ -340,6 +341,8 @@ function M.inspect(build, env)
 		checkPenetrationFloor(skill, ge, env, gaps)
 	end
 	checkTreeSkills(skill, env, globalMap, gaps)
+	gapsGroups.inspect(build, env, globalMap, gaps, { addGap = addGap, collectUnmapped = collectUnmapped,
+		ignore = ENGINE_META_STATS })
 	checkUnparsedPassives(build, gaps)
 	checkDefenceAndCompanion(build, env, gaps)
 	return gaps

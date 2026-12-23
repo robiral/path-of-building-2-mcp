@@ -55,10 +55,14 @@ finished. Before presenting any build, stage or DPS figure, call
    `config_coverage()` lists every option PoB shows for the build and the
    measured change for each unset one.
 4. Resolve `open_support_sockets` with `supports_rank` and
-   `underleveled_gem` with `assemble_build`, or list each remaining blocker
-   with its measured cost.
+   `underleveled_gem` with `assemble_build`, or acknowledge each remaining
+   blocker that cannot be acted on through `acknowledge` with its reason.
 5. Custom modifiers never stand in for a missing mechanic. A buff, ailment
    or stack without a producer stays unset and is reported as missing.
+   A mechanic the build has and PoB does not calculate may be entered as its
+   own titled custom modifier block with the value from game data and its
+   source, the figure is then reported with and without that block, and a
+   custom modifier still never stands in for a mechanic the build lacks.
 
 Report `displayState` with `complete`, the remaining `blockers` and
 `acknowledged`. `rotation_report` is the cross-check for this figure and

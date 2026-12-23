@@ -133,6 +133,10 @@ with its reason.
    Pass it only after `passives_rebalance` has run and its proposal is
    applied or reported.
 
+A mechanic the build has and PoB does not calculate may be entered as its own
+titled custom modifier block with the value from game data and its source,
+the figure is then reported with and without that block, and a custom modifier
+still never stands in for a mechanic the build lacks.
 Custom modifiers never stand in for a missing mechanic. Present PoB's
 configured metric for the saved file as the primary figure, with
 `rotation_report` as the cross-check (see `pob://guides/damage-comparison`).

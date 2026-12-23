@@ -3,6 +3,7 @@ local U, H = POBMCP.util, POBMCP.handlers
 local A = dofile(POBMCP_API_DIR .. "/readiness_ack.lua")
 local S = dofile(POBMCP_API_DIR .. "/readiness_structure.lua")
 local G = dofile(POBMCP_API_DIR .. "/readiness_gems.lua")
+local GAPS = dofile(POBMCP_API_DIR .. "/gaps.lua")
 local M = {}
 local MAIN_MARGIN, CONDITION_PERCENT, QUICK_TRIALS = 1.05, 1, 40
 local FULL_SOCKET_LEVEL, FULL_SOCKETS = 90, 5
@@ -201,6 +202,16 @@ local function conditions(blockers, acknowledged, coverage, excluded)
 	end
 end
 
+local function unmodelled(blockers, build)
+	for _, gap in ipairs(GAPS.inspect(build, U.env())) do
+		if gap.code == "unmapped_skill_stat" or gap.code == "unparsed_passive" then
+			emit(blockers, "unmodelled_mechanic", "medium", gap.subject, gap.summary,
+				{ code = gap.code, skillId = gap.detail.skillId, nodeId = gap.detail.nodeId,
+					stats = gap.detail.stats, unparsedLines = gap.detail.unparsedLines }, "damage_audit")
+		end
+	end
+end
+
 --- Reports blockers for the main skill choice, open support sockets, gem levels, unset relevant conditions and
 --- profitable passive swaps. blockerIds holds one id per blockers row, index for index. args.acknowledge maps such
 --- an id to the reason that blocker stays and args.excluded maps a config option to the reason it stays unset:
@@ -213,6 +224,7 @@ function M.build_readiness(args)
 	local rows = playerGroups(POBMCP.auditMechanics())
 	local result = { displayState = displayState(build), acknowledged = {} }
 	S.emit(blockers, build, emit)
+	unmodelled(blockers, build)
 	local top = mainSkill(blockers, rows, result.displayState)
 	result.sockets, result.gems = sockets(blockers, rows, build), gemLevels(blockers, rows, build)
 	if not args.quick then
