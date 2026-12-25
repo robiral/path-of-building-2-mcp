@@ -87,12 +87,32 @@ local function byId(a, b)
 	return a.id < b.id
 end
 
-local function describeNode(id, node)
+local function variantOptions(node)
+	local options = {}
+	for _, opt in ipairs(node.options or {}) do
+		local stats = {}
+		for _, line in ipairs(opt.stats or opt.sd or {}) do
+			table.insert(stats, U.clean(line))
+		end
+		table.insert(options, { effectId = opt.effectId, name = U.clean(opt.dn or opt.name), stats = stats })
+	end
+	return options
+end
+POBMCP.variantOptions = variantOptions
+
+local function describeNode(id, node, override)
+	local active = override or node
 	local stats = {}
-	for _, line in ipairs(node.sd or {}) do
+	for _, line in ipairs(active.sd or {}) do
 		table.insert(stats, U.clean(line))
 	end
-	return { id = id, name = node.dn, type = node.type, stats = stats }
+	local row = { id = id, name = active.dn, type = node.type, stats = stats }
+	if node.isMultipleChoiceVariant then
+		row.isMultipleChoiceVariant = true
+		row.variantEffectId = active.variantEffectId
+		row.options = variantOptions(node)
+	end
+	return row
 end
 
 function M.catalog_nodes(args)
@@ -141,7 +161,7 @@ function M.catalog_loadout()
 	local helpers = POBMCP.synergyAuditHelpers
 	local usedSlots = 0
 	for id, node in pairs(build.spec.allocNodes) do
-		local row = describeNode(id, node)
+		local row = describeNode(id, node, build.spec.hashOverrides[id])
 		row.allocMode = node.allocMode or 0
 		table.insert(passives, row)
 	end

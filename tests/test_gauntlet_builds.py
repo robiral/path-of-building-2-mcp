@@ -106,7 +106,7 @@ def test_validator_rejects_illegal_rares_and_redirects(engine):
 
 
 def test_validator_rejects_trailing_whitespace_and_audit_invariants(engine):
-    """Gauntlet validator rejects trailing XML whitespace and all five auditInvariant codes."""
+    """Gauntlet validator rejects trailing XML whitespace and all six auditInvariant codes."""
     clean_xml = _build_synthetic_xml(engine)
     ws_xml = clean_xml.replace("<Build ", "<Build ", 1) + "   \n"
     ws_errs = validate_gauntlet_xml(engine, ws_xml, "synthetic-trailing-ws")
@@ -131,6 +131,11 @@ def test_validator_rejects_trailing_whitespace_and_audit_invariants(engine):
 
     camp_errs = validate_gauntlet_xml(engine, _build_synthetic_xml(engine, audit_defect="charm_overflow_campaign"), "synthetic-charm-camp")
     assert any("charm_slot_overflow" in e and "L1 Act 1" in e for e in camp_errs), camp_errs
+
+    blank_errs = validate_gauntlet_xml(engine, _build_synthetic_xml(engine, audit_defect="blank_gem"), "synthetic-blank-gem")
+    assert any("unresolved_gem_slot" in e for e in blank_errs), blank_errs
+    blank_camp_errs = validate_gauntlet_xml(engine, _build_synthetic_xml(engine, audit_defect="blank_gem_campaign"), "synthetic-blank-gem-camp")
+    assert any("unresolved_gem_slot" in e and "L1 Act 1" in e for e in blank_camp_errs), blank_camp_errs
     assert validate_gauntlet_xml(engine, clean_xml, "synthetic-strict-clean") == []
 
 

@@ -1,32 +1,12 @@
 local U = POBMCP.util
 local skills = dofile(POBMCP_API_DIR .. "/combat_skills.lua")
+local optDef = dofile(POBMCP_API_DIR .. "/combat_options.lua")
 local M = {}
 local enemies = { mapping = "None", boss = "Boss", pinnacle = "Pinnacle" }
-local allowed, options = {}, {}
-for key in ([[
-conditionMoving conditionStationary conditionFullLife conditionLowLife conditionFullMana conditionLowMana
-conditionEnemyFullLife conditionEnemyLowLife conditionEnemyMoving conditionEnemyFrozen conditionEnemyBleeding
-conditionEnemyShocked conditionShockEffect conditionEnemyChilled conditionEnemyChilledEffect conditionEnemyIgnited
-conditionEnemyPoisoned conditionEnemyFireExposure conditionEnemyColdExposure conditionEnemyLightningExposure
-conditionEnemyCursed conditionEnemyArmourBroken conditionEnemyStunned conditionEnemyHeavyStunned
-conditionEnemyIntimidated conditionEnemyUnnerved conditionEnemyDazed conditionEnemyBlinded
-usePowerCharges useFrenzyCharges useEnduranceCharges overridePowerCharges overrideFrenzyCharges overrideEnduranceCharges
-buffOnslaught buffArcaneSurge buffAdrenaline buffUnholyMight multiplierRage multiplierTailwind
-conditionLeeching conditionHitRecently conditionCritRecently conditionKilledRecently conditionUsingFlask
-enemyDistance enemyLevel enemyFireResist enemyColdResist enemyLightningResist enemyChaosResist
-multiplierCombo companionInPresence conditionUsedSkillFromReadyStanceRecently changedStance parryActive
-bannerPlanted bannerValour conditionBleedAggravated multiplierWitheredStackCount conditionEnemyPinned
-conditionPinnedEnemyRecently conditionEnemyImmobilised conditionEnemyElectrocuted conditionImpaledRecently
-multiplierImpalesOnEnemy conditionOpenWeaknessEnemyPresence
-multiplierNearbyAlly TotalCompanionLife summonCompanionEnableBuffs summonCompanionEnableCurses
-conditionEnemyHasOpenWeakness conditionParriedRecently
-conditionUsingCharm conditionGainedFrenzyChargeRecently windDancerStacks
-]]):gmatch("%S+") do
-	allowed[key] = true
-end
+local options = {}
 
 for _, spec in ipairs(require("Modules.ConfigOptions")) do
-	if allowed[spec.var] and (spec.apply or spec.var == "enemyLevel") then
+	if optDef.allowed[spec.var] and (spec.apply or spec.var == "enemyLevel") then
 		options[spec.var] = spec
 	end
 end
@@ -37,7 +17,7 @@ function M.combat_options(args)
 		local spec = options[key]
 		if U.matches(key .. " " .. spec.label, args.query) then
 			table.insert(rows, { var = key, label = U.clean(spec.label), type = spec.type,
-				requires = spec.ifOption, current = U.build().configTab.input[key] })
+				requires = spec.ifOption, values = optDef.listValues(spec), current = U.build().configTab.input[key] })
 		end
 	end
 	return { options = rows, enemies = U.sortedKeys(enemies) }
@@ -50,6 +30,8 @@ local function validate(config)
 		if not spec then U.fail("Unsupported combat option '%s'.", tostring(key)) end
 		if spec.type == "check" then
 			if type(value) ~= "boolean" then U.fail("%s requires a boolean.", key) end
+		elseif spec.type == "list" then
+			if not optDef.isValidListValue(spec, value) then U.fail("Invalid list value for %s.", key) end
 		elseif type(value) ~= "number" or math.abs(value) > 999999 or value ~= value
 			or spec.type ~= "float" and value % 1 ~= 0
 			or value < 0 and spec.type ~= "integer" and spec.type ~= "countAllowZero"
@@ -60,11 +42,7 @@ local function validate(config)
 			U.fail("%s requires %s.", key, spec.ifOption)
 		end
 	end
-	for _, pair in ipairs({
-		{"conditionMoving", "conditionStationary"}, {"conditionFullLife", "conditionLowLife"},
-		{"conditionFullMana", "conditionLowMana"}, {"conditionEnemyFullLife", "conditionEnemyLowLife"},
-		{"conditionEnemyMoving", "conditionEnemyFrozen"}, {"conditionEnemyMoving", "conditionEnemyHeavyStunned"},
-	}) do
+	for _, pair in ipairs(optDef.incompatible) do
 		if config[pair[1]] and config[pair[2]] and config[pair[2]] ~= 0 then
 			U.fail("Incompatible conditions %s and %s.", pair[1], pair[2])
 		end
@@ -118,14 +96,8 @@ local function scenarios(states)
 	return states
 end
 
-local maintained = {
-	["Arctic Armour"] = true, ["Alchemist's Boon"] = true, ["Overwhelming Presence"] = true,
-	Archmage = true, Transience = true, Discipline = true, Impurity = true, Warmth = true,
-	["Purity of Fire"] = true, ["Purity of Ice"] = true, ["Purity of Lightning"] = true, ["Wind Dancer"] = true,
-}
-
 function POBMCP.maintainedBuff(effect)
-	return maintained[effect.name] and effect.skillTypes[SkillType.Persistent] and effect.skillTypes[SkillType.Buff]
+	return optDef.maintained[effect.name] and effect.skillTypes[SkillType.Persistent] and effect.skillTypes[SkillType.Buff]
 end
 
 local function sources(player, excluded)
@@ -170,8 +142,9 @@ local function sustain(output, warnings)
 		spiritUnreserved = output.SpiritUnreserved }
 	for _, pool in ipairs(pools) do
 		local key = pool == "EnergyShield" and "ES" or pool
-		local available = output[key .. "CostPayablePool"] or output[pool .. "Unreserved"] or output[pool]
-		local basePool = output[pool] or available
+		local available = pool == "Rage" and (output.RageCostPayablePool or output.MaximumRage or output.Rage)
+			or output[key .. "CostPayablePool"] or output[pool .. "Unreserved"] or output[pool]
+		local basePool = pool == "Rage" and (output.MaximumRage or output.Rage) or (output[pool] or available)
 		local rawPctCost, rawPctRate = output[key .. "PercentCost"], output[key .. "PercentPerSecondCost"]
 		local pctCost = rawPctCost and basePool and rawPctCost * basePool / 100 or 0
 		local pctRate = rawPctRate and basePool and rawPctRate * basePool / 100 or 0
@@ -219,7 +192,15 @@ local function measure(state, inspected, output)
 	local skill = player.mainSkill
 	local warnings = U.warnings()
 	local trap = skills.pairedTrapEstimate(U.build(), env, output, pools)
-	local resource = sustain(trap and trap.sustainOutput or output, warnings)
+	local comp = not trap and skills.companionEstimate(U.build(), env, output, pools) or nil
+	local est = trap or comp
+	local companions = trap and { [trap.companion] = true } or (comp and comp.companions)
+	local resource = sustain(est and est.sustainOutput or output, warnings)
+	local untracked = skills.untrackedCostReason(skill)
+	if untracked then
+		resource.unknown, resource.sustainable = true, false
+		table.insert(warnings, untracked)
+	end
 	if (resource.spiritUnreserved or 0) < 0 then
 		for _, source in ipairs(inspected) do
 			if source.modeledUptime and (source.spiritFlat or source.spiritPercent) then
@@ -228,7 +209,7 @@ local function measure(state, inspected, output)
 		end
 	end
 	local flags = skill.activeEffect.statSet.skillFlags
-	local reason = skills.uncertain(player, output, trap and trap.companion)
+	local reason = skills.uncertain(player, output, companions)
 	if reason then
 		resource.unknown = true
 		resource.sustainable = false
@@ -239,6 +220,8 @@ local function measure(state, inspected, output)
 	if trap then
 		dps, metric, dot = trap.dps, trap.metric, trap.dot
 		table.insert(warnings, "Paired trap cooldown-gated DPS used (AvgHit / Cooldown + DoT).")
+	elseif comp and comp.dps ~= nil then
+		dps, metric, dot = comp.dps, comp.metric or metric, comp.dot or dot
 	elseif full <= 0 then
 		local avgFallback = skills.showAverageFallback(skill, flags, output)
 		if avgFallback then
@@ -252,6 +235,7 @@ local function measure(state, inspected, output)
 			table.insert(warnings, "No positive FullDPS. Using main skill CombinedDPS.")
 		end
 	end
+	if comp and comp.warning then table.insert(warnings, comp.warning) end
 	local speed = output.Speed or 0
 	local cooldown = trap and trap.cooldown or output.Cooldown
 	local interval = trap and trap.cooldown or (speed > 0 and math.max((output.Repeats or 1) / speed, cooldown or 0) or nil)
@@ -271,7 +255,7 @@ local function measure(state, inspected, output)
 		enemyLevel = env.enemyLevel,
 		skill = skill.activeEffect.grantedEffect.name, sources = inspected, sustain = resource,
 		native = native(output), averageMode = not not (flags.showAverage or skill.skillData.showAverage),
-		overlapUnknown = not not overlap, fullDPS = full, components = output.SkillDPS or {}, metric = metric, dps = dps, dotDPS = dot,
+		overlapUnknown = not not overlap, fullDPS = full, components = (comp and comp.components) or output.SkillDPS or {}, metric = metric, dps = dps, dotDPS = dot,
 		duration = duration, cooldown = cooldown, useInterval = interval, cycle = cycle,
 		durationCoverage = coverage, activeSeconds = cycle and interval, idleSeconds = cycle and cycle - interval,
 		dotWeight = singleDot and coverage or nil }

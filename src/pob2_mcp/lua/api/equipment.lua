@@ -229,7 +229,7 @@ end
 
 local function slotSpec(spec, index, name, ws)
 	local slotName = index <= 2 and weaponSetSlotName(name, ws) or name
-	if index == 1 then return slotName, spec.main, nil, nil end
+	if index == 1 then return slotName, spec.main, spec.mainTag, spec.mainNotTag end
 	if index == 2 then return slotName, spec.off, spec.offTag, spec.offNotTag end
 	return slotName, name:gsub(" %d$", ""), nil, nil
 end

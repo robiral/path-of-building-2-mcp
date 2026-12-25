@@ -3,7 +3,7 @@
 from typing import Annotated, Literal
 
 from mcp_types import ToolAnnotations
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, FiniteFloat, StrictBool, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, FiniteFloat, StrictBool, StrictStr, model_validator
 
 from .app import run, run_text, server, to_text
 from .synergy.consistency import analyze_build_mechanics, diff_mechanic_consistency
@@ -18,7 +18,7 @@ Floor = Literal[
     "Armour", "Evasion", "PhysicalDamageReduction", "BlockChance", "PhysicalMaximumHitTaken",
     "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken",
 ]
-Config = dict[str, StrictBool | FiniteFloat]
+Config = dict[str, StrictBool | FiniteFloat | StrictStr]
 Goal = Literal["mixed", "boss", "balanced", "defence", "mapping"]
 DEFAULT_GOAL: Goal = "mixed"
 PassiveFloors = dict[Floor, Annotated[FiniteFloat, Field(strict=True)]]
@@ -86,6 +86,7 @@ class Gems(Group):
 class Passives(Edit):
     nodes: list[int] | None = None
     refund: list[int] | None = None
+    variants: dict[int, int | str] | None = None
     attribute: Literal["Strength", "Dexterity", "Intelligence"] | None = None
     auto: bool = False
     skill: Label | None = None

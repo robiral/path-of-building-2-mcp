@@ -22,7 +22,8 @@ ATTR_CHECKS = (("Str", "ReqStr"), ("Dex", "ReqDex"), ("Int", "ReqInt"))
 LEVEL_PREFIX_RE = re.compile(r"^L(\d+)\b")
 TRAILING_WS_RE = re.compile(r"[ \t]+$")
 FORBIDDEN_REDIRECT_HOST = "vertexaisearch.cloud.google.com"
-ALWAYS_FAIL_INVARIANTS = frozenset({"unlock_constraint_violation", "meta_socket_limit_exceeded", "charm_slot_overflow"})
+ALWAYS_FAIL_INVARIANTS = frozenset({"unlock_constraint_violation", "meta_socket_limit_exceeded", "charm_slot_overflow", "unresolved_gem_slot"})
+_PER_LOADOUT_INVARIANTS = frozenset({"charm_slot_overflow", "unresolved_gem_slot"})
 STRICT_AUDIT_INVARIANTS = frozenset({"orphaned_mechanic", "unsupported_default_attack"})
 _INSPECT_INVARIANTS_LUA = "return require('dkjson').encode(POBMCP.auditInvariants.inspect(POBMCP.util.build(), POBMCP.util.env()))"
 _UNLOCK_CONSTRAINT_PATH = (8693, 53405, 27373, 16725, 36629, 44659, 54232, 16168, 25374, 45969, 28510, 61438, 42350, 59779)
@@ -203,7 +204,8 @@ def validate_gauntlet_xml(engine, xml_text: str, label: str, *, strict_audit: bo
         if warnings := engine.call("build_info").get("warnings") or []:
             errors.append(f"{label} [{endgame_init['name']} direct] weapon set {ws}: PoB2 warnings {warnings}")
     measured: list[tuple[str, int]] = []
-    charm_reported: set[tuple[str, int]] = set()
+    per_loadout_codes = _PER_LOADOUT_INVARIANTS & ALWAYS_FAIL_INVARIANTS
+    per_loadout_reported: set[tuple[str, int, str]] = set()
     for loadout in loadouts:
         name = loadout["name"]
         shared_level = int(engine.call("loadout_select", name=name).get("sharedLevel") or 0)
@@ -214,12 +216,12 @@ def validate_gauntlet_xml(engine, xml_text: str, label: str, *, strict_audit: bo
             engine.call("loadout_select", name=name, weaponSet=ws)
             if warnings := engine.call("build_info").get("warnings") or []:
                 errors.append(f"{label} [{name}] weapon set {ws}: PoB2 warnings {warnings}")
-            if "charm_slot_overflow" in ALWAYS_FAIL_INVARIANTS:
+            if per_loadout_codes:
                 invs = json.loads(lua_exec(engine, _INSPECT_INVARIANTS_LUA))
                 for inv in invs if isinstance(invs, list) else ():
-                    if inv.get("code") == "charm_slot_overflow":
-                        charm_reported.add((name, ws))
-                        errors.append(f"{label} [{name}] weapon set {ws}: auditInvariant {inv['code']} ({inv.get('subject', '?')}): {inv.get('summary', '')}")
+                    if (code := inv.get("code")) in per_loadout_codes:
+                        per_loadout_reported.add((name, ws, code))
+                        errors.append(f"{label} [{name}] weapon set {ws}: auditInvariant {code} ({inv.get('subject', '?')}): {inv.get('summary', '')}")
         engine.call("loadout_select", name=name, weaponSet=1)
     if (endgame_name := _select_endgame_loadout(measured)) is None:
         return [*errors, f"{label}: missing Endgame loadout (name containing 'endgame' or level >= 85)"]
@@ -246,7 +248,7 @@ def validate_gauntlet_xml(engine, xml_text: str, label: str, *, strict_audit: bo
         errors.extend(
             f"{label} [{endgame_name}]: auditInvariant {inv['code']} ({inv.get('subject', '?')}): {inv.get('summary', '')}"
             for inv in invariants
-            if inv.get("code") in blocked and not (inv.get("code") == "charm_slot_overflow" and (endgame_name, 1) in charm_reported)
+            if inv.get("code") in blocked and (endgame_name, 1, inv.get("code")) not in per_loadout_reported
         )
     return errors
 
@@ -317,6 +319,11 @@ def _build_synthetic_xml(
         meta_grp = ET.SubElement(end_ss, "Skill", enabled="true", includeInFullDPS="false")
         for sid in ("MetaCastOnCritPlayer", "SparkPlayer", "FireballPlayer", "SupportRapidCastingPlayer", "SupportElementalFocusPlayer", "SupportConcentratedAreaPlayer", "SupportControlledDestructionPlayer"):
             ET.SubElement(meta_grp, "Gem", skillId=sid, level="1", quality="0", enabled="true")
+    elif audit_defect == "blank_gem":
+        ET.SubElement(main_grp, "Gem", nameSpec="", level="1", quality="0", enabled="true")
+    elif audit_defect == "blank_gem_campaign":
+        camp_grp = ET.SubElement(base_ss, "Skill", enabled="true", includeInFullDPS="false")
+        ET.SubElement(camp_grp, "Gem", nameSpec="", level="1", quality="0", enabled="true")
     if support_default:
         def_grp = ET.SubElement(end_ss, "Skill", enabled="true", includeInFullDPS="false", slot="Weapon 1", source="Default Attack", set1="true", set2="false", set3="false")
         ET.SubElement(def_grp, "Gem", gemId="Metadata/Items/Gem/SkillGemPlayerDefault1HSword", skillId="Melee1HSwordPlayer", nameSpec="Sword Slash", level="20", quality="0", enabled="true")

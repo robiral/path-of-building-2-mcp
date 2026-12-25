@@ -1,8 +1,34 @@
 local U = POBMCP.util
 local M = {}
 
+local talismanSkills = { Maul = true, Shred = true, Rend = true }
+
 local function isCharmImplicit(base, isImplicit, line)
 	return base and base.charm ~= nil and isImplicit and line == base.implicit
+end
+
+local function isTalismanSkillMod(base, mod)
+	if base and base.type == "Talisman" and mod and mod.extra == nil then
+		local lvlStr, skill = (mod.line or ""):match("^Grants Skill: Level (%d+) (%a+)$")
+		local lvl = tonumber(lvlStr)
+		return lvl ~= nil and tostring(lvl) == lvlStr and lvl >= 1 and lvl <= 20 and talismanSkills[skill] == true
+	end
+	return false
+end
+
+local function stripTalismanSkillImplicit(item, implicits)
+	local matched, out = nil, {}
+	for _, mod in ipairs(item.implicitModLines or {}) do
+		if item:CheckModLineVariant(mod) and isTalismanSkillMod(item.base, mod) then
+			if matched then U.fail("Multiple Talisman skill implicits are not allowed.") end
+			matched = mod.line
+		end
+	end
+	local skipped = false
+	for _, line in ipairs(implicits) do
+		if matched and not skipped and line == matched then skipped = true else out[#out + 1] = line end
+	end
+	return out, matched
 end
 
 local function socketCap(base)
@@ -198,6 +224,7 @@ local function validate(args)
 		U.fail("Socket count %d exceeds non-corrupted cap %d for %s.", sockets, maxSockets, item.base.type)
 	end
 	local actualImplicits = activeModLines(item, item.implicitModLines, true)
+	local baseImplicits, talismanSkill = stripTalismanSkillImplicit(item, actualImplicits)
 	local actualExplicits = activeModLines(item, item.explicitModLines, false)
 	activeModLines(item, item.runeModLines, false)
 	activeModLines(item, item.enchantModLines, false)
@@ -221,17 +248,18 @@ local function validate(args)
 		base = item.base.id, item_level = item.itemLevel, rarity = item.rarity:lower(),
 		affixes = choices, variant = item.base.variantList and item.variant,
 	})
-	if qual == 0 and sockets == 0 and #runes == 0 and #enchants == 0 then
+	if qual == 0 and sockets == 0 and #runes == 0 and #enchants == 0 and not talismanSkill then
 		if result.raw ~= raw then U.fail("Raw text differs from native crafting output for these rolls.") end
 		return result
 	end
-	if sortedLines(actualImplicits) ~= sortedLines(result.implicits) then
+	if sortedLines(baseImplicits) ~= sortedLines(result.implicits) then
 		U.fail("Implicit modifiers differ from native crafting output.")
 	end
 	if sortedLines(actualExplicits) ~= sortedLines(result.lines) then
 		U.fail("Explicit modifiers differ from native crafting output for these rolls.")
 	end
 	result.raw = raw
+	if talismanSkill then result.implicits = actualImplicits end
 	return result
 end
 
