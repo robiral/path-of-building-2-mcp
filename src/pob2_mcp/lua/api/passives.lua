@@ -66,9 +66,10 @@ end
 
 local function route(spec, node, ws)
 	ws = ws or 0
-	if not ordinary(node) or node.alloc or #node.intuitiveLeapLikesAffecting > 0 then return end
+	local leap = #(node.intuitiveLeapLikesAffecting or {}) > 0
+	if not ordinary(node) or node.alloc then return end
 	if ws > 0 then
-		if isGlobalOnly(node) then return end
+		if leap or isGlobalOnly(node) then return end
 		local path = spec:GetAllocationPath(node, ws)
 		if not path or #path == 0 or not path.root or not path.root.alloc
 			or not spec:CanPathThroughAllocMode(ws, path.root) then return end
@@ -79,9 +80,9 @@ local function route(spec, node, ws)
 		if reason then return nil, reason end
 		return path
 	end
-	if not node.path or #node.path == 0 or node.ascendancyName and not sameAscendancy(spec, node) then
-		return
-	end
+	if not node.path or node.ascendancyName and not sameAscendancy(spec, node) then return end
+	if leap then return node.type ~= "Keystone" and { node } or nil end
+	if #node.path == 0 then return end
 	local path = node.path
 	if not node.pathRoot or not node.pathRoot.alloc or (node.pathRoot.allocMode or 0) ~= 0 then
 		path = spec:GetAllocationPath(node, 0)
@@ -97,8 +98,14 @@ end
 
 local function describe(spec, node)
 	local selected = spec.hashOverrides[node.id] or node
-	return { id = node.id, name = selected.dn, type = node.type, ascendancy = U.ascendancyName(node),
+	local row = { id = node.id, name = selected.dn, type = node.type, ascendancy = U.ascendancyName(node),
 		stats = selected.sd, attribute = node.isAttribute and selected.dn or nil, allocMode = node.allocMode or 0 }
+	if node.isMultipleChoiceVariant then
+		row.isMultipleChoiceVariant = true
+		row.variantEffectId = selected.variantEffectId
+		row.options = POBMCP.variantOptions(spec.tree.nodes[node.id] or node)
+	end
+	return row
 end
 
 local function byCost(a, b)
@@ -135,13 +142,14 @@ local function deficit(output)
 	return missing
 end
 
-local weaponKeys = { "sword", "axe", "dagger", "spear", "crossbow", "quarterstaff", "unarmed" }
-local mechanicKeys = { "bleed", "poison", "ignite", "ailment", "rage", "stance", "totem", "banner", "warcry", "companion", "spirit", "presence", "block", "deflection", "recoup", "critical" }
+local weaponKeys = { "sword", "axe", "dagger", "spear", "bow", "crossbow", "quarterstaff", "talisman", "unarmed" }
+local mechanicKeys = { "bleed", "poison", "ignite", "ailment", "rage", "stance", "totem", "banner", "warcry", "companion", "spirit", "presence", "block", "deflection", "recoup", "critical", "quiver", "shapeshift", "bear", "wolf", "wyvern", "plant", "mark", "flask", "hazard" }
 local tagWeights = { attack = 2, spell = 2, projectile = 2, lightning = 2, fire = 2, cold = 2, melee = 2, minion = 2, chaos = 2,
-	physical = 2, sword = 2, axe = 2, dagger = 2, spear = 2, crossbow = 2, quarterstaff = 2, unarmed = 2, trap = 2, totem = 2,
-	banner = 2, warcry = 2, companion = 2, bleed = 1.5, poison = 1.5, ignite = 1.5, ailment = 1.5, ally = 1.5, presence = 1.5,
-	rage = 1.5, stance = 1.5, spirit = 1.5, block = 1.5, deflection = 1.5, recoup = 1.5, critical = 1 }
-local aliases = { ally = "allies", quarterstaff = "quarterstaves", warcry = "warcries" }
+	physical = 2, sword = 2, axe = 2, dagger = 2, spear = 2, bow = 2, quiver = 2, crossbow = 2, quarterstaff = 2, talisman = 2,
+	unarmed = 2, trap = 2, totem = 2, banner = 2, warcry = 2, companion = 2, shapeshift = 2, bear = 2, wolf = 2, wyvern = 2,
+	plant = 2, hazard = 2, bleed = 1.5, poison = 1.5, ignite = 1.5, ailment = 1.5, ally = 1.5, presence = 1.5, rage = 1.5,
+	stance = 1.5, spirit = 1.5, block = 1.5, deflection = 1.5, recoup = 1.5, mark = 1.5, flask = 1.5, critical = 1 }
+local aliases = { ally = "allies", quarterstaff = "quarterstaves", warcry = "warcries", bow = "bows", talisman = "talismans" }
 
 local function profile(build, args)
 	local tags, class = {}, build.spec.curClass
@@ -153,9 +161,11 @@ local function profile(build, args)
 	end
 	if gem then
 		for k, v in pairs(gem.tags or {}) do if v then tags[k] = true end end
-		local req, desc = U.lower(gem.weaponRequirements or ""), U.lower(gem.name .. " " .. (gem.grantedEffect.description or ""))
-		for _, key in ipairs(weaponKeys) do if req:find(key, 1, true) then tags[key] = true end end
-		for _, key in ipairs(mechanicKeys) do if desc:find(key, 1, true) then tags[key] = true end end
+		local req = U.lower(gem.weaponRequirements or ""):gsub("non%-%a+", "")
+		local desc = U.lower(gem.name .. " " .. (gem.grantedEffect.description or ""))
+		for _, key in ipairs(weaponKeys) do if req:find("%f[%a]" .. key) then tags[key] = true end end
+		for _, key in ipairs(mechanicKeys) do if desc:find("%f[%a]" .. key) then tags[key] = true end end
+		if tags.bow then tags.quiver = true end
 		if tags.minion or tags.companion or tags.banner or tags.warcry then tags.ally, tags.presence = true, true end
 		if tags.minion or tags.persistent or tags.companion then tags.spirit = true end
 		if tags.bleed or tags.poison or tags.ignite then tags.ailment = true end
@@ -208,53 +218,38 @@ function M.passives_compare(args)
 	return V.compare(args, route, describe, ordinary, deficit(U.output()) or profile(U.build(), args).primary)
 end
 
+local function offWeapon(text, tags)
+	for _, key in ipairs(weaponKeys) do
+		local alt = aliases[key]
+		if not tags[key] and (text:find("%f[%a]" .. key) or alt and text:find("%f[%a]" .. alt)) then return true end
+	end
+	return false
+end
+
 local function relevance(node, style, need)
 	if node.isAttribute then return need and 10 or 0.1, "attribute" end
 	local text, base = U.lower(node.dn .. " " .. table.concat(node.sd or {}, " ")), node.type == "Notable" and 1 or 0
 	local score = base
 	for tag, weight in pairs(tagWeights) do
 		local alt = aliases[tag]
-		if style.tags[tag] and (text:find(tag, 1, true) or alt and text:find(alt, 1, true)) then score = score + weight end
+		if style.tags[tag] and (text:find("%f[%a]" .. tag) or alt and text:find("%f[%a]" .. alt)) then score = score + weight end
 	end
 	if score == base and style.tags.area and text:find("area", 1, true) then score = score + 1.5 end
-	if text:find("damage") or text:find("speed") or text:find("area of effect") then score = score + 1 end
+	if (score > base or not offWeapon(text, style.tags))
+		and (text:find("damage") or text:find("speed") or text:find("area of effect")) then score = score + 1 end
 	if text:find("mana regeneration") or text:find("cost efficiency") then return score + 2, "sustain" end
 	if text:find("maximum life") or text:find("resistance") or text:find("evasion") or text:find("block")
 		or text:find("energy shield") or text:find("armour") then return score + 1.5, "defence" end
 	return score, "offence"
 end
 
-local function shortlist(list, available, asc)
-	table.sort(list, function(a, b)
-		if a.priority == b.priority then return byCost(a, b) end
-		return a.priority > b.priority
-	end)
-	local result = {}
-	local limit = (asc or available == 1) and 24 or 12
-	local function take(kind, count, cheap)
-		for _, row in ipairs(list) do
-			if #result >= limit or count == 0 then break end
-			if not row.selected and (not kind or row.kind == kind) and (not cheap or row.cost == 1) then
-				row.selected = true
-				table.insert(result, row)
-				count = count - 1
-			end
-		end
-	end
-	take("attribute", 1)
-	for _, kind in ipairs({ "offence", "defence", "sustain" }) do
-		take(kind, 1, true)
-		take(kind, 1)
-	end
-	take(nil, limit)
-	return result
-end
 POBMCP.passiveRelevance = { profile = profile, score = relevance }
 
 local function candidates(spec, style, asc, available)
 	local list, need = {}, deficit(U.output())
 	for _, node in pairs(spec.nodes) do
-		if (node.ascendancyName ~= nil) == asc and node.pathDist and node.pathDist <= math.min(available + 1, 8)
+		local leap = #(node.intuitiveLeapLikesAffecting or {}) > 0
+		if (node.ascendancyName ~= nil) == asc and (leap or node.pathDist and node.pathDist <= math.min(available + 1, 8))
 			and (node.type == "Normal" or node.type == "Notable") then
 			local path = route(spec, node)
 			local cost = path and V.paidCost(path)
@@ -272,7 +267,7 @@ local function candidates(spec, style, asc, available)
 			end
 		end
 	end
-	return shortlist(list, available, asc)
+	return V.shortlist(list, available, asc, byCost)
 end
 
 local function choose(build, style, asc, available, limits, measure)
@@ -350,6 +345,7 @@ local function apply(build, args, limits)
 		end
 		if not node.alloc then allocate(spec, node, limits, style, ws) end
 	end
+	if args.variants ~= nil then V.applyVariants(spec, args.variants) end
 	if args.auto then POBMCP.withBoss(function(measure) automatic(build, style, limits, measure) end) end
 	local reason = V.edgeError(spec)
 	if reason then U.fail("%s", reason) end

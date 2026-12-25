@@ -68,6 +68,12 @@ function V.snapshot(report)
 	end
 	if result.Life then result.pool = result.Life + (result.EnergyShield or 0) end
 	if result.CritMultiplier then result.critBonusPercent = (result.CritMultiplier - 1) * 100 end
+	local minion = state.native.Minion
+	if minion then
+		for _, key in ipairs({ "CombinedDPS", "Life", "PhysicalDamageReduction", "FireResist", "ColdResist", "LightningResist", "ChaosResist" }) do
+			if finite(minion[key]) then result["Minion" .. key] = minion[key] end
+		end
+	end
 	return result
 end
 
@@ -131,10 +137,21 @@ function V.additions(spec, path, attribute)
 	return added
 end
 
+local function minionGain(before, after)
+	if not before.MinionCombinedDPS then return 0 end
+	local mit = 0
+	for _, key in ipairs({ "MinionPhysicalDamageReduction", "MinionFireResist", "MinionColdResist", "MinionLightningResist", "MinionChaosResist" }) do
+		if before[key] and after[key] then mit = mit + (after[key] - before[key]) / 100 end
+	end
+	return 0.5 * (change(before.MinionCombinedDPS, after.MinionCombinedDPS) or 0)
+		+ 0.25 * (change(before.MinionLife, after.MinionLife) or 0) + 0.25 * mit
+end
+
 function V.candidateValue(before, after, candidate, style)
 	local score, reason, defence = V.score(before, after, math.max(candidate.cost, 1), style.goal, style.floors)
 	if reason == "Inconclusive sustained Boss DPS" and not before.sustainedDPS then
-		if defence > 0 or candidate.kind == "attribute" then return defence / math.max(candidate.cost, 1) end
+		local gain = math.max(defence, minionGain(before, after))
+		if gain > 0 or candidate.kind == "attribute" then return gain / math.max(candidate.cost, 1) end
 	end
 	return score
 end
@@ -284,6 +301,64 @@ function V.compare(args, route, describe, ordinary, attribute)
 		if a.cost ~= b.cost then return (a.cost or math.huge) < (b.cost or math.huge) end
 		return a.id < b.id
 	end)
+	return result
+end
+
+local function resolveVariant(treeNode, choice)
+	local num = type(choice) == "number" and choice % 1 == 0
+	local want = type(choice) == "string" and U.lower(U.clean(choice)) or nil
+	if not num and (not want or want == "") then return nil end
+	for _, opt in ipairs(treeNode.options or {}) do
+		if num and opt.effectId == choice or want and U.lower(U.clean(opt.dn or opt.name)) == want then
+			return opt.effectId
+		end
+	end
+end
+
+function V.applyVariants(spec, variants)
+	if type(variants) ~= "table" then U.fail("variants must be a table") end
+	local entries = {}
+	for k, choice in pairs(variants) do
+		local id = (type(k) == "number" or (type(k) == "string" and k:match("^%d+$"))) and tonumber(k) or nil
+		if not id or id ~= math.floor(id) or id <= 0 or id == math.huge then U.fail("Invalid variant passive id '%s'", tostring(k)) end
+		table.insert(entries, { id = id, choice = choice })
+	end
+	if #entries == 0 then return end
+	table.sort(entries, function(a, b) return a.id < b.id end)
+	for _, entry in ipairs(entries) do
+		local node = spec.allocNodes[entry.id]
+		if not node or not node.isMultipleChoiceVariant then U.fail("Passive %d is not an allocated variant node", entry.id) end
+		local effId = resolveVariant(spec.tree.nodes[entry.id] or node, entry.choice)
+		if not effId then U.fail("Invalid variant '%s' for passive %d", tostring(entry.choice), entry.id) end
+		if not spec:SwitchVariantNode(entry.id, effId) then U.fail("Failed to switch variant for passive %d", entry.id) end
+	end
+	spec:BuildAllDependsAndPaths()
+	U.recalc()
+end
+
+function V.shortlist(list, available, asc, byCost)
+	table.sort(list, function(a, b)
+		if a.priority == b.priority then return byCost(a, b) end
+		return a.priority > b.priority
+	end)
+	local result = {}
+	local limit = (asc or available == 1) and 24 or 12
+	local function take(kind, count, cheap)
+		for _, row in ipairs(list) do
+			if #result >= limit or count == 0 then break end
+			if not row.selected and (not kind or row.kind == kind) and (not cheap or row.cost == 1) then
+				row.selected = true
+				table.insert(result, row)
+				count = count - 1
+			end
+		end
+	end
+	take("attribute", 1)
+	for _, kind in ipairs({ "offence", "defence", "sustain" }) do
+		take(kind, 1, true)
+		take(kind, 1)
+	end
+	take(nil, limit)
 	return result
 end
 

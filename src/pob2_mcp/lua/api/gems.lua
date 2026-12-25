@@ -235,9 +235,8 @@ end
 
 local function checkReqAttrs(gi, name)
 	if gi.fromTree or gi.fromItem then return end
-	for _, attr in ipairs({ "Str", "Dex", "Int" }) do
-		if (gi["req" .. attr] or 0) > U.output()[attr] then U.fail("Insufficient %s for %s after recalculation", attr, name) end
-	end
+	local ok, miss = attrBudget.gemReqMet(gi, U.output(), U.env().player.modDB)
+	if not ok then U.fail("Insufficient %s for %s after recalculation", miss, name) end
 end
 
 local function describe(group)

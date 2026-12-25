@@ -57,12 +57,15 @@ local function candidates(args, search)
 			end
 		end
 	end
-	local gems = U.build().data.gems
+	local gems, env = U.build().data.gems, U.env()
+	local modDB = env and (env.modDB or (env.player and env.player.modDB))
 	for _, id in ipairs(U.sortedKeys(gems)) do
 		local gem = gems[id]
 		local effect = gem.grantedEffect
 		if gem.tags.buff and not effect.support and (gem.Tier or 0) > 0 and not effect.hideFromSideBar then
-			local cost = effect.levels[gem.Tier].spiritReservationFlat or 0
+			local baseCost = effect.levels[gem.Tier].spiritReservationFlat or 0
+			local mult = modDB and modDB:More({ skillTypes = effect.skillTypes }, "SpiritReserved", "Reserved") or 1
+			local cost = math.floor(baseCost * mult + 0.5)
 			local reason
 			if not POBMCP.maintainedBuff(effect) then
 				reason = "Unproven uptime"
