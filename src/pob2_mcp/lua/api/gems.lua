@@ -69,9 +69,7 @@ local function resolve(name, support, optional)
 	return match
 end
 
-local function usableLevel(gem, limit, secondary)
-	return attrBudget.usableLevel(gem, limit, secondary)
-end
+local usableLevel = attrBudget.usableLevel
 
 function POBMCP.supportCandidates(selection, limit)
 	local active = resolve(selection.variantId or selection.skill, false)

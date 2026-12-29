@@ -11,13 +11,6 @@ pytestmark = pytest.mark.engine
 
 
 def test_combat(engine):
-    lua_exec(engine, """
-        if not POBMCP.handlers.combat_report then
-            for name, handler in pairs(dofile(POBMCP_API_DIR .. "/combat.lua")) do
-                POBMCP.handlers[name] = handler
-            end
-        end
-    """)
     engine.call("build_new", className="Sorceress", level=12)
     root = ET.fromstring(engine.call("build_export")["xml"])
     for name in ("SparkPlayer", "FlameWallPlayer"):

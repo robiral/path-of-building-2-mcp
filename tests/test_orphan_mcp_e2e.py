@@ -4,16 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import json
-import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 from conftest import requires_pob
-from mcp import ClientSession, StdioServerParameters
+from mcp import ClientSession
 from mcp.client.stdio import stdio_client
-
-from pob2_mcp import paths
+from pob2_stdio import server_parameters
 from pob2_mcp.synergy.spirit_slots import analyze_spirit_and_slots
 
 pytestmark = pytest.mark.engine
@@ -46,18 +44,7 @@ def _check_knight_findings(audit: dict[str, Any], bare_list: list[dict[str, Any]
 
 
 async def _drive_orphan_scenario(sandbox: Path) -> None:
-    server_params = StdioServerParameters(
-        command=sys.executable,
-        args=["-m", "pob2_mcp", "serve"],
-        cwd=sandbox,
-        env={
-            "PYTHONPATH": str(paths.PACKAGE_DIR.parent),
-            "POB_PATH": str(paths.find_pob_root()),
-            "POB2_MCP_HOME": str(sandbox / "home"),
-            "POB_BUILDS_DIR": str(sandbox / "builds"),
-            "APPDATA": str(sandbox / "appdata"),
-        },
-    )
+    server_params = server_parameters(sandbox)
 
     async def rpc(session: ClientSession, tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
         res = await session.call_tool(tool, args or {})

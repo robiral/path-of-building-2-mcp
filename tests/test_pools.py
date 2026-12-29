@@ -4,7 +4,6 @@ import asyncio
 import json
 
 import pytest
-from conftest import lua_exec
 from mcp.server.mcpserver.exceptions import ToolError
 
 from pob2_mcp import app, toolset_pools
@@ -15,13 +14,6 @@ pytestmark = pytest.mark.engine
 @pytest.fixture
 def browse(engine, monkeypatch):
     monkeypatch.setattr(app.engines, "get", lambda: engine)
-    lua_exec(engine, """
-        if not POBMCP.handlers.get_mod_pool then
-            for name, handler in pairs(dofile(POBMCP_API_DIR .. "/pools.lua")) do
-                POBMCP.handlers[name] = handler
-            end
-        end
-    """)
     engine.call("build_new", className="Ranger", level=1)
     before = engine.call("build_export")
     depth = engine.call("build_info")["historyDepth"]

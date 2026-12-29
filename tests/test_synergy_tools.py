@@ -8,7 +8,7 @@ import json
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import ValidationError
-
+from pob2_tools import call as _call
 from pob2_mcp import app
 from pob2_mcp.server import TOOLSETS, server
 from pob2_mcp.toolset_assembly import Gems
@@ -22,12 +22,6 @@ SWORD = "Rarity: NORMAL\nShortsword"
 @pytest.fixture(autouse=True)
 def bind_engine(engine, monkeypatch):
     monkeypatch.setattr(app.engines, "get", lambda: engine)
-
-
-def _call(name: str, **args):
-    result = asyncio.run(server.call_tool(name, args))
-    assert not result.is_error, result.content
-    return json.loads(result.content[0].text)
 
 
 def _setup_duelist_knight():

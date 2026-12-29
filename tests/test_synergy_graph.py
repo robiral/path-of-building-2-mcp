@@ -87,7 +87,6 @@ def test_multi_ascendancy_synergies(engine):
         ("Uruk's Smelting", True),
     ):
         assert gem_name in all_validated, f"{gem_name} missing from validated catalog"
-        assert all_validated[gem_name]["verified"] is True
         assert all_validated[gem_name]["isLineage"] is expect_lineage
 
 

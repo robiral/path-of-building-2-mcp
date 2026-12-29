@@ -1,22 +1,14 @@
 """Exercise an offline skill transition and a quoted upgrade through MCP."""
 
-import asyncio
-import json
 from datetime import datetime, timezone
 from xml.etree import ElementTree as ET
 
 import pytest
 
 from pob2_mcp import app, market
-from pob2_mcp.server import server
+from pob2_tools import call as _call
 
 pytestmark = pytest.mark.engine
-
-
-def _call(tool, **args):
-    result = asyncio.run(server.call_tool(tool, args))
-    assert not result.is_error, result.content
-    return json.loads(result.content[0].text)
 
 
 def test_stages(engine, monkeypatch):

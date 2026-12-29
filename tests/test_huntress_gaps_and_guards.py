@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import json
-from xml.etree import ElementTree as ET
-
 import pytest
 
 from conftest import lua_exec
+from test_engine_gaps import _build_fixture
+from test_support_guard import _candidates_and_traps
 
 pytestmark = pytest.mark.engine
 
@@ -18,33 +17,12 @@ _SWORD_RAW = "Rarity: NORMAL\nShortsword\n"
 
 
 def _load_skill_fixture(engine, class_name: str, skill_ids: list[str], weapon_raw: str) -> None:
-    engine.call("build_new", className=class_name, level=90)
-    root = ET.fromstring(engine.call("build_export")["xml"])
-    items = root.find("Items")
-    ET.SubElement(items, "Item", id="1").text = weapon_raw
-    slot_el = root.find("Items/ItemSet/Slot[@name='Weapon 1']")
-    if slot_el is not None:
-        slot_el.set("itemId", "1")
-    else:
-        ET.SubElement(root.find("Items/ItemSet"), "Slot", name="Weapon 1", itemId="1")
-    skill_group = ET.SubElement(root.find("Skills/SkillSet"), "Skill", enabled="true", includeInFullDPS="true")
-    for sid in skill_ids:
-        ET.SubElement(skill_group, "Gem", skillId=sid, enabled="true", level="10", quality="0")
-    engine.call("build_load_xml", xml=ET.tostring(root, encoding="unicode"))
+    _build_fixture(engine, class_name, [(sid, 0) for sid in skill_ids], weapon_raw, level=90)
 
 
 def _support_candidates(engine, skill_name: str) -> tuple[set[str], dict[str, str]]:
-    script = f"""
-        local cands, traps = POBMCP.supportCandidates(
-            {{ skill = {json.dumps(skill_name)}, supports = {{}} }},
-            {{ level = 90, maxTier = 5, slots = 5 }}
-        )
-        local names = {{}}
-        for _, row in ipairs(cands) do names[#names + 1] = row.gem.name end
-        return require("dkjson").encode({{ candidates = names, traps = traps }})
-    """
-    payload = json.loads(lua_exec(engine, script))
-    return set(payload["candidates"]), {row["name"]: row["reason"] for row in payload["traps"]}
+    payload = _candidates_and_traps(engine, skill_name)
+    return set(payload["candidates"]), {row["name"]: row["reason"] for row in payload["excludedTraps"]}
 
 
 def _support_row(engine, skill_name: str, support_name: str) -> dict:

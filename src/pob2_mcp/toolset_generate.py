@@ -130,7 +130,7 @@ async def _quote(offer, league):
         return None
     if len(market["quotes"]) != 1:
         return None
-    return Purchase.model_validate(market["quotes"][0]["purchase"])
+    return Purchase.model_validate({**market["quotes"][0]["purchase"], "quantity": offer.purchase.quantity})
 
 
 async def _try_item(engine, args, stage, offer, purchase):
@@ -222,7 +222,7 @@ def _groups_match(skills, stage):
                    and group["gems"][0]["level"] == buff["gemLevel"] for group in secondary):
             return False
     for syn in stage.get("synergyPackage", {}).get("applied", []):
-        names = [syn["skill"], *syn["supports"]]
+        names = [syn["skill"], *syn.get("socketedSkills", []), *syn["supports"]]
         if not any([g["name"] for g in group["gems"] if g["enabled"]] == names
                    and group["gems"][0]["level"] == syn["gemLevel"] for group in secondary):
             return False

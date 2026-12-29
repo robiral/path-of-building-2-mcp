@@ -1,0 +1,19 @@
+{
+  "root_cause": "A refreshed market quote replaced the entire purchase and silently reset the requested quantity to one.",
+  "prevention": "Merge the requested quantity into the refreshed purchase before validation and budget evaluation. A mock market checks both refusal and acceptance, including carried totals.",
+  "scope": "Searched lookup_price and Purchase.model_validate across generation, market, budget and cost tools. Material pricing already reapplied quantity. One generation quote lost it.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/toolset_generate.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob2_repairs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -rs --tb=short tests/test_pob2_isolation.py tests/test_pob2_repairs.py tests/test_attribute_realism.py::test_basetype_level_and_stage_1_to_10_bounds",
+    "failure": "Two items at 6 were accepted under a cap of 10 using a one-unit quote.",
+    "success": "test_refresh_keeps_order_quantity passed in the 11-test run. The subtotal is 12, a cap of 10 blocks the item before trial, and a cap of 12 carries both units.",
+    "mutation": "Restoring Purchase.model_validate on the single quote alone returned accepted instead of over_budget.",
+    "sha256": "d583793bc7a76cf15f1f89edda68bca0207248c16a33d735266daadd136bc1c7"
+  }
+}

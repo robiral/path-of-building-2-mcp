@@ -8,6 +8,8 @@ from xml.etree import ElementTree as ET
 
 import pytest
 from conftest import lua_exec
+from pob2_items import equip_items
+from test_support_guard import _candidates_and_traps
 
 pytestmark = pytest.mark.engine
 
@@ -30,15 +32,7 @@ def _load_custom(
         params["ascendancy"] = ascendancy
     engine.call("build_new", **params)
     root = ET.fromstring(engine.call("build_export")["xml"])
-    items_el = root.find("Items")
-    iset = items_el.find("ItemSet")
-    for idx, (slot_name, raw) in enumerate((items or {}).items(), start=1):
-        ET.SubElement(items_el, "Item", id=str(idx)).text = raw
-        slot_el = iset.find(f"Slot[@name='{slot_name}']")
-        if slot_el is not None:
-            slot_el.set("itemId", str(idx))
-        else:
-            ET.SubElement(iset, "Slot", name=slot_name, itemId=str(idx))
+    equip_items(root, items)
     sset = root.find("Skills/SkillSet")
     for skill_ids, include in groups:
         grp = ET.SubElement(sset, "Skill", enabled="true", includeInFullDPS=str(include).lower())
@@ -63,19 +57,6 @@ def _load_custom(
 def _invariants(engine, code: str | None = None) -> list[dict]:
     rows = engine.call("damage_audit")["auditInvariants"]
     return [r for r in rows if code is None or r["code"] == code]
-
-
-def _candidates_and_traps(engine, skill: str, level: int = 90) -> dict:
-    code = f"""
-        local cands, traps = POBMCP.supportCandidates(
-            {{ skill = {json.dumps(skill)}, supports = {{}} }},
-            {{ level = {level}, maxTier = 5, slots = 5 }}
-        )
-        local names = {{}}
-        for _, row in ipairs(cands) do names[#names + 1] = row.gem.name end
-        return require("dkjson").encode({{ candidates = names, excludedTraps = traps }})
-    """
-    return json.loads(lua_exec(engine, code))
 
 
 def test_audit_invariants_and_trap_combat(engine):

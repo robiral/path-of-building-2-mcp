@@ -204,7 +204,6 @@ def validate_gauntlet_xml(engine, xml_text: str, label: str, *, strict_audit: bo
         if warnings := engine.call("build_info").get("warnings") or []:
             errors.append(f"{label} [{endgame_init['name']} direct] weapon set {ws}: PoB2 warnings {warnings}")
     measured: list[tuple[str, int]] = []
-    per_loadout_codes = _PER_LOADOUT_INVARIANTS & ALWAYS_FAIL_INVARIANTS
     per_loadout_reported: set[tuple[str, int, str]] = set()
     for loadout in loadouts:
         name = loadout["name"]
@@ -216,12 +215,11 @@ def validate_gauntlet_xml(engine, xml_text: str, label: str, *, strict_audit: bo
             engine.call("loadout_select", name=name, weaponSet=ws)
             if warnings := engine.call("build_info").get("warnings") or []:
                 errors.append(f"{label} [{name}] weapon set {ws}: PoB2 warnings {warnings}")
-            if per_loadout_codes:
-                invs = json.loads(lua_exec(engine, _INSPECT_INVARIANTS_LUA))
-                for inv in invs if isinstance(invs, list) else ():
-                    if (code := inv.get("code")) in per_loadout_codes:
-                        per_loadout_reported.add((name, ws, code))
-                        errors.append(f"{label} [{name}] weapon set {ws}: auditInvariant {code} ({inv.get('subject', '?')}): {inv.get('summary', '')}")
+            invs = json.loads(lua_exec(engine, _INSPECT_INVARIANTS_LUA))
+            for inv in invs if isinstance(invs, list) else ():
+                if (code := inv.get("code")) in _PER_LOADOUT_INVARIANTS:
+                    per_loadout_reported.add((name, ws, code))
+                    errors.append(f"{label} [{name}] weapon set {ws}: auditInvariant {code} ({inv.get('subject', '?')}): {inv.get('summary', '')}")
         engine.call("loadout_select", name=name, weaponSet=1)
     if (endgame_name := _select_endgame_loadout(measured)) is None:
         return [*errors, f"{label}: missing Endgame loadout (name containing 'endgame' or level >= 85)"]

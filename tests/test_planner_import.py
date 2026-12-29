@@ -6,7 +6,7 @@ from zipfile import ZipFile
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
-
+from pob2_tools import call as invoke
 from pob2_mcp import app
 from pob2_mcp.server import server
 
@@ -23,12 +23,6 @@ GUIDE = json.dumps({
 @pytest.fixture
 def call(engine, monkeypatch):
     monkeypatch.setattr(app.engines, "get", lambda: engine)
-
-    def invoke(tool, **options):
-        result = asyncio.run(server.call_tool(tool, options))
-        assert not result.is_error, result.content
-        return json.loads(result.content[0].text)
-
     return invoke
 
 

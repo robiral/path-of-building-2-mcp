@@ -2,39 +2,17 @@
 
 from __future__ import annotations
 
-import asyncio
-from typing import Annotated, Any
+from typing import Annotated
 
-from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
-from .app import engines, run, server, to_text
-from .engine import PobError
+from .app import run, server, to_text
 from .synergy.consistency import analyze_build_mechanics
-from .synergy.graph import enrich_skill_inspect, query_synergies
+from .synergy.graph import enrich_skill_inspect
 from .synergy.spirit_slots import analyze_spirit_and_slots
 from .synergy.weapon_swap import analyze_weapon_swap
+from .synergy_query import _query_synergies
 from .toolset_assembly import Level
-
-
-async def _query_synergies(
-    skill: str | None = None,
-    ascendancy: str | None = None,
-    tag: str | None = None,
-    include_active_build: bool = True,
-) -> dict[str, Any]:
-    engine = engines.get()
-    try:
-        return await asyncio.to_thread(
-            query_synergies,
-            engine.call,
-            skill=skill,
-            ascendancy=ascendancy,
-            tag=tag,
-            include_active_build=include_active_build,
-        )
-    except PobError as exc:
-        raise ToolError(str(exc)) from exc
 
 
 @server.tool()

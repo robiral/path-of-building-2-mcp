@@ -1,14 +1,11 @@
 """Native enemy level overrides and normalized combat isolation."""
 
-import asyncio
-import json
-
 import pytest
 from conftest import lua_exec
 
 from pob2_mcp import app
 from pob2_mcp.engine import PobError
-from pob2_mcp.server import server
+from pob2_tools import call as tool
 
 pytestmark = pytest.mark.engine
 
@@ -16,11 +13,6 @@ pytestmark = pytest.mark.engine
 def test_enemy_level(engine, monkeypatch):
     monkeypatch.setattr(app.engines, "get", lambda: engine)
     engine.call("build_new", level=90)
-
-    def tool(name, **args):
-        result = asyncio.run(server.call_tool(name, args))
-        assert not result.is_error, result.content
-        return json.loads(result.content[0].text)
 
     def native():
         return lua_exec(engine, """

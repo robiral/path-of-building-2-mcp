@@ -11,7 +11,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from test_bleed_report import _fixture
 from test_parity_b import load_skill
-
+from pob2_stdio import bind_call
 from pob2_mcp import paths
 
 pytestmark = pytest.mark.engine
@@ -48,10 +48,7 @@ async def _exercise(params, xml, knight):
         spark, melee = re.findall(r"```json\s+(.*?)```", guide.contents[0].text, re.DOTALL)
         args = json.loads(melee if knight else spark)
 
-        async def call(name, **kwargs):
-            reply = await session.call_tool(name, kwargs)
-            assert not reply.is_error, reply.content
-            return json.loads(reply.content[0].text)
+        call = bind_call(session)
 
         await call("load_build", source=xml)
         await call("set_character", level=75)

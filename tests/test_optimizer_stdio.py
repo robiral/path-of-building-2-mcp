@@ -1,16 +1,15 @@
 """Verify generated skill groups through the public MCP transport."""
 
 import asyncio
-import json
-import sys
 
 import pytest
 from conftest import requires_pob
-from mcp import ClientSession, StdioServerParameters
+from mcp import ClientSession
 from mcp.client.stdio import stdio_client
 from test_progression_options import Simulation
+from pob2_stdio import bind_call, server_parameters
 
-from pob2_mcp import paths, toolset_generate
+from pob2_mcp import toolset_generate
 
 
 def test_secondary_reload():
@@ -33,12 +32,7 @@ def test_secondary_reload():
 @pytest.mark.engine
 @requires_pob
 def test_reload(tmp_path):
-    params = StdioServerParameters(
-        command=sys.executable, args=["-m", "pob2_mcp", "serve"], cwd=tmp_path,
-        env=dict(PYTHONPATH=str(paths.PACKAGE_DIR.parent), POB_PATH=str(paths.find_pob_root()),
-                 POB2_MCP_HOME=str(tmp_path / "home"), POB_BUILDS_DIR=str(tmp_path / "builds"),
-                 APPDATA=str(tmp_path / "appdata")),
-    )
+    params = server_parameters(tmp_path)
     asyncio.run(_reload(params))
 
 
@@ -46,10 +40,7 @@ async def _reload(params):
     async with stdio_client(params) as streams, ClientSession(*streams) as session:
         await session.initialize()
 
-        async def call(tool, **options):
-            result = await session.call_tool(tool, options)
-            assert not result.is_error, result.content
-            return json.loads(result.content[0].text)
+        call = bind_call(session)
 
         for ascendancy, skill, level in (("Titan", "Earthquake", 12), ("Lich", "Contagion", 12),
                                          ("Stormweaver", "Spark", 70)):

@@ -1,21 +1,12 @@
 """Exercise registered crafting tools and autonomous generation with native PoB calculations."""
 
-import asyncio
-import json
-
 import pytest
 
 from conftest import lua_exec
 from pob2_mcp import app, codes
-from pob2_mcp.server import server
+from pob2_tools import call
 
 pytestmark = pytest.mark.engine
-
-
-def call(tool, **args):
-    result = asyncio.run(server.call_tool(tool, args))
-    assert not result.is_error, result.content
-    return json.loads(result.content[0].text)
 
 
 def state(engine):

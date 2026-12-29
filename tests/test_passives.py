@@ -4,7 +4,6 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from conftest import lua_exec
 
 from pob2_mcp.engine import PobError
 
@@ -13,13 +12,6 @@ pytestmark = pytest.mark.engine
 
 @pytest.fixture
 def tree(engine):
-    lua_exec(engine, """
-        if not POBMCP.handlers.passives_apply then
-            for name, handler in pairs(dofile(POBMCP_API_DIR .. "/passives.lua")) do
-                POBMCP.handlers[name] = handler
-            end
-        end
-    """)
     return engine.call
 
 

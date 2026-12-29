@@ -1,0 +1,19 @@
+{
+  "root_cause": "The anonymous snapshot name derived solely from the count and could overwrite an explicit numbered label.",
+  "prevention": "Probe successive names until the key is free. Compare saved stats across a level change and allow intentional replacement by exact name.",
+  "scope": "Searched build_snapshot, build_compare, U.snapshots and Python tools. Only anonymous label generation at the Lua write site was unsafe.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/build.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob2_repairs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -rs --tb=short tests/test_pob2_isolation.py tests/test_pob2_repairs.py tests/test_attribute_realism.py::test_basetype_level_and_stage_1_to_10_bounds",
+    "failure": "An explicit snapshot 2 followed by a level change and anonymous snapshot replaced the baseline and cleared the comparison.",
+    "success": "test_anonymous_snapshot_preserves_explicit_baseline passed in the 11-test run. Anonymous saving preserves the original changes. Reusing the explicit label still updates that snapshot.",
+    "mutation": "Restoring count plus one selected the reserved snapshot 3 and failed the distinct name check.",
+    "sha256": "d583793bc7a76cf15f1f89edda68bca0207248c16a33d735266daadd136bc1c7"
+  }
+}

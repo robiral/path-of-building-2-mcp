@@ -114,8 +114,8 @@ local function serializeSections(sectionList, maxRows)
 	return out
 end
 
-local function renderDisplayData(displayData, actor, maxRows)
-	local control = U.build().controls.breakdown
+local function renderDisplayData(displayData, actor, maxRows, control)
+	control = control or U.build().controls.breakdown
 	control:SetBreakdownData()
 	control.sectionList = {}
 	control:SetBreakdownData(displayData, true, actor)

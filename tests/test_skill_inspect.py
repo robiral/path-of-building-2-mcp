@@ -3,14 +3,11 @@
 from xml.etree import ElementTree as ET
 
 import pytest
+from test_orphan_meta_bare import _reload
 
 from pob2_mcp.engine import PobError
 
 pytestmark = pytest.mark.engine
-
-
-def _reload(engine, root):
-    engine.call("build_load_xml", xml=ET.tostring(root, encoding="unicode"))
 
 
 def _level_map(inspect_result):

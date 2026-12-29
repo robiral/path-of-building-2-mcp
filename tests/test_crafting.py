@@ -5,7 +5,6 @@ import json
 
 import pytest
 
-from conftest import lua_exec
 from pob2_mcp import app, toolset_crafting
 from pob2_mcp.engine import PobError
 
@@ -15,15 +14,6 @@ pytestmark = pytest.mark.engine
 @pytest.fixture
 def crafting(engine, monkeypatch):
     monkeypatch.setattr(app.engines, "get", lambda: engine)
-    lua_exec(engine, """
-        for _, name in ipairs({"pools", "crafting"}) do
-            if not POBMCP[name] then
-                for method, handler in pairs(dofile(POBMCP_API_DIR .. "/" .. name .. ".lua")) do
-                    POBMCP.handlers[method] = handler
-                end
-            end
-        end
-    """)
     engine.call("build_new", className="Ranger", level=1)
     before = engine.call("build_export")
     history = engine.call("build_info")["historyDepth"]

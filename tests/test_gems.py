@@ -4,7 +4,6 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from conftest import lua_exec
 from pob2_mcp.engine import PobError
 
 pytestmark = pytest.mark.engine
@@ -12,11 +11,6 @@ pytestmark = pytest.mark.engine
 
 @pytest.fixture
 def gems(engine):
-    lua_exec(engine, """
-        for method, handler in pairs(dofile(POBMCP_API_DIR .. "/gems.lua")) do
-            POBMCP.handlers[method] = handler
-        end
-    """)
     return engine.call
 
 

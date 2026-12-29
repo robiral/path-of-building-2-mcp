@@ -1,0 +1,19 @@
+{
+  "root_cause": "A loop label inserted immediately after a final return or break violated Lua's terminal-statement grammar.",
+  "prevention": "Keep the final return or break inside a do block whenever its loop needs a continue label. Exercise both terminal forms.",
+  "scope": "Examined the loop stack and label insertion in _rewrite_continue. A single insertion path handles for, while and repeat.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/luasyntax.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob2_repairs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -rs --tb=short tests/test_pob2_isolation.py tests/test_pob2_repairs.py tests/test_attribute_realism.py::test_basetype_level_and_stage_1_to_10_bounds",
+    "failure": "An actual continue before the last return or break raised a LuaJIT syntax error near ::.",
+    "success": "test_continue_in_value_position passed in the 11-test run. Both loops skip iteration 1 and return 2 after reaching their respective terminal statement.",
+    "mutation": "Disabling terminal position capture restored the syntax error near ::.",
+    "sha256": "d583793bc7a76cf15f1f89edda68bca0207248c16a33d735266daadd136bc1c7"
+  }
+}

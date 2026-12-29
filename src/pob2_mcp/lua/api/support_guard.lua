@@ -126,15 +126,7 @@ local function hasAddSkillType(effect, target)
 	return false
 end
 
-local function dealsNoDamage(set)
-	for _, key in ipairs(set and set.stats or {}) do
-		if key == "base_deal_no_damage" then return true end
-	end
-	for _, stat in ipairs(set and set.constantStats or {}) do
-		if stat[1] == "base_deal_no_damage" then return true end
-	end
-	return false
-end
+local dealsNoDamage = dofile(POBMCP_API_DIR .. "/damage_stats.lua")
 
 local function missingDamageFlags(active, mask)
 	if mask == 0 then return 0 end
@@ -221,7 +213,7 @@ local function formatFlags(mask)
 	return table.concat(labels, "/")
 end
 
-local function checkTrap(active, support)
+function M.trapReason(active, support)
 	local effect = support and support.grantedEffect
 	if not effect then return nil end
 	local set = effect.statSets and effect.statSets[1]
@@ -257,10 +249,6 @@ local function checkTrap(active, support)
 		end
 	end
 	return nil
-end
-
-function M.trapReason(active, support)
-	return checkTrap(active, support)
 end
 
 function M.qolTag(support)

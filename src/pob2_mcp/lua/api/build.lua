@@ -257,7 +257,14 @@ function M.build_undo(args)
 end
 
 function M.build_snapshot(args)
-	local name = args.name or ("snapshot " .. tostring(#U.sortedKeys(U.snapshots) + 1))
+	local name = args.name
+	if not name then
+		local index = #U.sortedKeys(U.snapshots)
+		repeat
+			index = index + 1
+			name = "snapshot " .. tostring(index)
+		until not U.snapshots[name]
+	end
 	U.snapshots[name] = { xml = U.saveXML(), stats = U.statSnapshot() }
 	return { saved = name, snapshots = U.sortedKeys(U.snapshots) }
 end

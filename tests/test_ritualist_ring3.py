@@ -2,20 +2,15 @@
 
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from conftest import lua_exec
+from test_attribute_realism import _lua_json
 from pob2_mcp.engine import PobError
 
 pytestmark = pytest.mark.engine
 
 _HYPOTHETICAL_WARNING = "Hypothetical rare affixes on local bases. Drops, prices and acquisition are unverified."
-
-
-def _lua_json(engine, code: str):
-    return json.loads(lua_exec(engine, code))
 
 
 def _ring3_delta(engine) -> dict:

@@ -1,0 +1,19 @@
+{
+  "root_cause": "A nil tier candidate stopped ipairs before the standard and requested levels.",
+  "prevention": "Use a nonnumeric false placeholder for absent or zero tiers. Keep filtering, ordering, deduplication and the opt-out.",
+  "scope": "Reviewed skill-only resolution and the curve consumers in skill_inspect and synergy_audit. One shared Lua selector made the sparse list.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/skill_inspect.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob2_repairs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -rs --tb=short tests/test_pob2_isolation.py tests/test_pob2_repairs.py tests/test_attribute_realism.py::test_basetype_level_and_stage_1_to_10_bounds",
+    "failure": "Pinned MeleeUnarmedPlayer with requested level 17 yielded only level 1.",
+    "success": "test_tierless_skill_curve passed in the 11-test run. The curve contains 1, 10, 12, 17, 18 and 20. Disabling the curve still returns no entries.",
+    "mutation": "Restoring the nil tier expression returned [1] and failed the full level list comparison.",
+    "sha256": "d583793bc7a76cf15f1f89edda68bca0207248c16a33d735266daadd136bc1c7"
+  }
+}
