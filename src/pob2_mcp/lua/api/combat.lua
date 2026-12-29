@@ -235,7 +235,7 @@ local function measure(state, inspected, output)
 			table.insert(warnings, "No positive FullDPS. Using main skill CombinedDPS.")
 		end
 	end
-	if comp and comp.warning then table.insert(warnings, comp.warning) end
+	if est and est.warning then table.insert(warnings, est.warning) end
 	local speed = output.Speed or 0
 	local cooldown = trap and trap.cooldown or output.Cooldown
 	local interval = trap and trap.cooldown or (speed > 0 and math.max((output.Repeats or 1) / speed, cooldown or 0) or nil)
@@ -285,6 +285,7 @@ local function prepare(tab, base, enemy, config, excluded)
 end
 
 local function evaluate(tab, base, enemy, states, hypothetical, excluded)
+	local igniteStates = {}
 	local gaps = { ["No encounter timeline. Supply timed group actions, swaps and downtime windows."] = true }
 	local result = { enemy = enemy, states = {}, burstDPS = 0, sustainedDPS = 0, downtime = 1,
 		sustainKnown = true, hypothetical = hypothetical, warnings = {}, assumptions = {
@@ -311,11 +312,20 @@ local function evaluate(tab, base, enemy, states, hypothetical, excluded)
 			table.insert(row.warnings, "Hypothetical window exceeds regeneration-only uptime.")
 		end
 		table.insert(result.states, row)
-		for _, warning in ipairs(row.warnings) do table.insert(result.warnings, row.name .. ": " .. warning) end
+		for _, warning in ipairs(row.warnings) do
+			if warning == skills.igniteWarning then
+				table.insert(igniteStates, row.name)
+			else
+				table.insert(result.warnings, row.name .. ": " .. warning)
+			end
+		end
 		result.burstDPS = math.max(result.burstDPS, row.dps)
 		row.contribution = contribution(row)
 		result.sustainedDPS = result.sustainedDPS + row.contribution
 		result.downtime = math.max(0, result.downtime - row.weight)
+	end
+	if #igniteStates > 0 then
+		table.insert(result.warnings, table.concat(igniteStates, ", ") .. ": " .. skills.igniteWarning)
 	end
 	result.sustainedDPS = sustained(result.sustainedDPS)
 	if not result.sustainKnown then gaps["Unknown sustain. Verify resource recovery and use intervals."] = true end

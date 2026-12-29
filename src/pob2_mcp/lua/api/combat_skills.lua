@@ -52,6 +52,16 @@ function M.findPairedTrap(player)
 	end
 end
 
+M.igniteWarning = "Ignite DPS uses the detonation hit rate, which differs from the trap throw rate. Sustained damage may be inaccurate."
+
+local function igniteWarning(detOut, cooldown, dot)
+	local rate = detOut.HitSpeed or detOut.Speed
+	if dot > 0 and (detOut.IgniteDPS or 0) > 0 and not detOut.Cooldown
+		and rate and rate > 0 and rate < math.huge and cooldown < math.huge and math.abs(rate * cooldown - 1) > 1e-6 then
+		return M.igniteWarning
+	end
+end
+
 function M.pairedTrapEstimate(build, env, output, pools)
 	local pair = M.findPairedTrap(env and env.player)
 	if not pair then return nil end
@@ -69,7 +79,7 @@ function M.pairedTrapEstimate(build, env, output, pools)
 		end
 	end
 	return { companion = pair.companion, dps = (detOut.AverageDamage or 0) / effCD + dot, dot = dot,
-		cooldown = effCD, sustainOutput = sustainOut, metric = "PairedTrapDPS" }
+		cooldown = effCD, sustainOutput = sustainOut, metric = "PairedTrapDPS", warning = igniteWarning(detOut, effCD, dot) }
 end
 
 local function recoverCrossbowCosts(build, env, main, output, sustainOut)

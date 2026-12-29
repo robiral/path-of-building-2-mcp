@@ -1,0 +1,20 @@
+{
+  "root_cause": "The paired estimate uses throw cooldown for hits but adds native ignite from a detonation with a different hit rate without disclosing the timing difference.",
+  "prevention": "Warn only for a positive ignite component with a known differing rate and no separate detonation cooldown. Keep each affected state visible and group the report warning once.",
+  "scope": "Checked pairedTrapEstimate, combat measurement and contribution paths, direct and timed states, and both weapon sets across six Fire Trap levels. One paired estimate boundary owns this warning. No damage formula changes.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/lua/api/combat_skills.lua",
+    "src/pob2_mcp/lua/api/combat.lua"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_gauntlet_errata.py",
+    "command": "python -B -m pytest -q tests/test_gauntlet_errata.py",
+    "sha256": "fc76f3d5e72874105434a8f2401e0ac9927e00ae5b9e1a4f8e3ed59ad0a1c3ff",
+    "failure": "With L90 Fire Trap, a supplied detonation speed twice the throw rate returned no timing warning. The original estimate still added the full native ignite term.",
+    "success": "The pinned engine emits one warning per affected state and one combined message for two states. Six stage totals match the existing equation. Missing, matched, own-cooldown and zero-ignite inputs stay quiet.",
+    "mutation": "In isolated Lua copies, removing the warning, using exact equality, ignoring the ignite check and removing aggregation each failed the relevant assertion. Reinstating the original tested changes passed."
+  }
+}

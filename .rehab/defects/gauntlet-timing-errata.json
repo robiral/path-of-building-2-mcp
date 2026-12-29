@@ -1,0 +1,20 @@
+{
+  "root_cause": "A single endgame ignite timing comparison was presented across six checkpoints without an accompanying stage table or qualification on the scoreboard.",
+  "prevention": "Link a separate errata page and verify each stage duration and cooldown against the selected pinned Fire Trap build. Check all relative source links.",
+  "scope": "Reviewed the scoreboard, all 54 XML exports, their ledger and the cited reports. One missing timing qualification covers six stages. Historical measurements, marks and source builds stay intact.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "docs/gauntlet/SCOREBOARD.md",
+    "docs/gauntlet/ERRATA.md"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_gauntlet_errata.py",
+    "command": "python -B -m pytest -q tests/test_gauntlet_errata.py",
+    "sha256": "fc76f3d5e72874105434a8f2401e0ac9927e00ae5b9e1a4f8e3ed59ad0a1c3ff",
+    "failure": "The original scoreboard had no errata link. At L25, the engine gave a five second ignite and a 5.217 second throw cooldown, unlike the L90 example.",
+    "success": "The scoreboard links to the companion page, all 39 source links resolve and six table rows match the pinned engine to three decimals.",
+    "mutation": "Replacing the scoreboard target with a missing page and changing the L25 duration to the L90 value each failed in a separate fixture. Reinstating the original tested page passed both checks."
+  }
+}
