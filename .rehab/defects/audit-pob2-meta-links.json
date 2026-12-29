@@ -1,0 +1,20 @@
+{
+  "root_cause": "Package application treated active Meta payloads as supports and the reload verifier likewise expected only support names.",
+  "prevention": "Classify Meta links by inspection, reserve shared slots, submit socketedSkills, reject mismatched results, preserve prior payloads and verify gem order on reload.",
+  "scope": "Traced curated caster rules, gem_helpers.populateGroupGems, gems_apply, spirit audit, package state and _groups_match. The two boundary consumers dropped active payloads.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob2_mcp/synergy/build_package.py",
+    "src/pob2_mcp/toolset_generate.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob2_repairs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -rs --tb=short tests/test_pob2_isolation.py tests/test_pob2_repairs.py tests/test_attribute_realism.py::test_basetype_level_and_stage_1_to_10_bounds",
+    "failure": "The Blood Mage plan sent both Cast on Critical and Blasphemy with no socketedSkills.",
+    "success": "test_meta_payloads_survive_application passed in the 11-test run. Both payloads survive reuse and reload. A native synthetic Spark build retained Comet and Temporal Chains after two applications and reloads.",
+    "mutation": "Omitting socketedSkills from the spec failed the submitted-payload check. Reverting the reload list separately rejected a valid group.",
+    "sha256": "d583793bc7a76cf15f1f89edda68bca0207248c16a33d735266daadd136bc1c7"
+  }
+}

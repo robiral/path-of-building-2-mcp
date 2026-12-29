@@ -1,4 +1,5 @@
 local U, H = POBMCP.util, POBMCP.handlers
+local appendImplicits = dofile(POBMCP_API_DIR .. "/item_implicits.lua")
 
 local function bound(value, default, limit)
 	value = value or default
@@ -251,10 +252,7 @@ local function checkBaseImplicits(base, level, variant)
 		for _, name in ipairs(base.variantList) do table.insert(lines, "Variant: " .. name) end
 		table.insert(lines, "Selected Variant: " .. variant)
 	end
-	table.insert(lines, "Implicits: " .. #base.implicitLines)
-	for _, line in ipairs(base.implicitLines) do
-		table.insert(lines, itemLib.applyRange(line, line:find("Grants Skill") and 0 or 0.5))
-	end
+	appendImplicits(lines, base)
 	local probe = new("Item"):Item(table.concat(lines, "\n"))
 	for _, mod in ipairs(probe.implicitModLines or {}) do
 		local trigger = base.charm and mod.line == base.implicit

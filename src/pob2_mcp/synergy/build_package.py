@@ -86,12 +86,12 @@ def _screen_candidate(
     return gem_lvl, quality, unreserved + prior_spirit - spirit_flat, None
 
 
-def _pick_supports(sup_data: dict[str, Any], requested: list[str], lineage: set[str], free_spirit: int) -> tuple[list[str], set[str]]:
+def _pick_supports(sup_data: dict[str, Any], requested: list[str], lineage: set[str], free_spirit: int, reserved: int = 0) -> tuple[list[str], set[str]]:
     by_name = {row["name"].casefold(): row for row in (sup_data.get("supports") or ()) if row.get("name")}
     cap, valid, fams, added_lin, spent = int((sup_data.get("limits") or {}).get("slots") or 2), [], set(), set(), 0
     for name in requested:
         row = by_name.get(name.casefold())
-        if not row or len(valid) >= cap:
+        if not row or len(valid) + reserved >= cap:
             continue
         fam, lin_key, extra = (row.get("family") or row["name"]).casefold(), row["name"].casefold(), int(row.get("spiritReservationFlat") or 0)
         if fam in fams or spent + extra > free_spirit or (row.get("isLineage") and (lin_key in lineage or lin_key in added_lin)):
@@ -115,8 +115,15 @@ def _candidates(plan: dict[str, Any]) -> list[tuple[str, list[str], str, bool, s
 
 def _snap(grp: dict[str, Any], role: str = "enabler") -> dict[str, Any] | None:
     gems = [g for g in (grp.get("gems") or ()) if g.get("enabled")]
-    return None if not gems else {"skill": gems[0]["name"], "supports": [g["name"] for g in gems[1:]], "gemLevel": int(gems[0].get("level") or 1),
-                                  "quality": int(gems[0].get("quality") or 0), "label": grp.get("label") or f"{_SYNERGY_PREFIX}{gems[0]['name']}", "role": role}
+    if not gems:
+        return None
+    first = gems[0]
+    snap = {"skill": first["name"], "supports": [g["name"] for g in gems[1:] if g.get("support", True)],
+            "gemLevel": int(first.get("level") or 1), "quality": int(first.get("quality") or 0),
+            "label": grp.get("label") or f"{_SYNERGY_PREFIX}{first['name']}", "role": role}
+    if payloads := [g["name"] for g in gems[1:] if g.get("support") is False]:
+        snap["socketedSkills"] = payloads
+    return snap
 
 
 def _existing_state(raw_audit: dict[str, Any], stage: dict[str, Any], skill: str) -> tuple[set[str], dict[str, dict[str, Any]], set[str]]:
@@ -137,6 +144,8 @@ async def _try_socket(engine: Any, args: dict[str, Any], stage: dict[str, Any], 
     saved = await engine.acall("build_export")
     try:
         res = await engine.acall("gems_apply", addGroups=[spec], stage=args.get("stage"))
+        if spec.get("socketedSkills") and (res.get("groups") or [{}])[0].get("socketedSkills") != spec["socketedSkills"]:
+            raise PobError("Meta skill payload changed during socketing")
         measured = await engine.acall("generate_measure", **args)
         post_audit = await engine.acall("audit_spirit_slots")
     except (KeyError, PobError) as err:
@@ -170,18 +179,37 @@ async def apply_synergy_package(
             continue
         seen.add(key)
         prior = existing_syn.get(key)
-        gem_lvl, quality, free_spirit, reason = _screen_candidate(await _probe(engine, "skill_inspect", skill=cand), raw_audit, prior, level, is_buff, note)
+        inspected = await _probe(engine, "skill_inspect", skill=cand)
+        gem_lvl, quality, free_spirit, reason = _screen_candidate(inspected, raw_audit, prior, level, is_buff, note)
         if reason is not None:
             skipped.append({"skill": cand, "reason": reason})
             continue
         sup_data = await _probe(engine, "gems_supports", skill=cand, level=level, stage=args.get("stage"), includeLineage=True) or {}
-        valid_sups, added_lin = _pick_supports(sup_data, req_sups, lineage, free_spirit)
+        payloads = []
+        if "Meta" in (inspected.get("skillTypes") or ()) or "meta" in (inspected.get("tags") or ()):
+            links, req_sups = req_sups, []
+            for name in links:
+                link = await _probe(engine, "skill_inspect", skill=name, includeLevelCurve=False)
+                if link is None:
+                    reason = f"Unknown Meta skill link: {name}"
+                    break
+                if link.get("support"):
+                    req_sups.append(name)
+                else:
+                    payloads.append(link.get("name") or name)
+            if reason:
+                skipped.append({"skill": cand, "reason": reason})
+                continue
+        valid_sups, added_lin = _pick_supports(sup_data, req_sups, lineage, free_spirit, len(payloads))
         label, prior_snap = f"{_SYNERGY_PREFIX}{cand}", _snap(prior, role) if prior else None
-        if prior_snap and (prior_snap["gemLevel"], prior_snap["quality"], prior_snap["supports"]) == (gem_lvl, quality, valid_sups):
+        if (prior_snap and prior_snap.get("socketedSkills", []) == payloads
+                and (prior_snap["gemLevel"], prior_snap["quality"], prior_snap["supports"]) == (gem_lvl, quality, valid_sups)):
             applied.append(prior_snap)
             lineage.update(added_lin)
             continue
         spec = {"skill": cand, "supports": valid_sups, "gemLevel": gem_lvl, "quality": quality, "includeInFullDPS": False, "label": label}
+        if payloads:
+            spec["socketedSkills"] = payloads
         res, measured, post_audit, err = await _try_socket(engine, args, stage, spec)
         if err or res is None or measured is None or post_audit is None:
             skipped.append({"skill": cand, "reason": err or "Failed stage recheck"})
@@ -190,7 +218,8 @@ async def apply_synergy_package(
         stage.update({field: measured[field] for field in _STAGE_KEYS})
         raw_audit, actual = post_audit, (res.get("groups") or [{}])[0]
         lineage.update(added_lin)
-        applied.append({"skill": actual.get("skill") or cand, "supports": list(actual.get("supports", valid_sups)),
+        applied.append({**({"socketedSkills": payloads} if payloads else {}),
+                        "skill": actual.get("skill") or cand, "supports": list(actual.get("supports", valid_sups)),
                         "gemLevel": int(actual.get("gemLevel") or gem_lvl), "quality": int(actual.get("quality", quality)), "label": label, "role": role})
     seen_applied = {row["skill"].casefold() for row in applied}
     applied.extend(snap for key, grp in existing_syn.items() if key not in seen_applied and (snap := _snap(grp)))

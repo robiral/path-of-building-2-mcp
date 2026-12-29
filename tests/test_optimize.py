@@ -5,7 +5,6 @@ import json
 
 import pytest
 
-from conftest import lua_exec
 from pob2_mcp import app, toolset_optimize
 from pob2_mcp.engine import PobError
 
@@ -15,15 +14,6 @@ pytestmark = pytest.mark.engine
 @pytest.fixture
 def ranger(engine, monkeypatch):
     monkeypatch.setattr(app.engines, "get", lambda: engine)
-    lua_exec(engine, """
-        for _, name in ipairs({"pools", "crafting", "optimize"}) do
-            if not POBMCP[name] then
-                for method, handler in pairs(dofile(POBMCP_API_DIR .. "/" .. name .. ".lua")) do
-                    POBMCP.handlers[method] = handler
-                end
-            end
-        end
-    """)
     engine.call("build_new", className="Ranger", level=90)
     engine.call("assembly_apply", equipment={"items": [{"slot": "Weapon 1", "raw": "Rarity: NORMAL\nCrude Bow"}]},
                 gems={"skill": "Lightning Arrow", "supports": []})

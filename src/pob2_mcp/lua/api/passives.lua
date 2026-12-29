@@ -181,9 +181,6 @@ end
 
 local function allocate(spec, node, limits, style, ws)
 	ws = ws or 0
-	if ws > 0 and isGlobalOnly(node) then
-		U.fail("Cannot allocate %s passive %s in weapon set %d", node.ascendancyName and "ascendancy" or node.type, tostring(node.id), ws)
-	end
 	local path, reason = route(spec, node, ws)
 	if reason then U.fail("%s", reason) end
 	if not path then U.fail("Disconnected or unsupported passive %s", tostring(node and node.id)) end

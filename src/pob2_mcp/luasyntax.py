@@ -180,6 +180,11 @@ def _skip_function(tokens: list[Token], index: int) -> int:
     raise ValueError("unterminated function")
 
 
+def _safe_separator(tokens: list[Token], q: int) -> int:
+    k = q + 1
+    return k + 1 if tokens[k].text == b"." and k + 1 < len(tokens) and tokens[k + 1].text in (b":", b"[") else k
+
+
 def expression_end(tokens: list[Token], start: int) -> int:
     """Index one past the last token of the expression beginning at ``start``."""
     i, after_operand = start, False
@@ -187,6 +192,9 @@ def expression_end(tokens: list[Token], start: int) -> int:
         tok = tokens[i]
         text = tok.text
         if after_operand:
+            if text == b"?" and i + 1 < len(tokens) and tokens[i + 1].text in (b".", b":", b"["):
+                i = _safe_separator(tokens, i)
+                continue
             if text in _OPEN and not (text == b"(" and tok.nl_before):
                 i = _match_close(tokens, i) + 1
                 continue
@@ -208,11 +216,9 @@ def expression_end(tokens: list[Token], start: int) -> int:
         elif text in _OPEN:
             i = _match_close(tokens, i) + 1
             after_operand = True
-        elif text in (b"not", b"-", b"#"):
-            i += 1
         else:
             i += 1
-            after_operand = True
+            after_operand = text not in (b"not", b"-", b"#")
     return i
 
 
@@ -221,11 +227,9 @@ def _source_of(src: bytes, tokens: list[Token], first: int, last: int) -> bytes:
 
 
 def _rewrite_safe_nav(src: bytes, tokens: list[Token], q: int) -> bytes:
-    base = _source_of(src, tokens, prefix_start(tokens, q - 1), q - 1)
-    begin = tokens[prefix_start(tokens, q - 1)].start
-    k = q + 1
-    if tokens[k].text == b"." and k + 1 < len(tokens) and tokens[k + 1].text in (b":", b"["):
-        k += 1
+    start = prefix_start(tokens, q - 1)
+    base, begin = _source_of(src, tokens, start, q - 1), tokens[start].start
+    k = _safe_separator(tokens, q)
     sep = tokens[k].text
     if sep == b"[":
         close = _match_close(tokens, k)
@@ -281,16 +285,18 @@ def _rewrite_compound(src: bytes, tokens: list[Token], op: int) -> bytes:
 
 
 def _is_continue(tokens: list[Token], i: int) -> bool:
-    tok = tokens[i]
-    if tok.kind != "name" or tok.text != b"continue":
+    if tokens[i].text != b"continue":
         return False
     prev = tokens[i - 1].text if i else b""
-    if prev in (b".", b":", b"local", b"function", b",", b"goto", b"::"):
+    if prev in _BINARY or prev in _COMPOUND or prev in _OPEN or prev in (
+        b".", b":", b"local", b"function", b",", b"goto", b"::", b"return", b"=", b"not", b"#", b"if", b"while", b"elseif", b"until", b"in"
+    ):
         return False
     nxt = tokens[i + 1] if i + 1 < len(tokens) else None
     if nxt is None or nxt.text in (b"end", b"else", b"elseif", b"until", b";"):
         return True
-    return nxt.nl_before and nxt.text not in (b"=", b"(", b".", b":", b"[", b",", b"{") and nxt.kind != "string"
+    return (nxt.nl_before and nxt.kind != "string" and nxt.text not in _OPEN and nxt.text not in _BINARY
+            and nxt.text not in _COMPOUND and nxt.text not in (b"=", b".", b":", b","))
 
 
 def _rewrite_continue(src: bytes) -> bytes:
@@ -300,7 +306,7 @@ def _rewrite_continue(src: bytes) -> bytes:
     edits: list[tuple[int, int, bytes]] = []
     skip_do = 0
     for i, tok in enumerate(tokens):
-        text = tok.text if tok.kind == "keyword" else None
+        text = tok.text
         if text in (b"while", b"for"):
             stack.append(["loop", None])
             skip_do += 1
@@ -311,15 +317,19 @@ def _rewrite_continue(src: bytes) -> bytes:
                 stack.append(["block", None])
         elif text == b"repeat":
             stack.append(["loop", None])
-        elif text in (b"function", b"if"):
+        elif text in (b"function", b"if", b"{"):
             stack.append([text.decode(), None])
-        elif text in (b"end", b"until") and stack:
-            kind, label = stack.pop()
+        elif text in (b"return", b"break") and stack and stack[-1][1]:
+            stack[-1].append(tok.start)
+        elif text in (b"end", b"until", b"}") and stack:
+            kind, label, *terminal = stack.pop()
             if label:
-                edits.append((tok.start, tok.start, b"::" + label + b":: "))
+                if terminal:
+                    edits.append((terminal[0], terminal[0], b"do "))
+                edits.append((tok.start, tok.start, (b"end " if terminal else b"") + b"::" + label + b":: "))
         elif _is_continue(tokens, i):
             for frame in reversed(stack):
-                if frame[0] == "function":
+                if frame[0] in ("function", "{"):
                     break
                 if frame[0] == "loop":
                     frame[1] = frame[1] or b"__pobmcp_continue_%d" % i

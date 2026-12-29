@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from typing import Any
 
-from .mechanics import classify_skill_mechanics
+from .mechanics import _negative_blocked_states, classify_skill_mechanics
 from .meta_and_bare import audit_bare_granted_skills, audit_meta_skills
 
 _CONDITIONAL_SUPPORTS = frozenset({"shattering parry", "eroding sands", "breaking pin", "rending apex", "corrosion"})
@@ -110,16 +111,7 @@ def _matches_support_prefix(low_name: str, prefixes: tuple[str, ...]) -> bool:
 
 
 def _cannot_cause_bleeding(active: dict[str, Any]) -> bool:
-    stat_sets = active.get("statSets") or []
-    if not stat_sets:
-        return False
-    sets: list[set[str]] = []
-    for ss in stat_sets:
-        names = {str(s).lower() for s in (ss.get("stats") or ())}
-        names.update(str(p.get("stat") or "").lower() for p in (ss.get("constantStats") or ()))
-        sets.append(names)
-    damaging = [s for s in sets if "base_deal_no_damage" not in s and "display_statset_no_hit_damage" not in s]
-    return all("cannot_cause_bleeding" in s for s in (damaging or sets))
+    return "bleed" in _negative_blocked_states(active, "")
 
 
 def _extract_producers(raw_mech: dict[str, Any]) -> tuple[set[str], dict[str, set[str]], set[str], set[str], bool]:
@@ -308,6 +300,21 @@ def analyze_build_mechanics(raw_mech: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _extra_issues(rows, other, key):
+    remaining = Counter(key(row) for row in rows) - Counter(key(row) for row in other)
+    same_group = Counter((key(row), row.get("groupIndex")) for row in other)
+    extra = []
+    for row in rows:
+        signature = key(row)
+        group = (signature, row.get("groupIndex"))
+        if same_group[group]:
+            same_group[group] -= 1
+        elif remaining[signature]:
+            remaining[signature] -= 1
+            extra.append(row)
+    return extra
+
+
 def diff_mechanic_consistency(before_raw: dict[str, Any], after_raw: dict[str, Any]) -> dict[str, Any]:
     """Compare before-vs-after build mechanics to detect lost producers and newly orphaned investments."""
     before, after = analyze_build_mechanics(before_raw), analyze_build_mechanics(after_raw)
@@ -317,14 +324,15 @@ def diff_mechanic_consistency(before_raw: dict[str, Any], after_raw: dict[str, A
     sk = lambda r: (r.get("skill"), r.get("support"), r.get("rule"), r.get("missingMechanic"))
     ck = lambda r: (r.get("kind"), r.get("source"), r.get("missingMechanic"))
     b_p, a_p = {pk(r): r for r in before["orphanedPassives"]}, {pk(r): r for r in after["orphanedPassives"]}
-    b_s, a_s = {sk(r): r for r in before["orphanedSupports"]}, {sk(r): r for r in after["orphanedSupports"]}
-    b_c, a_c = {ck(r): r for r in before["orphanedSkillsAndConfig"]}, {ck(r): r for r in after["orphanedSkillsAndConfig"]}
-    new_p, new_s, new_c = [r for k, r in a_p.items() if k not in b_p], [r for k, r in a_s.items() if k not in b_s], [r for k, r in a_c.items() if k not in b_c]
+    b_s, a_s = before["orphanedSupports"], after["orphanedSupports"]
+    b_c, a_c = before["orphanedSkillsAndConfig"], after["orphanedSkillsAndConfig"]
+    new_p = [r for k, r in a_p.items() if k not in b_p]
+    new_s, new_c = _extra_issues(a_s, b_s, sk), _extra_issues(a_c, b_c, ck)
     after_nr = {(r.get("nodeId"), r.get("rule")) for r in after["orphanedPassives"]}
     resolved = [
         *[{"category": "passive", **r} for k, r in b_p.items() if k not in a_p and (r.get("nodeId"), r.get("rule")) not in after_nr],
-        *[{"category": "support", **r} for k, r in b_s.items() if k not in a_s],
-        *[{"category": "consumer", **r} for k, r in b_c.items() if k not in a_c],
+        *[{"category": "support", **r} for r in _extra_issues(b_s, a_s, sk)],
+        *[{"category": "consumer", **r} for r in _extra_issues(b_c, a_c, ck)],
     ]
     warnings = ([f"Edit lost active producer(s): {', '.join(lost)}."] if lost else []) + [r["reason"] for r in (*new_p, *new_s, *new_c)]
     return {

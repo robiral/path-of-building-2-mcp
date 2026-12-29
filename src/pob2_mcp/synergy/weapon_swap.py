@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-ATTR_KEYS = ("Str", "Dex", "Int")
+from .spirit_slots import ATTR_KEYS, _int
 BASE_WS_PASSIVE_BUDGET = 24
 MASTER_AT_ARMS_WS_BUDGET = 30
 WITCHHUNTER_WS_BUDGET = 100
@@ -68,10 +68,6 @@ _ROLE_TEMPLATES: dict[str, tuple[tuple[int, str, str, tuple[str, ...], str, str]
          "Boss/debuff weapon swap preserving all Str/Dex/Int and Spirit thresholds."),
     ),
 }
-
-
-def _int(value: Any, default: int = 0) -> int:
-    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else default
 
 
 def _extract_context(
@@ -153,8 +149,6 @@ def _plan_entry(row: tuple[int, str, str, tuple[str, ...], str, str], ws_budget:
 
 def _build_role_plan(profile: str, ws_count: int, ws_budget: int, synergy_hint: dict[str, Any] | None) -> dict[str, Any]:
     rows = list(_ROLE_TEMPLATES[profile][: max(ws_count, 2)])
-    if ws_count >= 3 and len(rows) < 3:
-        rows.append(_ROLE_TEMPLATES["master_at_arms_triple"][2])
     return {
         "profile": profile,
         "sets": [_plan_entry(row, ws_budget) for row in rows],

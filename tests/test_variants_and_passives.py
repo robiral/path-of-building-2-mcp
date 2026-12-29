@@ -12,15 +12,9 @@ from pydantic import ValidationError
 
 from pob2_mcp import app, toolset_assembly, toolset_catalog
 from pob2_mcp.engine import PobError
-from pob2_mcp.server import server
+from pob2_tools import call as _call_mcp
 
 pytestmark = pytest.mark.engine
-
-
-def _call_mcp(tool: str, **args):
-    result = asyncio.run(server.call_tool(tool, args))
-    assert not result.is_error, result.content
-    return json.loads(result.content[0].text)
 
 
 def test_variant_passives_metadata_apply_and_rollback(engine, monkeypatch):

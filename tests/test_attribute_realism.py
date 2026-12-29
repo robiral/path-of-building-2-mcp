@@ -309,11 +309,12 @@ def test_basetype_level_and_stage_1_to_10_bounds(engine):
 
     charm_ok = _lua_json(engine, """
         local json = require("dkjson")
-        local ok, err = pcall(POBMCP.optimize, { slot = "Charm 1", base = "Thawing Charm", max_trials = 1 })
-        return json.encode({ ok = ok, err = ok and nil or (type(err) == "table" and err.message or tostring(err)) })
+        local ok, result = pcall(POBMCP.optimize, { slot = "Charm 1", base = "Thawing Charm", max_trials = 1 })
+        if ok then return json.encode({ ok = true, slot = result.slot, err = json.null }) end
+        return json.encode({ ok = false, err = type(result) == "table" and result.message or tostring(result) })
     """)
-    assert charm_ok["ok"] is False or charm_ok["ok"] is True
     assert not (charm_ok["err"] and "unsupported implicit" in charm_ok["err"]), charm_ok
+    assert charm_ok["ok"] is True and charm_ok["slot"] == "Charm 1", charm_ok
 
     engine.call("build_new", className="Sorceress", level=90)
     for st in (8, 9, 10):

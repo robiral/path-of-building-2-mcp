@@ -3,12 +3,12 @@
 import asyncio
 import json
 from pathlib import Path
-from unittest.mock import Mock
 
 import pytest
 from conftest import lua_exec
 from lupa.luajit21 import LuaRuntime
 from mcp.server.mcpserver.exceptions import ToolError
+from test_generate import simulated_engine
 
 from pob2_mcp import app, codes, toolset_assembly, toolset_generate
 from pob2_mcp.engine import PobError
@@ -117,30 +117,19 @@ def test_schema_and_quest_points_python():
     )).stage == 10
 
 
-def test_simulated_endgame_tiers_verify_and_fallback(monkeypatch):
-    sets = []
-    measured = {}
+def test_simulated_endgame_tiers_verify_and_fallback(simulated_engine):
+    engine = simulated_engine.return_value
+    original = engine.acall
+    sets = asyncio.run(original("loadout_list"))["loadouts"]
 
-    async def acall(method, **args):
-        if method == "generate_stage":
-            sets.append(dict(name=args["name"], resistancePenalty=args["penalty"]))
-            combat = dict(sustainedDPS=10, states=[dict(sustain=dict(sustainable=True))])
-            measured.update(level=args["level"], active=args["name"], skill="Spark", points={}, stats={},
-                            ascendancy=args["ascendancy"], combat=combat, failures=[])
-            return dict(measured, equipment=dict(items=[]), passives=dict(nodes=[]), trials=[{}],
-                        gems=dict(groups=[dict(skill="Spark", supports=[])]))
-        return {
-            "build_export": dict(xml="<PathOfBuilding/>", name="Test"),
-            "build_load_xml": None,
-            "generate_measure": measured,
-            "catalog_loadout": dict(items=[], passives=[], skills=[dict(main=True, gems=[dict(name="Spark", enabled=True)])]),
-            "loadout_list": dict(loadouts=sets, active=measured.get("active"), sharedLevel=measured.get("level")),
-        }[method]
+    async def with_active_loadout(method, **args):
+        result = await original(method, **args)
+        if method == "loadout_list":
+            measured = await original("generate_measure")
+            result.update(active=measured["active"], sharedLevel=measured["level"])
+        return result
 
-    factory = Mock()
-    factory.return_value.acall = acall
-    monkeypatch.setattr(app.engines, "get", Mock())
-    monkeypatch.setattr(toolset_generate, "PobEngine", factory)
+    engine.acall = with_active_loadout
 
     ok = json.loads(asyncio.run(toolset_generate.generate_build(
         "Stormweaver", "Spark", target_level=95, endgame_tiers=True, include_quest_points=True,

@@ -1,0 +1,19 @@
+{
+  "root_cause": "The shared expression scanner treated the safe-navigation marker as an expression terminator before a fallback or arithmetic suffix.",
+  "prevention": "Use the same safe-access separator in expression scanning and lowering. Execute field, index and method combinations with LuaJIT.",
+  "scope": "Searched expression_end, _rewrite_safe_nav, lambda and compound rewriting and the host source loader. Both consumers use the same expression boundary.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/luasyntax.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob2_repairs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -rs --tb=short tests/test_pob2_isolation.py tests/test_pob2_repairs.py tests/test_attribute_realism.py::test_basetype_level_and_stage_1_to_10_bounds",
+    "failure": "An unparenthesized nil safe field plus fallback raised arithmetic on a nil value. The parenthesized form returned 3.",
+    "success": "test_safe_access_belongs_to_whole_expression passed in the 11-test run. Both field cases return 3, the indexed operand yields 15, and the lambda returns 3 and 2.",
+    "mutation": "Reinstating the old stop at the question mark raised LuaError for arithmetic on nil.",
+    "sha256": "d583793bc7a76cf15f1f89edda68bca0207248c16a33d735266daadd136bc1c7"
+  }
+}

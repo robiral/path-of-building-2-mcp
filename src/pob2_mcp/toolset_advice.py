@@ -1,15 +1,11 @@
 """Read-only planning for new routes and scoped upgrades."""
 
-import asyncio
 from typing import Literal
 
-from mcp.server.mcpserver.exceptions import ToolError
-
 from . import knowledge
-from .app import engines, run, server, to_text
-from .engine import PobError
+from .app import run, server, to_text
 from .synergy.consistency import analyze_build_mechanics
-from .synergy.graph import query_synergies
+from .synergy_query import _query_synergies
 from .toolset_budget import Amount
 
 _ROTATION_COVERAGE = {
@@ -216,18 +212,9 @@ async def build_advice(
     calls = []
     syn_skill = exact["name"] if exact else (archetype or None)
     syn_asc = ascendancy if ascendancy and ascendancy != "None" else None
-    engine = engines.get()
-    try:
-        evidence["synergies"] = await asyncio.to_thread(
-            query_synergies,
-            engine.call,
-            skill=syn_skill,
-            ascendancy=syn_asc,
-            tag=starter_tag,
-            include_active_build=bool(current),
-        )
-    except PobError as exc:
-        raise ToolError(str(exc)) from exc
+    evidence["synergies"] = await _query_synergies(
+        skill=syn_skill, ascendancy=syn_asc, tag=starter_tag, include_active_build=bool(current),
+    )
     if current:
         evidence["loadout"] = await run("catalog_loadout")
         evidence["mechanicAudit"] = analyze_build_mechanics(await run("audit_mechanics"))

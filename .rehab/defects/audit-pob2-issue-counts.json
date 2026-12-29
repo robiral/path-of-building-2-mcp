@@ -1,0 +1,19 @@
+{
+  "root_cause": "Support and consumer dictionaries collapsed repeated issues with identical semantic keys across groups.",
+  "prevention": "Compare occurrence counts while matching retained group identities first. Test additions, resolutions and pure reordering.",
+  "scope": "Traced audit_mechanics through diff_mechanic_consistency and the edit callers. Support and active consumer indexes lost multiplicity. The passive index identifies unique nodes separately.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "src/pob2_mcp/synergy/consistency.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob2_repairs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -rs --tb=short tests/test_pob2_isolation.py tests/test_pob2_repairs.py tests/test_attribute_realism.py::test_basetype_level_and_stage_1_to_10_bounds",
+    "failure": "A second Berserk group with unapplied Split produced no regression.",
+    "success": "test_count_repeated_orphans passed in the 11-test run. The additional support and consumer identify group 2, reversing the edit reports both resolutions, and moving or reordering groups is neutral.",
+    "mutation": "Restoring unique-key comparisons returned false for hasRegressions.",
+    "sha256": "d583793bc7a76cf15f1f89edda68bca0207248c16a33d735266daadd136bc1c7"
+  }
+}

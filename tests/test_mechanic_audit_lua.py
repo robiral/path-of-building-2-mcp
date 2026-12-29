@@ -1,11 +1,10 @@
 """Real-engine tests for mechanic_audit.lua, Meta 5-socket enforcement, and what_if snapshots."""
 
-import json
 from xml.etree import ElementTree as ET
 
 import pytest
 
-from conftest import lua_exec
+from test_orphan_meta_bare import _alloc_nodes, _reload
 from pob2_mcp.engine import PobError
 
 pytestmark = pytest.mark.engine
@@ -13,48 +12,6 @@ pytestmark = pytest.mark.engine
 ATTR_RING = "Rarity: RARE\nOmni Band\nIron Ring\n--------\n+200 to all Attributes"
 SWORD = "Rarity: NORMAL\nShortsword"
 CHIMING_STAFF = "Rarity: NORMAL\nChiming Staff\nImplicits: 1\nGrants Skill: Level 18 Sigil of Power"
-
-
-def _reload(engine, root):
-    engine.call("build_load_xml", xml=ET.tostring(root, encoding="unicode"))
-
-
-def _xml_allocate_connected(engine, targets, avoid=()):
-    payload = json.dumps({"targets": list(targets), "avoid": list(avoid)})
-    ids = json.loads(lua_exec(engine, f"""
-        local req = require("dkjson").decode({payload!r})
-        local spec = POBMCP.util.build().spec
-        local avoid, have = {{}}, {{}}
-        for _, id in ipairs(req.avoid) do avoid[id] = true end
-        for id in pairs(spec.allocNodes) do have[id] = true end
-        for _, targetId in ipairs(req.targets) do
-            if not have[targetId] then
-                local q, prev, seen = {{}}, {{}}, {{}}
-                for id in pairs(have) do table.insert(q, id); seen[id] = true end
-                local head = 1
-                while head <= #q and not seen[targetId] do
-                    local cur = q[head]; head = head + 1
-                    local n = spec.nodes[cur]
-                    for _, nb in ipairs((n and n.linked) or {{}}) do
-                        if not seen[nb.id] and not avoid[nb.id]
-                            and (not nb.ascendancyName or nb.ascendancyName == (n and n.ascendancyName)) then
-                            seen[nb.id] = true; prev[nb.id] = cur; table.insert(q, nb.id)
-                        end
-                    end
-                end
-                assert(seen[targetId], "No path to " .. tostring(targetId))
-                local cur = targetId
-                while cur and not have[cur] do have[cur] = true; cur = prev[cur] end
-            end
-        end
-        local out = {{}}
-        for id in pairs(have) do table.insert(out, id) end
-        table.sort(out)
-        return require("dkjson").encode(out)
-    """))
-    root = ET.fromstring(engine.call("build_export")["xml"])
-    root.find("Tree/Spec").set("nodes", ",".join(str(i) for i in ids))
-    _reload(engine, root)
 
 
 def _group_by_skill(mech, skill_name, ws=None):
@@ -69,7 +26,7 @@ def test_meta_socket_cap_and_unlock_constraint(engine):
     engine.call("build_new", className="Duelist", ascendancy="Knight", level=90)
     engine.call("equipment_apply", items=[dict(slot="Ring 1", raw=ATTR_RING)])
     engine.call("equipment_apply", items=[dict(slot="Weapon 1", raw=SWORD), dict(slot="Weapon 2", raw=SWORD)])
-    _xml_allocate_connected(engine, [23537, 55483, 32768, 56910, 52006], avoid=[43370, 5571])
+    _alloc_nodes(engine, [23537, 55483, 32768, 56910, 52006], avoid=(43370, 5571))
 
     before_xml = engine.call("build_export")["xml"]
     before_depth = engine.call("build_info")["historyDepth"]

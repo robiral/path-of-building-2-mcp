@@ -4,7 +4,6 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from conftest import lua_exec
 from pob2_mcp.engine import PobError
 
 pytestmark = pytest.mark.engine
@@ -12,13 +11,6 @@ pytestmark = pytest.mark.engine
 
 @pytest.fixture
 def gear(engine):
-    lua_exec(engine, """
-        if not POBMCP.handlers.equipment_apply then
-            for name, fn in pairs(dofile(POBMCP_API_DIR .. "/equipment.lua")) do
-                POBMCP.handlers[name] = fn
-            end
-        end
-    """)
     return engine
 
 

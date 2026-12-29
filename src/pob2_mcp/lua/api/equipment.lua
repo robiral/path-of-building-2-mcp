@@ -1,4 +1,5 @@
 local U = POBMCP.util
+local appendImplicits = dofile(POBMCP_API_DIR .. "/item_implicits.lua")
 local weaponProfiles = dofile(POBMCP_API_DIR .. "/weapon_profiles.lua")
 POBMCP.weaponProfiles = weaponProfiles
 local attributeBudget = POBMCP.attributeBudget or dofile(POBMCP_API_DIR .. "/attribute_budget.lua")
@@ -103,10 +104,7 @@ local function baseItem(base, level, rarity)
 	local lines = { "Rarity: " .. (rarity or "NORMAL") .. (rarity == "RARE" and "\nPlanned Gear" or ""), base.name,
 		"Base Type Id: " .. base.id, "Item Level: " .. level, "Quality: 0" }
 	if rarity then table.insert(lines, "Crafted: true") end
-	table.insert(lines, "Implicits: " .. #base.implicitLines)
-	for _, line in ipairs(base.implicitLines) do
-		table.insert(lines, itemLib.applyRange(line, line:find("Grants Skill") and 0 or 0.5))
-	end
+	appendImplicits(lines, base)
 	return new("Item"):Item(table.concat(lines, "\n"))
 end
 

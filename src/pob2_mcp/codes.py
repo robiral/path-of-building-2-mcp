@@ -38,6 +38,8 @@ def decode(code: str) -> str:
         raise CodeError(f"Build code is not valid zlib data: {exc}") from exc
     if inflater.unconsumed_tail:
         raise CodeError("Decoded build is too large")
+    if not inflater.eof:
+        raise CodeError("Build code contains an incomplete compressed stream")
     result = xml.decode("utf-8", "replace")
     if "<PathOfBuilding" not in result:
         raise CodeError("Decoded data is not a Path of Building build")

@@ -1,0 +1,17 @@
+{
+  "root_cause": "The test session retained the temporary directory alias. home_dir resolves aliases while builds_dir uses the supplied spelling, so builds no longer compared equal to the expected child of home under a junction.",
+  "prevention": "Resolve the session directory once before deriving both environment values. The regression supplies an equivalent path containing a parent segment and checks both public path readers.",
+  "scope": "Searched both PoB test trees for mkdtemp, environment overrides and stdio roots. Only the PoB2 conftest creates a session root shared by readers with different resolution behavior. PoB1 leaves both paths as supplied.",
+  "found": 1,
+  "fixed": 1,
+  "paths": ["tests/conftest.py", "tests/test_pob2_session_path.py"],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob2_session_path.py",
+    "command": ".venv/Scripts/python -B -m pytest -q --tb=short -rs tests/test_pob2_session_path.py tests/test_pob2_isolation.py",
+    "failure": "Before the change both tests failed the builds_dir comparison, one using a parent segment and one with TEMP under a Windows junction.",
+    "success": "Both tests passed after normalization. The wider run passed all 37 tests including the inherited directory control and the engine repairs.",
+    "mutation": "Removed only .resolve() from the temporary root in an isolated copy. Both tests failed the same path assertion. Restored those bytes and both passed.",
+    "sha256": "7edc73795b7b229d05f8a3a7cbc6a6e26960652e492539b7a784bd030226b46d"
+  }
+}

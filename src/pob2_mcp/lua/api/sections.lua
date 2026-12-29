@@ -18,6 +18,9 @@ local function actorFor(args)
 		end
 		return env.minion, "minion"
 	end
+	if args.actor ~= nil and args.actor ~= "player" then
+		U.fail("actor must be 'player' or 'minion'")
+	end
 	return env.player, "player"
 end
 
@@ -149,13 +152,7 @@ local function findCell(args, actor)
 end
 
 local function renderCell(colData, actorName, maxRows)
-	local control = calcsTab().controls.breakdown
-	control:SetBreakdownData()
-	control.sectionList = {}
-	control:SetBreakdownData(colData, true, actorName)
-	local sections = U.serializeSections(control.sectionList, maxRows or 80)
-	control:SetBreakdownData()
-	return sections
+	return U.renderDisplayData(colData, actorName, maxRows, calcsTab().controls.breakdown)
 end
 
 -- INVARIANT: several sidebar stats share a label (Mana Cost: flat or percent); pick the one the sidebar shows.

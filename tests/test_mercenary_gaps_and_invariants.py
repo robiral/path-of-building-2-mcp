@@ -7,6 +7,8 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from conftest import lua_exec
+from pob2_items import equip_items
+from test_audit_invariants import _invariants
 
 pytestmark = pytest.mark.engine
 
@@ -33,14 +35,7 @@ def _load(
         params["ascendancy"] = ascendancy
     engine.call("build_new", **params)
     root = ET.fromstring(engine.call("build_export")["xml"])
-    items_el, iset = root.find("Items"), root.find("Items/ItemSet")
-    for idx, (slot, raw) in enumerate((items or {}).items(), start=1):
-        ET.SubElement(items_el, "Item", id=str(idx)).text = raw
-        slot_el = iset.find(f"Slot[@name='{slot}']")
-        if slot_el is not None:
-            slot_el.set("itemId", str(idx))
-        else:
-            ET.SubElement(iset, "Slot", name=slot, itemId=str(idx))
+    equip_items(root, items)
     sset = root.find("Skills/SkillSet")
     for gems, grp_enabled in groups:
         grp = ET.SubElement(sset, "Skill", enabled=str(grp_enabled).lower(), includeInFullDPS="true")
@@ -65,10 +60,6 @@ def _load(
             engine,
             f"local b = POBMCP.util.build(); for _, id in ipairs({{{ids}}}) do local n = b.spec.nodes[id]; if n then n.alloc = true; b.spec.allocNodes[id] = n end end; POBMCP.util.recalc()",
         )
-
-
-def _invariants(engine, code: str | None = None) -> list[dict]:
-    return [row for row in engine.call("damage_audit")["auditInvariants"] if code is None or row["code"] == code]
 
 
 def _gaps(engine, code: str | None = None) -> list[dict]:

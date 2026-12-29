@@ -89,11 +89,12 @@ def test_config_patch(spells, engine, monkeypatch):
     spells("config_set", changes=dict(shock, enemyIsBoss="Boss", resistancePenalty=-10))
     current = {row["var"]: row.get("current") for row in spells("config_get")["options"]}
     assert current.items() >= shock.items()
-    native = lua_exec(engine, """
+    read_config = """
         local b = __mainObject__.main.modes.BUILD
         local i = b.configTab.input
         return i.enemyIsBoss, i.resistancePenalty, i.conditionShockEffect, b.calcsTab.mainOutput.CombinedDPS
-    """)
+    """
+    native = lua_exec(engine, read_config)
     assert native[:3] == (b"Boss", -10, 20)
     saved = spells("build_export")
     for changes in ({"enemyIsBoss": "fake"}, {"unknown": None}, {"conditionShockEffect": True}):
@@ -105,11 +106,7 @@ def test_config_patch(spells, engine, monkeypatch):
     assert not response.is_error, response.content
     options = json.loads(response.content[0].text)["options"]
     assert {row["var"]: row.get("current") for row in options}.items() >= patch.items()
-    cleared = lua_exec(engine, """
-        local b = __mainObject__.main.modes.BUILD
-        local i = b.configTab.input
-        return i.enemyIsBoss, i.resistancePenalty, i.conditionShockEffect, b.calcsTab.mainOutput.CombinedDPS
-    """)
+    cleared = lua_exec(engine, read_config)
     assert cleared[:3] == (b"Boss", -10, None)
     assert native[3] > cleared[3] > 0
     spells("build_undo", steps=2)

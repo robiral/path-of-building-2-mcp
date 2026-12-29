@@ -267,12 +267,10 @@ def classify_skill_mechanics(raw_inspect: dict[str, Any]) -> dict[str, Any]:
     req_types = set(raw_inspect.get("requireSkillTypes") or ())
     add_types = set(raw_inspect.get("addSkillTypes") or ())
     corpus = _skill_corpus(raw_inspect)
-    produces, consumes, explicit_produces = set(), set(), set()
+    produces, consumes = set(), set()
 
     for state, p_types, c_types, p_pats, c_pats in _STATE_RULES:
         by_type = any(t in types for t in p_types)
-        if by_type:
-            explicit_produces.add(state)
         if by_type or any(re.search(p, corpus) for p in p_pats):
             produces.add(state)
         if any(t in types or t in add_types for t in c_types) or any(re.search(p, corpus) for p in c_pats):
@@ -288,7 +286,7 @@ def classify_skill_mechanics(raw_inspect: dict[str, Any]) -> dict[str, Any]:
         produces.discard("heavy_stun")
     produces -= _negative_blocked_states(raw_inspect, corpus)
     if "HasReservation" in types and not (tags & {"attack", "spell"}):
-        produces -= (consumes & {"freeze", "shock", "ignite", "electrocute", "pin"}) - explicit_produces
+        produces -= consumes & {"freeze", "shock", "ignite", "electrocute", "pin"}
     if "GeneratesCharges" in types and not (produces & {"frenzy_charge", "power_charge", "endurance_charge"}):
         produces.add("frenzy_charge")
     if "CreatesGroundEffect" in types and not (produces & {"chilled_ground", "shocked_ground", "ignited_ground", "jagged_ground"}):

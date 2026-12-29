@@ -74,7 +74,7 @@ end
 local function buildLevelCurve(data, gem, effect, extraLevel)
 	local levels, minLvl, seen, chosen, curve = effect.levels or {}, nil, {}, {}, {}
 	for k in pairs(levels) do if type(k) == "number" and (not minLvl or k < minLvl) then minLvl = k end end
-	for _, lvl in ipairs({ minLvl, (gem.Tier and gem.Tier > 0) and gem.Tier or nil, 10, 12, 18, 20, extraLevel }) do
+	for _, lvl in ipairs({ minLvl, (gem.Tier or 0) > 0 and gem.Tier, 10, 12, 18, 20, extraLevel }) do
 		if type(lvl) == "number" and levels[lvl] and not seen[lvl] then
 			seen[lvl] = true
 			table.insert(chosen, lvl)

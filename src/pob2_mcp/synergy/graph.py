@@ -180,28 +180,18 @@ def _validate_package(
             if any(s["severity"] == "warning" for s in spots):
                 ref_spots.append({"skill": raw.get("name") or name, "notes": spots})
 
-    for row in package["parallelEnablers"]:
+    for row in (*package["parallelEnablers"], *package["spiritStack"]):
         row["availability"] = validation[row["skill"]]["availability"]
         row["supportAvailability"] = {s: validation[s]["availability"] for s in row.get("supports") or ()}
     for row in package["protectedSupports"]:
         row["availability"] = validation[row["support"]]["availability"]
         row["isLineage"] = validation[row["support"]]["isLineage"]
-    for row in package["spiritStack"]:
-        row["availability"] = validation[row["skill"]]["availability"]
-        row["supportAvailability"] = {s: validation[s]["availability"] for s in row.get("supports") or ()}
     package["catalogValidation"] = validation
     return package, ref_spots
 
 
 def _dedup_strings(groups: list[list[str]]) -> list[str]:
-    out: list[str] = []
-    seen: set[str] = set()
-    for items in groups:
-        for text in items:
-            if text not in seen:
-                seen.add(text)
-                out.append(text)
-    return out
+    return list(dict.fromkeys(item for group in groups for item in group))
 
 
 def _read_active_context(

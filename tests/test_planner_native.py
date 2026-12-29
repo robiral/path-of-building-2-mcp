@@ -10,17 +10,14 @@ GEMS = "Metadata/Items/Gems/"
 
 @pytest.fixture
 def convert(engine):
-    lua_exec(engine, 'POBMCP.handlers.test_planner = dofile(POBMCP_API_DIR .. "/planner.lua").planner_import')
-
     def apply(**entries):
         source = {"name": "Guide", "ascendancy": "Duelist1", **entries}
-        report = engine.call("test_planner", build=source, level=55)
+        report = engine.call("planner_import", build=source, level=55)
         saved = engine.call("build_export")
         info = engine.call("build_load_xml", **saved)
         return report, info, engine.call("catalog_loadout")
 
-    yield apply
-    lua_exec(engine, "POBMCP.handlers.test_planner = nil")
+    return apply
 
 
 def test_tree(engine, convert):

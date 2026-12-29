@@ -7,12 +7,9 @@ import json
 import pytest
 
 from conftest import lua_exec
+from test_attribute_realism import _lua_json
 
 pytestmark = pytest.mark.engine
-
-
-def _lua_json(engine, code: str):
-    return json.loads(lua_exec(engine, code))
 
 
 def _alloc_nodes(engine, node_ids: list[int]) -> None:

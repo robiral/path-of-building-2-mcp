@@ -8,6 +8,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from conftest import lua_exec
+from pob2_items import equip_items
 from pob2_mcp.engine import PobError
 
 pytestmark = pytest.mark.engine
@@ -38,23 +39,16 @@ _NEW_OPTIONS = (
 def _setup(
     engine, class_name: str, groups: list[tuple[list[dict], bool]], *,
     ascendancy: str | None = None, nodes: list[int] | None = None,
-    items: dict[str, str] | None = None, main_active: int | None = None,
+    items: dict[str, str] | None = None, main_active: int | None = None, unascended_points: int = 0,
 ) -> None:
     kwargs = {"className": class_name, "level": 90}
     if ascendancy:
         kwargs["ascendancy"] = ascendancy
     engine.call("build_new", **kwargs)
     if nodes:
-        engine.call("passives_apply", nodes=nodes, level=90, points=89, ascendancyPoints=8 if ascendancy else 0)
+        engine.call("passives_apply", nodes=nodes, level=90, points=89, ascendancyPoints=8 if ascendancy else unascended_points)
     root = ET.fromstring(engine.call("build_export")["xml"])
-    items_el, iset = root.find("Items"), root.find("Items/ItemSet")
-    for idx, (slot, raw) in enumerate((items or {}).items(), start=1):
-        ET.SubElement(items_el, "Item", id=str(idx)).text = raw
-        slot_el = iset.find(f"Slot[@name='{slot}']")
-        if slot_el is not None:
-            slot_el.set("itemId", str(idx))
-        else:
-            ET.SubElement(iset, "Slot", name=slot, itemId=str(idx))
+    equip_items(root, items)
     sset = root.find("Skills/SkillSet")
     main_idx = len(sset.findall("Skill")) + 1
     for gems, include in groups:

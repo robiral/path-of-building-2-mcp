@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import json
-from xml.etree import ElementTree as ET
-
 import pytest
 
 from conftest import lua_exec
+from test_support_guard import _candidates_and_traps, _equip_item
 from pob2_mcp.engine import PobError
 
 pytestmark = pytest.mark.engine
@@ -17,30 +15,8 @@ SUNDER_THE_FLESH = 26383
 UMBRAL_WELL = 26085
 
 
-def _equip_item(engine, slot: str, raw: str) -> None:
-    root = ET.fromstring(engine.call("build_export")["xml"])
-    item_id = str(len(root.findall("Items/Item")) + 1)
-    ET.SubElement(root.find("Items"), "Item", id=item_id).text = raw
-    root.find(f"Items/ItemSet/Slot[@name='{slot}']").set("itemId", item_id)
-    engine.call("build_load_xml", xml=ET.tostring(root, encoding="unicode"))
-
-
 def _candidate_names(engine, skill: str, level: int = 90, max_tier: int = 5, slots: int = 5) -> list[str]:
-    raw = lua_exec(
-        engine,
-        f"""
-        local cands = POBMCP.supportCandidates(
-            {{ skill = {json.dumps(skill)}, supports = {{}} }},
-            {{ level = {level}, maxTier = {max_tier}, slots = {slots} }}
-        )
-        local names = {{}}
-        for _, row in ipairs(cands) do
-            table.insert(names, row.gem.name)
-        end
-        return require("dkjson").encode(names)
-        """,
-    )
-    return json.loads(raw.decode() if isinstance(raw, bytes) else raw)
+    return _candidates_and_traps(engine, skill, level, max_tier, slots)["candidates"]
 
 
 def test_blood_mage_and_abyssal_lich_passives(engine):

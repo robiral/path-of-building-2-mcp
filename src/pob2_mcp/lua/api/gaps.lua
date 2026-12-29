@@ -21,9 +21,7 @@ local ENGINE_META_STATS = {
 	["demon_transformation_cooldown_does_not_tick"] = true,
 }
 
-local function addGap(gaps, code, severity, subject, summary, detail)
-	gaps[#gaps + 1] = { code = code, severity = severity, subject = subject, summary = summary, detail = detail }
-end
+local addGap = extra.addGap
 
 -- WHY: PoB2 statSet.statMap uses a mutating __index metatable; rawget preserves zero-mutation inspection.
 local function lookupStatMap(set, ge, globalMap, key)
@@ -44,11 +42,7 @@ local function visitMods(list, fn)
 	end
 end
 
-local function dealsNoDamage(set)
-	for _, key in ipairs(set and set.stats or {}) do if key == "base_deal_no_damage" then return true end end
-	for _, stat in ipairs(set and set.constantStats or {}) do if stat[1] == "base_deal_no_damage" then return true end end
-	return false
-end
+local dealsNoDamage = dofile(POBMCP_API_DIR .. "/damage_stats.lua")
 
 local function damagingBaseFlags(active, ge)
 	local effects = { ge }
@@ -111,11 +105,9 @@ local function checkEmptyBaseFlags(skill, active, ge, globalMap, gaps)
 		if #broken > 0 then affected[#affected + 1], names[#names + 1] = { name = sge.name, id = sge.id, missingFlags = broken }, sge.name end
 	end)
 	local suffix = #names > 0 and (" (breaks supports: " .. table.concat(names, ", ") .. ")") or ""
-	if #missing > 0 then
-		addGap(gaps, "empty_base_flags", "high", ge.name,
-			ge.name .. " has empty baseFlags in PoB2 and drops " .. table.concat(missing, "/") .. " scaling" .. suffix,
-			{ skillId = ge.id, statSet = statSet.label, declaredSkillTypes = declared, missingFlags = missing, affectedSupports = affected })
-	end
+	addGap(gaps, "empty_base_flags", "high", ge.name,
+		ge.name .. " has empty baseFlags in PoB2 and drops " .. table.concat(missing, "/") .. " scaling" .. suffix,
+		{ skillId = ge.id, statSet = statSet.label, declaredSkillTypes = declared, missingFlags = missing, affectedSupports = affected })
 end
 
 local function checkMissingFinalStrike(skill, ge, gaps)

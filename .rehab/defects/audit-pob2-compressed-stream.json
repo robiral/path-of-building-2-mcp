@@ -1,0 +1,19 @@
+{
+  "root_cause": "Checking unconsumed_tail alone treated truncated streams as complete, even with the compression trailer missing.",
+  "prevention": "Require inflater.eof after the existing size guard. Decode a valid unpadded stream and reject multiple truncations.",
+  "scope": "Searched all decompression sites and build-code consumers. codes.decode is the single share-code decoder. engine._inflate is a separate binary Lua callback with a different contract.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "src/pob2_mcp/codes.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob2_repairs.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -rs --tb=short tests/test_pob2_isolation.py tests/test_pob2_repairs.py tests/test_attribute_realism.py::test_basetype_level_and_stage_1_to_10_bounds",
+    "failure": "Removing the final compressed byte still returned the original XML instead of raising CodeError.",
+    "success": "test_incomplete_build_stream passed in the 11-test run. Unpadded valid input decodes, while streams short by 1, 4 and 12 bytes raise CodeError.",
+    "mutation": "Removing the completion guard reproduced DID NOT RAISE CodeError.",
+    "sha256": "d583793bc7a76cf15f1f89edda68bca0207248c16a33d735266daadd136bc1c7"
+  }
+}

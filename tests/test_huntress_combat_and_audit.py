@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from xml.etree import ElementTree as ET
-
 import pytest
 
 from conftest import lua_exec
+from test_mercenary_combat import _setup
 
 pytestmark = pytest.mark.engine
 
@@ -40,28 +39,9 @@ def _setup_build(
     nodes: list[int] | None = None,
     weapon_raw: str | None = None,
 ) -> None:
-    kwargs = {"className": class_name, "level": 90}
-    if ascendancy:
-        kwargs["ascendancy"] = ascendancy
-    engine.call("build_new", **kwargs)
-    if nodes:
-        engine.call("passives_apply", nodes=nodes, level=90, points=89, ascendancyPoints=8)
-    root = ET.fromstring(engine.call("build_export")["xml"])
-    if weapon_raw:
-        ET.SubElement(root.find("Items"), "Item", id="1").text = weapon_raw
-        slot_el = root.find("Items/ItemSet/Slot[@name='Weapon 1']")
-        if slot_el is not None:
-            slot_el.set("itemId", "1")
-        else:
-            ET.SubElement(root.find("Items/ItemSet"), "Slot", name="Weapon 1", itemId="1")
-    skill_set = root.find("Skills/SkillSet")
-    main_idx = len(skill_set.findall("Skill")) + 1
-    for gem_ids, include_full in skill_groups:
-        group = ET.SubElement(skill_set, "Skill", enabled="true", includeInFullDPS=str(include_full).lower())
-        for sid in gem_ids:
-            ET.SubElement(group, "Gem", skillId=sid, enabled="true", level="10", quality="0")
-    root.find("Build").set("mainSocketGroup", str(main_idx))
-    engine.call("build_load_xml", xml=ET.tostring(root, encoding="unicode"))
+    groups = [([{"skillId": sid} for sid in ids], include) for ids, include in skill_groups]
+    items = {"Weapon 1": weapon_raw} if weapon_raw else None
+    _setup(engine, class_name, groups, ascendancy=ascendancy, nodes=nodes, items=items, unascended_points=8)
 
 
 def _option_current(engine, var: str):

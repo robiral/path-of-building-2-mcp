@@ -6,6 +6,7 @@ from xml.etree import ElementTree as ET
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
+from test_orphan_meta_bare import _reload
 
 from pob2_mcp import app
 from pob2_mcp.toolset_loadouts import create_loadout, list_loadouts, select_loadout
@@ -15,10 +16,6 @@ pytestmark = pytest.mark.engine
 
 def _call(tool, **args):
     return json.loads(asyncio.run(tool(**args)))
-
-
-def _reload(engine, root):
-    engine.call("build_load_xml", xml=ET.tostring(root, encoding="unicode"))
 
 
 def test_loadouts(engine, monkeypatch):

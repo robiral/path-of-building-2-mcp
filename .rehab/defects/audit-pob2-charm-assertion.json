@@ -1,0 +1,19 @@
+{
+  "root_cause": "The test accepted either boolean from pcall, allowing unrelated optimizer failures to pass.",
+  "prevention": "Retain the unsupported-implicit diagnostic and require the actual optimizer to succeed for Charm 1 and report that slot.",
+  "scope": "Searched the engine test suite for both-boolean assertions and examined optimize_item and its charm implicit exception. One optimizer assertion admitted both statuses.",
+  "found": 1,
+  "fixed": 1,
+  "paths": [
+    "tests/test_attribute_realism.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_attribute_realism.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -rs --tb=short tests/test_pob2_isolation.py tests/test_pob2_repairs.py tests/test_attribute_realism.py::test_basetype_level_and_stage_1_to_10_bounds",
+    "failure": "A false status with an unrelated failure passed the prior boolean condition and implicit-specific check.",
+    "success": "test_basetype_level_and_stage_1_to_10_bounds passed in the 11-test run. The pinned optimizer returned a successful Charm 1 result and the unchanged armour and level controls passed.",
+    "mutation": "In a disposable optimizer an unrelated failure tripped the new success assertion. An unsupported implicit failure separately tripped the original assertion. Restoring the optimizer passed.",
+    "sha256": "8cdb0df458aafc6c4619319963cf5e2dcaa0cf85b8257ec844af146fa953cce3"
+  }
+}

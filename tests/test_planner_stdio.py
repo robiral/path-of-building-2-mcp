@@ -2,28 +2,21 @@
 
 import asyncio
 import json
-import sys
 from zipfile import ZipFile
 
 import pytest
 from check_planner_wheel import call, check_reload
 from conftest import requires_pob
-from mcp import ClientSession, StdioServerParameters
+from mcp import ClientSession
 from mcp.client.stdio import stdio_client
-
-from pob2_mcp import paths
+from pob2_stdio import server_parameters
 
 pytestmark = pytest.mark.engine
 
 
 @requires_pob
 def test_reload(tmp_path):
-    params = StdioServerParameters(
-        command=sys.executable, args=["-m", "pob2_mcp", "serve"], cwd=tmp_path,
-        env=dict(PYTHONPATH=str(paths.PACKAGE_DIR.parent), POB_PATH=str(paths.find_pob_root()),
-                 POB2_MCP_HOME=str(tmp_path / "home"), POB_BUILDS_DIR=str(tmp_path / "builds"),
-                 APPDATA=str(tmp_path / "appdata")),
-    )
+    params = server_parameters(tmp_path)
     guide = {
         "ascendancy": "Duelist1",
         "passives": [{"id": "projectiles18", "weapon_set": 2}, {"id": "unknown"}],

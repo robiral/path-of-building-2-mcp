@@ -112,17 +112,9 @@ def test_lookup(pool, monkeypatch):
 
 @pytest.mark.engine
 def test_scenario(engine, monkeypatch):
-    from conftest import lua_exec
     from pob2_mcp.toolset_pools import full_pool
 
     monkeypatch.setattr(app.engines, "get", lambda: engine)
-    lua_exec(engine, """
-        if not POBMCP.handlers.get_mod_pool then
-            for name, handler in pairs(dofile(POBMCP_API_DIR .. "/pools.lua")) do
-                POBMCP.handlers[name] = handler
-            end
-        end
-    """)
     before = engine.call("build_export")
     history = engine.call("build_info")["historyDepth"]
     mods = asyncio.run(full_pool("Iron Ring", 80, "rare", []))["mods"]

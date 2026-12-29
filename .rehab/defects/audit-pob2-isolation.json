@@ -1,0 +1,19 @@
+{
+  "root_cause": "Both test output settings used setdefault, leaving inherited writable paths active, including the uppercase home alias.",
+  "prevention": "Resolve a source checkout first, then set both home spellings and the build directory unconditionally. The fixture probe runs setup against an inherited synthetic home and checks that writes stay in the session.",
+  "scope": "Inspected test launchers and paths.home_dir, builds_dir, user_dir and find_pob_root. Two inherited outputs in conftest, with separate explicit paths in stdio clients.",
+  "found": 2,
+  "fixed": 2,
+  "paths": [
+    "tests/conftest.py"
+  ],
+  "exceptions": [],
+  "proof": {
+    "test": "tests/test_pob2_isolation.py",
+    "command": ".venv/Scripts/python -B -m pytest -q -rs --tb=short tests/test_pob2_isolation.py tests/test_pob2_repairs.py tests/test_attribute_realism.py::test_basetype_level_and_stage_1_to_10_bounds",
+    "failure": "Both inherited paths remained selected. Unset paths correctly used the session directory.",
+    "success": "test_session_ignores_inherited_output_directories passed in the 11-test run. Both synthetic output roots remained unchanged after writes and the original engine checkout was still discovered.",
+    "mutation": "Restoring each setdefault separately selected the original home or original-builds. Each run failed the matching path assertion.",
+    "sha256": "63e0efeb17d6593292d60088d1b0f9108e443e43e6aa4e898c0d45318794e354"
+  }
+}

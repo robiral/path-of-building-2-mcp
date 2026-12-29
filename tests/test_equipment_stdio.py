@@ -1,14 +1,13 @@
 """Verify generated equipment and linked stage codes through the public MCP client."""
 
 import asyncio
-import json
 import sys
 
 import pytest
 from conftest import requires_pob
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-
+from pob2_stdio import bind_call
 from pob2_mcp import paths
 
 pytestmark = pytest.mark.engine
@@ -31,10 +30,7 @@ async def _exercise(params):
         assert fields["include_utilities"]["default"] is False
         assert {"target_level", "progression", "trial_limit", "finalist_limit"} <= fields.keys()
 
-        async def call(tool, **options):
-            result = await session.call_tool(tool, options)
-            assert not result.is_error, result.content
-            return json.loads(result.content[0].text)
+        call = bind_call(session)
 
         await call("new_build", class_name="Warrior", level=23, name="Preserve")
         before = await call("export_build")

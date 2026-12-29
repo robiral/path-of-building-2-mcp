@@ -1,4 +1,5 @@
 local U = POBMCP.util
+local appendImplicits = dofile(POBMCP_API_DIR .. "/item_implicits.lua")
 local M = {}
 
 local talismanSkills = { Maul = true, Shred = true, Rend = true }
@@ -131,10 +132,7 @@ local function blank(base, level, rarity, variant)
 	elseif variant then
 		U.fail("This base has no variants.")
 	end
-	table.insert(lines, "Implicits: " .. #base.implicitLines)
-	for _, line in ipairs(base.implicitLines) do
-		table.insert(lines, itemLib.applyRange(line, line:find("Grants Skill") and 0 or 0.5))
-	end
+	appendImplicits(lines, base)
 	local item = new("Item"):Item(table.concat(lines, "\n"))
 	if not item.crafted or item.base ~= base then U.fail("PoB cannot craft this base.") end
 	return item

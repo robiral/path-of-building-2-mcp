@@ -4,6 +4,7 @@ from xml.etree import ElementTree as ET
 
 import pytest
 from conftest import lua_exec
+from test_engine_gaps import _state
 from test_parity_a import _compare, _fixture
 
 from pob2_mcp.engine import PobError
@@ -29,10 +30,6 @@ def _configure(engine, skill, include):
     ET.SubElement(config, "Input", name="customMods", string=_MOD)
     engine.call("build_load_xml", xml=ET.tostring(root, encoding="unicode"))
     return clean, stripped
-
-
-def _state(engine):
-    return engine.call("build_export"), engine.call("config_get"), engine.call("build_info")
 
 
 def test_combat_report_isolates_modifier_blocks(engine):
